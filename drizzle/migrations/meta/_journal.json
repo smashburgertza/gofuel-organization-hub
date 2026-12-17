@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1797534035226,
+      "tag": "0000_foundation_tenancy_access_platform",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797534263368,
+      "tag": "0001_ledger_core_and_onboarding",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797534417463,
+      "tag": "0002_my_access_helper",
+      "breakpoints": true
+    }
+  ]
+}
