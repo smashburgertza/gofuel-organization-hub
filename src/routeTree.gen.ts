@@ -18,15 +18,22 @@ import { Route as AuthenticatedOnboardingRouteImport } from './routes/_authentic
 import { Route as AuthenticatedPlatformRouteImport } from './routes/_authenticated/platform'
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
 import { Route as AuthenticatedAppDashboardRouteImport } from './routes/_authenticated/_app/dashboard'
-import { Route as AuthenticatedAppStationsRouteImport } from './routes/_authenticated/_app/stations'
 import { Route as AuthenticatedAppAuditLogsRouteImport } from './routes/_authenticated/_app/audit.logs'
 import { Route as AuthenticatedAppFinanceIndexRouteImport } from './routes/_authenticated/_app/finance.index'
 import { Route as AuthenticatedAppFinanceGeneralLedgerRouteImport } from './routes/_authenticated/_app/finance.general-ledger'
+import { Route as AuthenticatedAppOperationsIndexRouteImport } from './routes/_authenticated/_app/operations.index'
+import { Route as AuthenticatedAppOperationsCloseShiftRouteImport } from './routes/_authenticated/_app/operations.close-shift'
+import { Route as AuthenticatedAppOperationsDailyRouteImport } from './routes/_authenticated/_app/operations.daily'
+import { Route as AuthenticatedAppOperationsOpenShiftRouteImport } from './routes/_authenticated/_app/operations.open-shift'
+import { Route as AuthenticatedAppOperationsReconciliationRouteImport } from './routes/_authenticated/_app/operations.reconciliation'
 import { Route as AuthenticatedAppSettingsLegalEntitiesRouteImport } from './routes/_authenticated/_app/settings.legal-entities'
 import { Route as AuthenticatedAppSettingsOrganizationRouteImport } from './routes/_authenticated/_app/settings.organization'
 import { Route as AuthenticatedAppSettingsRolesRouteImport } from './routes/_authenticated/_app/settings.roles'
 import { Route as AuthenticatedAppSettingsSubscriptionRouteImport } from './routes/_authenticated/_app/settings.subscription'
 import { Route as AuthenticatedAppSettingsUsersRouteImport } from './routes/_authenticated/_app/settings.users'
+import { Route as AuthenticatedAppStationsIndexRouteImport } from './routes/_authenticated/_app/stations.index'
+import { Route as AuthenticatedAppOperationsShiftsIndexRouteImport } from './routes/_authenticated/_app/operations.shifts.index'
+import { Route as AuthenticatedAppOperationsShiftsShiftIdRouteImport } from './routes/_authenticated/_app/operations.shifts.$shiftId'
 import { Route as AuthenticatedAppPlannedSectionScreenRouteImport } from './routes/_authenticated/_app/planned.$section.$screen'
 
 const IndexRoute = IndexRouteImport.update({
@@ -73,12 +80,6 @@ const AuthenticatedAppDashboardRoute =
     path: '/dashboard',
     getParentRoute: () => AuthenticatedAppRouteRoute,
   } as any)
-const AuthenticatedAppStationsRoute =
-  AuthenticatedAppStationsRouteImport.update({
-    id: '/stations',
-    path: '/stations',
-    getParentRoute: () => AuthenticatedAppRouteRoute,
-  } as any)
 const AuthenticatedAppAuditLogsRoute =
   AuthenticatedAppAuditLogsRouteImport.update({
     id: '/audit/logs',
@@ -95,6 +96,36 @@ const AuthenticatedAppFinanceGeneralLedgerRoute =
   AuthenticatedAppFinanceGeneralLedgerRouteImport.update({
     id: '/finance/general-ledger',
     path: '/finance/general-ledger',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
+const AuthenticatedAppOperationsIndexRoute =
+  AuthenticatedAppOperationsIndexRouteImport.update({
+    id: '/operations/',
+    path: '/operations/',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
+const AuthenticatedAppOperationsCloseShiftRoute =
+  AuthenticatedAppOperationsCloseShiftRouteImport.update({
+    id: '/operations/close-shift',
+    path: '/operations/close-shift',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
+const AuthenticatedAppOperationsDailyRoute =
+  AuthenticatedAppOperationsDailyRouteImport.update({
+    id: '/operations/daily',
+    path: '/operations/daily',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
+const AuthenticatedAppOperationsOpenShiftRoute =
+  AuthenticatedAppOperationsOpenShiftRouteImport.update({
+    id: '/operations/open-shift',
+    path: '/operations/open-shift',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
+const AuthenticatedAppOperationsReconciliationRoute =
+  AuthenticatedAppOperationsReconciliationRouteImport.update({
+    id: '/operations/reconciliation',
+    path: '/operations/reconciliation',
     getParentRoute: () => AuthenticatedAppRouteRoute,
   } as any)
 const AuthenticatedAppSettingsLegalEntitiesRoute =
@@ -127,6 +158,24 @@ const AuthenticatedAppSettingsUsersRoute =
     path: '/settings/users',
     getParentRoute: () => AuthenticatedAppRouteRoute,
   } as any)
+const AuthenticatedAppStationsIndexRoute =
+  AuthenticatedAppStationsIndexRouteImport.update({
+    id: '/stations/',
+    path: '/stations/',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
+const AuthenticatedAppOperationsShiftsIndexRoute =
+  AuthenticatedAppOperationsShiftsIndexRouteImport.update({
+    id: '/operations/shifts/',
+    path: '/operations/shifts/',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
+const AuthenticatedAppOperationsShiftsShiftIdRoute =
+  AuthenticatedAppOperationsShiftsShiftIdRouteImport.update({
+    id: '/operations/shifts/$shiftId',
+    path: '/operations/shifts/$shiftId',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
 const AuthenticatedAppPlannedSectionScreenRoute =
   AuthenticatedAppPlannedSectionScreenRouteImport.update({
     id: '/planned/$section/$screen',
@@ -142,16 +191,23 @@ export interface FileRoutesByFullPath {
   '/platform': typeof AuthenticatedPlatformRoute
   '/invite/$token': typeof InviteTokenRoute
   '/dashboard': typeof AuthenticatedAppDashboardRoute
-  '/stations': typeof AuthenticatedAppStationsRoute
   '/audit/logs': typeof AuthenticatedAppAuditLogsRoute
   '/finance/general-ledger': typeof AuthenticatedAppFinanceGeneralLedgerRoute
+  '/operations/close-shift': typeof AuthenticatedAppOperationsCloseShiftRoute
+  '/operations/daily': typeof AuthenticatedAppOperationsDailyRoute
+  '/operations/open-shift': typeof AuthenticatedAppOperationsOpenShiftRoute
+  '/operations/reconciliation': typeof AuthenticatedAppOperationsReconciliationRoute
   '/settings/legal-entities': typeof AuthenticatedAppSettingsLegalEntitiesRoute
   '/settings/organization': typeof AuthenticatedAppSettingsOrganizationRoute
   '/settings/roles': typeof AuthenticatedAppSettingsRolesRoute
   '/settings/subscription': typeof AuthenticatedAppSettingsSubscriptionRoute
   '/settings/users': typeof AuthenticatedAppSettingsUsersRoute
   '/finance/': typeof AuthenticatedAppFinanceIndexRoute
+  '/operations/': typeof AuthenticatedAppOperationsIndexRoute
+  '/stations/': typeof AuthenticatedAppStationsIndexRoute
+  '/operations/shifts/$shiftId': typeof AuthenticatedAppOperationsShiftsShiftIdRoute
   '/planned/$section/$screen': typeof AuthenticatedAppPlannedSectionScreenRoute
+  '/operations/shifts/': typeof AuthenticatedAppOperationsShiftsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -161,16 +217,23 @@ export interface FileRoutesByTo {
   '/platform': typeof AuthenticatedPlatformRoute
   '/invite/$token': typeof InviteTokenRoute
   '/dashboard': typeof AuthenticatedAppDashboardRoute
-  '/stations': typeof AuthenticatedAppStationsRoute
   '/audit/logs': typeof AuthenticatedAppAuditLogsRoute
   '/finance/general-ledger': typeof AuthenticatedAppFinanceGeneralLedgerRoute
+  '/operations/close-shift': typeof AuthenticatedAppOperationsCloseShiftRoute
+  '/operations/daily': typeof AuthenticatedAppOperationsDailyRoute
+  '/operations/open-shift': typeof AuthenticatedAppOperationsOpenShiftRoute
+  '/operations/reconciliation': typeof AuthenticatedAppOperationsReconciliationRoute
   '/settings/legal-entities': typeof AuthenticatedAppSettingsLegalEntitiesRoute
   '/settings/organization': typeof AuthenticatedAppSettingsOrganizationRoute
   '/settings/roles': typeof AuthenticatedAppSettingsRolesRoute
   '/settings/subscription': typeof AuthenticatedAppSettingsSubscriptionRoute
   '/settings/users': typeof AuthenticatedAppSettingsUsersRoute
   '/finance': typeof AuthenticatedAppFinanceIndexRoute
+  '/operations': typeof AuthenticatedAppOperationsIndexRoute
+  '/stations': typeof AuthenticatedAppStationsIndexRoute
+  '/operations/shifts/$shiftId': typeof AuthenticatedAppOperationsShiftsShiftIdRoute
   '/planned/$section/$screen': typeof AuthenticatedAppPlannedSectionScreenRoute
+  '/operations/shifts': typeof AuthenticatedAppOperationsShiftsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -183,16 +246,23 @@ export interface FileRoutesById {
   '/_authenticated/platform': typeof AuthenticatedPlatformRoute
   '/invite/$token': typeof InviteTokenRoute
   '/_authenticated/_app/dashboard': typeof AuthenticatedAppDashboardRoute
-  '/_authenticated/_app/stations': typeof AuthenticatedAppStationsRoute
   '/_authenticated/_app/audit/logs': typeof AuthenticatedAppAuditLogsRoute
   '/_authenticated/_app/finance/general-ledger': typeof AuthenticatedAppFinanceGeneralLedgerRoute
+  '/_authenticated/_app/operations/close-shift': typeof AuthenticatedAppOperationsCloseShiftRoute
+  '/_authenticated/_app/operations/daily': typeof AuthenticatedAppOperationsDailyRoute
+  '/_authenticated/_app/operations/open-shift': typeof AuthenticatedAppOperationsOpenShiftRoute
+  '/_authenticated/_app/operations/reconciliation': typeof AuthenticatedAppOperationsReconciliationRoute
   '/_authenticated/_app/settings/legal-entities': typeof AuthenticatedAppSettingsLegalEntitiesRoute
   '/_authenticated/_app/settings/organization': typeof AuthenticatedAppSettingsOrganizationRoute
   '/_authenticated/_app/settings/roles': typeof AuthenticatedAppSettingsRolesRoute
   '/_authenticated/_app/settings/subscription': typeof AuthenticatedAppSettingsSubscriptionRoute
   '/_authenticated/_app/settings/users': typeof AuthenticatedAppSettingsUsersRoute
   '/_authenticated/_app/finance/': typeof AuthenticatedAppFinanceIndexRoute
+  '/_authenticated/_app/operations/': typeof AuthenticatedAppOperationsIndexRoute
+  '/_authenticated/_app/stations/': typeof AuthenticatedAppStationsIndexRoute
+  '/_authenticated/_app/operations/shifts/$shiftId': typeof AuthenticatedAppOperationsShiftsShiftIdRoute
   '/_authenticated/_app/planned/$section/$screen': typeof AuthenticatedAppPlannedSectionScreenRoute
+  '/_authenticated/_app/operations/shifts/': typeof AuthenticatedAppOperationsShiftsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -204,16 +274,23 @@ export interface FileRouteTypes {
     | '/platform'
     | '/invite/$token'
     | '/dashboard'
-    | '/stations'
     | '/audit/logs'
     | '/finance/general-ledger'
+    | '/operations/close-shift'
+    | '/operations/daily'
+    | '/operations/open-shift'
+    | '/operations/reconciliation'
     | '/settings/legal-entities'
     | '/settings/organization'
     | '/settings/roles'
     | '/settings/subscription'
     | '/settings/users'
     | '/finance/'
+    | '/operations/'
+    | '/stations/'
+    | '/operations/shifts/$shiftId'
     | '/planned/$section/$screen'
+    | '/operations/shifts/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -223,16 +300,23 @@ export interface FileRouteTypes {
     | '/platform'
     | '/invite/$token'
     | '/dashboard'
-    | '/stations'
     | '/audit/logs'
     | '/finance/general-ledger'
+    | '/operations/close-shift'
+    | '/operations/daily'
+    | '/operations/open-shift'
+    | '/operations/reconciliation'
     | '/settings/legal-entities'
     | '/settings/organization'
     | '/settings/roles'
     | '/settings/subscription'
     | '/settings/users'
     | '/finance'
+    | '/operations'
+    | '/stations'
+    | '/operations/shifts/$shiftId'
     | '/planned/$section/$screen'
+    | '/operations/shifts'
   id:
     | '__root__'
     | '/'
@@ -244,16 +328,23 @@ export interface FileRouteTypes {
     | '/_authenticated/platform'
     | '/invite/$token'
     | '/_authenticated/_app/dashboard'
-    | '/_authenticated/_app/stations'
     | '/_authenticated/_app/audit/logs'
     | '/_authenticated/_app/finance/general-ledger'
+    | '/_authenticated/_app/operations/close-shift'
+    | '/_authenticated/_app/operations/daily'
+    | '/_authenticated/_app/operations/open-shift'
+    | '/_authenticated/_app/operations/reconciliation'
     | '/_authenticated/_app/settings/legal-entities'
     | '/_authenticated/_app/settings/organization'
     | '/_authenticated/_app/settings/roles'
     | '/_authenticated/_app/settings/subscription'
     | '/_authenticated/_app/settings/users'
     | '/_authenticated/_app/finance/'
+    | '/_authenticated/_app/operations/'
+    | '/_authenticated/_app/stations/'
+    | '/_authenticated/_app/operations/shifts/$shiftId'
     | '/_authenticated/_app/planned/$section/$screen'
+    | '/_authenticated/_app/operations/shifts/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -329,13 +420,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppDashboardRouteImport
       parentRoute: typeof AuthenticatedAppRouteRoute
     }
-    '/_authenticated/_app/stations': {
-      id: '/_authenticated/_app/stations'
-      path: '/stations'
-      fullPath: '/stations'
-      preLoaderRoute: typeof AuthenticatedAppStationsRouteImport
-      parentRoute: typeof AuthenticatedAppRouteRoute
-    }
     '/_authenticated/_app/audit/logs': {
       id: '/_authenticated/_app/audit/logs'
       path: '/audit/logs'
@@ -355,6 +439,41 @@ declare module '@tanstack/react-router' {
       path: '/finance/general-ledger'
       fullPath: '/finance/general-ledger'
       preLoaderRoute: typeof AuthenticatedAppFinanceGeneralLedgerRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/_app/operations/': {
+      id: '/_authenticated/_app/operations/'
+      path: '/operations'
+      fullPath: '/operations/'
+      preLoaderRoute: typeof AuthenticatedAppOperationsIndexRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/_app/operations/close-shift': {
+      id: '/_authenticated/_app/operations/close-shift'
+      path: '/operations/close-shift'
+      fullPath: '/operations/close-shift'
+      preLoaderRoute: typeof AuthenticatedAppOperationsCloseShiftRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/_app/operations/daily': {
+      id: '/_authenticated/_app/operations/daily'
+      path: '/operations/daily'
+      fullPath: '/operations/daily'
+      preLoaderRoute: typeof AuthenticatedAppOperationsDailyRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/_app/operations/open-shift': {
+      id: '/_authenticated/_app/operations/open-shift'
+      path: '/operations/open-shift'
+      fullPath: '/operations/open-shift'
+      preLoaderRoute: typeof AuthenticatedAppOperationsOpenShiftRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/_app/operations/reconciliation': {
+      id: '/_authenticated/_app/operations/reconciliation'
+      path: '/operations/reconciliation'
+      fullPath: '/operations/reconciliation'
+      preLoaderRoute: typeof AuthenticatedAppOperationsReconciliationRouteImport
       parentRoute: typeof AuthenticatedAppRouteRoute
     }
     '/_authenticated/_app/settings/legal-entities': {
@@ -392,6 +511,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppSettingsUsersRouteImport
       parentRoute: typeof AuthenticatedAppRouteRoute
     }
+    '/_authenticated/_app/stations/': {
+      id: '/_authenticated/_app/stations/'
+      path: '/stations'
+      fullPath: '/stations/'
+      preLoaderRoute: typeof AuthenticatedAppStationsIndexRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/_app/operations/shifts/': {
+      id: '/_authenticated/_app/operations/shifts/'
+      path: '/operations/shifts'
+      fullPath: '/operations/shifts/'
+      preLoaderRoute: typeof AuthenticatedAppOperationsShiftsIndexRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/_app/operations/shifts/$shiftId': {
+      id: '/_authenticated/_app/operations/shifts/$shiftId'
+      path: '/operations/shifts/$shiftId'
+      fullPath: '/operations/shifts/$shiftId'
+      preLoaderRoute: typeof AuthenticatedAppOperationsShiftsShiftIdRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
     '/_authenticated/_app/planned/$section/$screen': {
       id: '/_authenticated/_app/planned/$section/$screen'
       path: '/planned/$section/$screen'
@@ -404,24 +544,37 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedAppRouteRouteChildren {
   AuthenticatedAppDashboardRoute: typeof AuthenticatedAppDashboardRoute
-  AuthenticatedAppStationsRoute: typeof AuthenticatedAppStationsRoute
   AuthenticatedAppAuditLogsRoute: typeof AuthenticatedAppAuditLogsRoute
   AuthenticatedAppFinanceGeneralLedgerRoute: typeof AuthenticatedAppFinanceGeneralLedgerRoute
+  AuthenticatedAppOperationsCloseShiftRoute: typeof AuthenticatedAppOperationsCloseShiftRoute
+  AuthenticatedAppOperationsDailyRoute: typeof AuthenticatedAppOperationsDailyRoute
+  AuthenticatedAppOperationsOpenShiftRoute: typeof AuthenticatedAppOperationsOpenShiftRoute
+  AuthenticatedAppOperationsReconciliationRoute: typeof AuthenticatedAppOperationsReconciliationRoute
   AuthenticatedAppSettingsLegalEntitiesRoute: typeof AuthenticatedAppSettingsLegalEntitiesRoute
   AuthenticatedAppSettingsOrganizationRoute: typeof AuthenticatedAppSettingsOrganizationRoute
   AuthenticatedAppSettingsRolesRoute: typeof AuthenticatedAppSettingsRolesRoute
   AuthenticatedAppSettingsSubscriptionRoute: typeof AuthenticatedAppSettingsSubscriptionRoute
   AuthenticatedAppSettingsUsersRoute: typeof AuthenticatedAppSettingsUsersRoute
   AuthenticatedAppFinanceIndexRoute: typeof AuthenticatedAppFinanceIndexRoute
+  AuthenticatedAppOperationsIndexRoute: typeof AuthenticatedAppOperationsIndexRoute
+  AuthenticatedAppStationsIndexRoute: typeof AuthenticatedAppStationsIndexRoute
+  AuthenticatedAppOperationsShiftsShiftIdRoute: typeof AuthenticatedAppOperationsShiftsShiftIdRoute
   AuthenticatedAppPlannedSectionScreenRoute: typeof AuthenticatedAppPlannedSectionScreenRoute
+  AuthenticatedAppOperationsShiftsIndexRoute: typeof AuthenticatedAppOperationsShiftsIndexRoute
 }
 
 const AuthenticatedAppRouteRouteChildren: AuthenticatedAppRouteRouteChildren = {
   AuthenticatedAppDashboardRoute: AuthenticatedAppDashboardRoute,
-  AuthenticatedAppStationsRoute: AuthenticatedAppStationsRoute,
   AuthenticatedAppAuditLogsRoute: AuthenticatedAppAuditLogsRoute,
   AuthenticatedAppFinanceGeneralLedgerRoute:
     AuthenticatedAppFinanceGeneralLedgerRoute,
+  AuthenticatedAppOperationsCloseShiftRoute:
+    AuthenticatedAppOperationsCloseShiftRoute,
+  AuthenticatedAppOperationsDailyRoute: AuthenticatedAppOperationsDailyRoute,
+  AuthenticatedAppOperationsOpenShiftRoute:
+    AuthenticatedAppOperationsOpenShiftRoute,
+  AuthenticatedAppOperationsReconciliationRoute:
+    AuthenticatedAppOperationsReconciliationRoute,
   AuthenticatedAppSettingsLegalEntitiesRoute:
     AuthenticatedAppSettingsLegalEntitiesRoute,
   AuthenticatedAppSettingsOrganizationRoute:
@@ -431,8 +584,14 @@ const AuthenticatedAppRouteRouteChildren: AuthenticatedAppRouteRouteChildren = {
     AuthenticatedAppSettingsSubscriptionRoute,
   AuthenticatedAppSettingsUsersRoute: AuthenticatedAppSettingsUsersRoute,
   AuthenticatedAppFinanceIndexRoute: AuthenticatedAppFinanceIndexRoute,
+  AuthenticatedAppOperationsIndexRoute: AuthenticatedAppOperationsIndexRoute,
+  AuthenticatedAppStationsIndexRoute: AuthenticatedAppStationsIndexRoute,
+  AuthenticatedAppOperationsShiftsShiftIdRoute:
+    AuthenticatedAppOperationsShiftsShiftIdRoute,
   AuthenticatedAppPlannedSectionScreenRoute:
     AuthenticatedAppPlannedSectionScreenRoute,
+  AuthenticatedAppOperationsShiftsIndexRoute:
+    AuthenticatedAppOperationsShiftsIndexRoute,
 }
 
 const AuthenticatedAppRouteRouteWithChildren =

@@ -15,7 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
-export const Route = createFileRoute("/_authenticated/_app/stations")({
+export const Route = createFileRoute("/_authenticated/_app/stations/")({
   head: () => pageHead("All Stations", "Your petrol stations, the legal entity each belongs to and their status."),
   component: StationsPage,
 });

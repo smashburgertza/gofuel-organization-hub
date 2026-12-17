@@ -28,7 +28,7 @@ function useVisibleNav(): NavSection[] {
   const { canAnywhere } = useWorkspace();
   return useMemo(
     () =>
-      NAV.map((s) => ({ ...s, items: s.items.filter((i) => canAnywhere(`${i.module}.view`)) })).filter((s) => s.items.length > 0),
+      NAV.map((s) => ({ ...s, items: s.items.filter((i) => !i.alias && canAnywhere(`${i.module}.view`)) })).filter((s) => s.items.length > 0),
     [canAnywhere],
   );
 }
@@ -60,7 +60,8 @@ function NavLinkItem({ section, item, active, onNavigate }: { section: NavSectio
 function SidebarNav({ collapsed, onExpand, onNavigate }: { collapsed: boolean; onExpand?: () => void; onNavigate?: () => void }) {
   const sections = useVisibleNav();
   const { pathname } = useLocation();
-  const activeSection = sections.find((s) => s.items.some((i) => itemPath(s, i) === pathname))?.slug;
+  const isAt = (path: string) => pathname === path || (path !== "/" && path.split("/").length > 2 && pathname.startsWith(`${path}/`));
+  const activeSection = sections.find((s) => s.items.some((i) => isAt(itemPath(s, i))))?.slug;
   const [open, setOpen] = useState<Record<string, boolean>>({});
 
   return (
@@ -110,7 +111,7 @@ function SidebarNav({ collapsed, onExpand, onNavigate }: { collapsed: boolean; o
                 <ul className="mb-1 mt-0.5 space-y-0.5">
                   {section.items.map((item) => (
                     <li key={item.slug}>
-                      <NavLinkItem section={section} item={item} active={itemPath(section, item) === pathname} {...(onNavigate ? { onNavigate } : {})} />
+                      <NavLinkItem section={section} item={item} active={isAt(itemPath(section, item))} {...(onNavigate ? { onNavigate } : {})} />
                     </li>
                   ))}
                 </ul>

@@ -23,11 +23,31 @@ describe("navigation registry", () => {
     }
   });
 
-  it("screens marked as working belong to Phase 1 and planned screens name a later phase", () => {
+  it("screens marked as working belong to Phases 1 and 2 and planned screens name a later phase", () => {
     for (const item of NAV.flatMap((s) => s.items)) {
       expect(PHASE_NAMES[item.phase], item.title).toBeDefined();
-      if (item.live) expect(item.phase, item.title).toBe(1);
-      else expect(item.phase, item.title).toBeGreaterThan(1);
+      if (item.live) expect(item.phase, item.title).toBeLessThanOrEqual(2);
+      else expect(item.phase, item.title).toBeGreaterThan(2);
+    }
+  });
+
+  it("every Phase 2 fuel operations screen named in the plan is working", () => {
+    const live = new Set(NAV.flatMap((s) => s.items).filter((i) => i.live).map((i) => i.title));
+    for (const title of ["Operations Dashboard", "Daily Operations", "Open Shift", "Close Shift", "Shift History", "Pump Readings", "Tank Readings",
+      "Daily Closing", "Shift Reconciliation", "Inventory Overview", "Underground Tanks", "Tank Details", "Stock Movements", "Fuel Deliveries",
+      "Fuel Transfers", "Tank Calibration Charts", "Inventory Adjustments", "Fuel Variance Analysis", "All Pumps", "Nozzle Configuration",
+      "Meter History", "Sales Dashboard", "Payment Breakdown", "Fuel Prices", "Open Cases", "Station Performance", "Station Configuration", "Products"]) {
+      expect(live.has(title), title).toBe(true);
+    }
+  });
+
+  it("procurement, accounting, AI, people and integration modules stay visibly planned", () => {
+    for (const title of ["Procurement", "Finance and Accounting", "GoFuel Intelligence", "People and Payroll", "Customers", "Suppliers", "Goal Centre"]) {
+      const section = NAV.find((s) => s.title === title);
+      expect(section, title).toBeDefined();
+      const planned = section!.items.filter((i) => !i.live);
+      expect(planned.length, title).toBeGreaterThan(0);
+      for (const item of planned) expect(item.phase, item.title).toBeGreaterThan(2);
     }
   });
 
