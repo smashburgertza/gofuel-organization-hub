@@ -69,6 +69,54 @@ export type Database = {
           },
         ]
       }
+      approvals: {
+        Row: {
+          action: string
+          actor_id: string
+          created_at: string
+          id: string
+          legal_entity_id: string
+          organization_id: string
+          reason: string | null
+          station_id: string
+          subject_id: string
+          subject_type: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_id: string
+          created_at?: string
+          id?: string
+          legal_entity_id: string
+          organization_id: string
+          reason?: string | null
+          station_id: string
+          subject_id: string
+          subject_type: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string
+          created_at?: string
+          id?: string
+          legal_entity_id?: string
+          organization_id?: string
+          reason?: string | null
+          station_id?: string
+          subject_id?: string
+          subject_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "approvals_organization_id_legal_entity_id_station_id_fkey"
+            columns: ["organization_id", "legal_entity_id", "station_id"]
+            isOneToOne: false
+            referencedRelation: "stations"
+            referencedColumns: ["organization_id", "legal_entity_id", "id"]
+          },
+        ]
+      }
       audit_logs: {
         Row: {
           action: string
@@ -181,6 +229,195 @@ export type Database = {
           },
         ]
       }
+      discrepancy_case_events: {
+        Row: {
+          actor_id: string | null
+          case_id: string
+          created_at: string
+          data: Json | null
+          event_type: string
+          id: string
+          note: string | null
+          organization_id: string
+          station_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id?: string | null
+          case_id: string
+          created_at?: string
+          data?: Json | null
+          event_type: string
+          id?: string
+          note?: string | null
+          organization_id: string
+          station_id: string
+        }
+        Update: {
+          actor_id?: string | null
+          case_id?: string
+          created_at?: string
+          data?: Json | null
+          event_type?: string
+          id?: string
+          note?: string | null
+          organization_id?: string
+          station_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "discrepancy_case_events_station_id_case_id_fkey"
+            columns: ["station_id", "case_id"]
+            isOneToOne: false
+            referencedRelation: "discrepancy_cases"
+            referencedColumns: ["station_id", "id"]
+          },
+        ]
+      }
+      discrepancy_cases: {
+        Row: {
+          amount: number | null
+          assigned_to: string | null
+          case_type: string
+          closed_at: string | null
+          closed_by: string | null
+          closure_reason: string | null
+          id: string
+          legal_entity_id: string
+          litres: number | null
+          opened_at: string
+          opened_by: string | null
+          organization_id: string
+          resolution: string | null
+          response_due_at: string | null
+          row_version: number
+          severity: string
+          source_id: string
+          source_key: string
+          source_type: string
+          station_id: string
+          status: string
+          summary: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount?: number | null
+          assigned_to?: string | null
+          case_type: string
+          closed_at?: string | null
+          closed_by?: string | null
+          closure_reason?: string | null
+          id?: string
+          legal_entity_id: string
+          litres?: number | null
+          opened_at?: string
+          opened_by?: string | null
+          organization_id: string
+          resolution?: string | null
+          response_due_at?: string | null
+          row_version?: number
+          severity: string
+          source_id: string
+          source_key: string
+          source_type: string
+          station_id: string
+          status?: string
+          summary: string
+          title: string
+        }
+        Update: {
+          amount?: number | null
+          assigned_to?: string | null
+          case_type?: string
+          closed_at?: string | null
+          closed_by?: string | null
+          closure_reason?: string | null
+          id?: string
+          legal_entity_id?: string
+          litres?: number | null
+          opened_at?: string
+          opened_by?: string | null
+          organization_id?: string
+          resolution?: string | null
+          response_due_at?: string | null
+          row_version?: number
+          severity?: string
+          source_id?: string
+          source_key?: string
+          source_type?: string
+          station_id?: string
+          status?: string
+          summary?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "discrepancy_cases_organization_id_legal_entity_id_station__fkey"
+            columns: ["organization_id", "legal_entity_id", "station_id"]
+            isOneToOne: false
+            referencedRelation: "stations"
+            referencedColumns: ["organization_id", "legal_entity_id", "id"]
+          },
+        ]
+      }
+      evidence_files: {
+        Row: {
+          file_name: string
+          id: string
+          legal_entity_id: string
+          mime_type: string
+          note: string | null
+          organization_id: string
+          size_bytes: number
+          station_id: string
+          storage_path: string
+          subject_id: string
+          subject_type: string
+          uploaded_at: string
+          uploaded_by: string
+        }
+        ComputedFields: never
+        Insert: {
+          file_name: string
+          id?: string
+          legal_entity_id: string
+          mime_type: string
+          note?: string | null
+          organization_id: string
+          size_bytes: number
+          station_id: string
+          storage_path: string
+          subject_id: string
+          subject_type: string
+          uploaded_at?: string
+          uploaded_by: string
+        }
+        Update: {
+          file_name?: string
+          id?: string
+          legal_entity_id?: string
+          mime_type?: string
+          note?: string | null
+          organization_id?: string
+          size_bytes?: number
+          station_id?: string
+          storage_path?: string
+          subject_id?: string
+          subject_type?: string
+          uploaded_at?: string
+          uploaded_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "evidence_files_organization_id_legal_entity_id_station_id_fkey"
+            columns: ["organization_id", "legal_entity_id", "station_id"]
+            isOneToOne: false
+            referencedRelation: "stations"
+            referencedColumns: ["organization_id", "legal_entity_id", "id"]
+          },
+        ]
+      }
       feature_flags: {
         Row: {
           description: string
@@ -203,6 +440,233 @@ export type Database = {
         }
         Relationships: []
       }
+      fuel_deliveries: {
+        Row: {
+          adjustment_litres: number
+          adjustment_reason: string | null
+          after_reading_id: string | null
+          after_volume: number
+          before_reading_id: string | null
+          before_volume: number
+          decided_at: string | null
+          decided_by: string | null
+          decision_reason: string | null
+          declared_litres: number
+          delivery_note_number: string
+          dispensed_during_litres: number
+          driver_name: string | null
+          finished_at: string | null
+          id: string
+          idempotency_key: string
+          legal_entity_id: string
+          measured_litres: number
+          measurement_status: string
+          ordered_litres: number | null
+          organization_id: string
+          other_inbound_litres: number
+          outbound_during_litres: number
+          product_id: string
+          provenance: string
+          recorded_at: string
+          recorded_by: string
+          returns_during_litres: number
+          safety_exception: boolean
+          started_at: string | null
+          station_id: string
+          status: string
+          supplier_name: string
+          supplier_reference: string | null
+          tank_id: string
+          tanker_registration: string | null
+          unverified_reason: string | null
+          variance_litres: number
+        }
+        ComputedFields: never
+        Insert: {
+          adjustment_litres?: number
+          adjustment_reason?: string | null
+          after_reading_id?: string | null
+          after_volume: number
+          before_reading_id?: string | null
+          before_volume: number
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_reason?: string | null
+          declared_litres: number
+          delivery_note_number: string
+          dispensed_during_litres?: number
+          driver_name?: string | null
+          finished_at?: string | null
+          id?: string
+          idempotency_key: string
+          legal_entity_id: string
+          measured_litres: number
+          measurement_status: string
+          ordered_litres?: number | null
+          organization_id: string
+          other_inbound_litres?: number
+          outbound_during_litres?: number
+          product_id: string
+          provenance?: string
+          recorded_at?: string
+          recorded_by: string
+          returns_during_litres?: number
+          safety_exception?: boolean
+          started_at?: string | null
+          station_id: string
+          status?: string
+          supplier_name: string
+          supplier_reference?: string | null
+          tank_id: string
+          tanker_registration?: string | null
+          unverified_reason?: string | null
+          variance_litres: number
+        }
+        Update: {
+          adjustment_litres?: number
+          adjustment_reason?: string | null
+          after_reading_id?: string | null
+          after_volume?: number
+          before_reading_id?: string | null
+          before_volume?: number
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_reason?: string | null
+          declared_litres?: number
+          delivery_note_number?: string
+          dispensed_during_litres?: number
+          driver_name?: string | null
+          finished_at?: string | null
+          id?: string
+          idempotency_key?: string
+          legal_entity_id?: string
+          measured_litres?: number
+          measurement_status?: string
+          ordered_litres?: number | null
+          organization_id?: string
+          other_inbound_litres?: number
+          outbound_during_litres?: number
+          product_id?: string
+          provenance?: string
+          recorded_at?: string
+          recorded_by?: string
+          returns_during_litres?: number
+          safety_exception?: boolean
+          started_at?: string | null
+          station_id?: string
+          status?: string
+          supplier_name?: string
+          supplier_reference?: string | null
+          tank_id?: string
+          tanker_registration?: string | null
+          unverified_reason?: string | null
+          variance_litres?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fuel_deliveries_after_reading_id_fkey"
+            columns: ["after_reading_id"]
+            isOneToOne: false
+            referencedRelation: "tank_readings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fuel_deliveries_before_reading_id_fkey"
+            columns: ["before_reading_id"]
+            isOneToOne: false
+            referencedRelation: "tank_readings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fuel_deliveries_organization_id_legal_entity_id_station_id_fkey"
+            columns: ["organization_id", "legal_entity_id", "station_id"]
+            isOneToOne: false
+            referencedRelation: "stations"
+            referencedColumns: ["organization_id", "legal_entity_id", "id"]
+          },
+          {
+            foreignKeyName: "fuel_deliveries_station_id_product_id_tank_id_fkey"
+            columns: ["station_id", "product_id", "tank_id"]
+            isOneToOne: false
+            referencedRelation: "tanks"
+            referencedColumns: ["station_id", "product_id", "id"]
+          },
+        ]
+      }
+      fuel_prices: {
+        Row: {
+          compliance_status: string
+          created_at: string
+          created_by: string
+          effective_from: string
+          effective_to: string | null
+          id: string
+          legal_entity_id: string
+          organization_id: string
+          price_per_litre: number
+          product_id: string
+          reason: string
+          regulatory_schedule_id: string | null
+          source_reference: string | null
+          station_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          compliance_status?: string
+          created_at?: string
+          created_by: string
+          effective_from: string
+          effective_to?: string | null
+          id?: string
+          legal_entity_id: string
+          organization_id: string
+          price_per_litre: number
+          product_id: string
+          reason: string
+          regulatory_schedule_id?: string | null
+          source_reference?: string | null
+          station_id: string
+        }
+        Update: {
+          compliance_status?: string
+          created_at?: string
+          created_by?: string
+          effective_from?: string
+          effective_to?: string | null
+          id?: string
+          legal_entity_id?: string
+          organization_id?: string
+          price_per_litre?: number
+          product_id?: string
+          reason?: string
+          regulatory_schedule_id?: string | null
+          source_reference?: string | null
+          station_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fuel_prices_organization_id_legal_entity_id_station_id_fkey"
+            columns: ["organization_id", "legal_entity_id", "station_id"]
+            isOneToOne: false
+            referencedRelation: "stations"
+            referencedColumns: ["organization_id", "legal_entity_id", "id"]
+          },
+          {
+            foreignKeyName: "fuel_prices_organization_id_product_id_fkey"
+            columns: ["organization_id", "product_id"]
+            isOneToOne: false
+            referencedRelation: "fuel_products"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "fuel_prices_regulatory_schedule_id_fkey"
+            columns: ["regulatory_schedule_id"]
+            isOneToOne: false
+            referencedRelation: "regulatory_price_schedules"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       fuel_products: {
         Row: {
           code: string
@@ -211,7 +675,9 @@ export type Database = {
           is_active: boolean
           name: string
           organization_id: string
+          row_version: number
           unit: string
+          updated_at: string
         }
         ComputedFields: never
         Insert: {
@@ -221,7 +687,9 @@ export type Database = {
           is_active?: boolean
           name: string
           organization_id: string
+          row_version?: number
           unit?: string
+          updated_at?: string
         }
         Update: {
           code?: string
@@ -230,7 +698,9 @@ export type Database = {
           is_active?: boolean
           name?: string
           organization_id?: string
+          row_version?: number
           unit?: string
+          updated_at?: string
         }
         Relationships: [
           {
@@ -656,6 +1126,373 @@ export type Database = {
           },
         ]
       }
+      meter_events: {
+        Row: {
+          created_at: string
+          created_by: string
+          decided_at: string | null
+          decided_by: string | null
+          decision_reason: string | null
+          event_type: string
+          id: string
+          idempotency_key: string
+          legal_entity_id: string
+          new_reading: number
+          nozzle_id: string
+          occurred_at: string
+          organization_id: string
+          previous_reading: number | null
+          provenance: string
+          reason: string
+          reference: string | null
+          station_id: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_reason?: string | null
+          event_type: string
+          id?: string
+          idempotency_key: string
+          legal_entity_id: string
+          new_reading: number
+          nozzle_id: string
+          occurred_at: string
+          organization_id: string
+          previous_reading?: number | null
+          provenance?: string
+          reason: string
+          reference?: string | null
+          station_id: string
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_reason?: string | null
+          event_type?: string
+          id?: string
+          idempotency_key?: string
+          legal_entity_id?: string
+          new_reading?: number
+          nozzle_id?: string
+          occurred_at?: string
+          organization_id?: string
+          previous_reading?: number | null
+          provenance?: string
+          reason?: string
+          reference?: string | null
+          station_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "meter_events_organization_id_legal_entity_id_station_id_fkey"
+            columns: ["organization_id", "legal_entity_id", "station_id"]
+            isOneToOne: false
+            referencedRelation: "stations"
+            referencedColumns: ["organization_id", "legal_entity_id", "id"]
+          },
+          {
+            foreignKeyName: "meter_events_station_id_nozzle_id_fkey"
+            columns: ["station_id", "nozzle_id"]
+            isOneToOne: false
+            referencedRelation: "nozzles"
+            referencedColumns: ["station_id", "id"]
+          },
+        ]
+      }
+      non_sale_dispensing: {
+        Row: {
+          authorized_by_name: string
+          id: string
+          idempotency_key: string
+          kind: string
+          legal_entity_id: string
+          litres: number
+          nozzle_id: string
+          occurred_at: string
+          organization_id: string
+          provenance: string
+          reason: string
+          recorded_at: string
+          recorded_by: string | null
+          returned_to_tank_id: string | null
+          shift_id: string
+          station_id: string
+          void_reason: string | null
+          voided_at: string | null
+          voided_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          authorized_by_name: string
+          id?: string
+          idempotency_key: string
+          kind: string
+          legal_entity_id: string
+          litres: number
+          nozzle_id: string
+          occurred_at: string
+          organization_id: string
+          provenance?: string
+          reason: string
+          recorded_at?: string
+          recorded_by?: string | null
+          returned_to_tank_id?: string | null
+          shift_id: string
+          station_id: string
+          void_reason?: string | null
+          voided_at?: string | null
+          voided_by?: string | null
+        }
+        Update: {
+          authorized_by_name?: string
+          id?: string
+          idempotency_key?: string
+          kind?: string
+          legal_entity_id?: string
+          litres?: number
+          nozzle_id?: string
+          occurred_at?: string
+          organization_id?: string
+          provenance?: string
+          reason?: string
+          recorded_at?: string
+          recorded_by?: string | null
+          returned_to_tank_id?: string | null
+          shift_id?: string
+          station_id?: string
+          void_reason?: string | null
+          voided_at?: string | null
+          voided_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "non_sale_dispensing_organization_id_legal_entity_id_statio_fkey"
+            columns: ["organization_id", "legal_entity_id", "station_id"]
+            isOneToOne: false
+            referencedRelation: "stations"
+            referencedColumns: ["organization_id", "legal_entity_id", "id"]
+          },
+          {
+            foreignKeyName: "non_sale_dispensing_shift_id_nozzle_id_fkey"
+            columns: ["shift_id", "nozzle_id"]
+            isOneToOne: false
+            referencedRelation: "shift_nozzles"
+            referencedColumns: ["shift_id", "nozzle_id"]
+          },
+          {
+            foreignKeyName: "non_sale_dispensing_station_id_returned_to_tank_id_fkey"
+            columns: ["station_id", "returned_to_tank_id"]
+            isOneToOne: false
+            referencedRelation: "tanks"
+            referencedColumns: ["station_id", "id"]
+          },
+        ]
+      }
+      nozzle_tank_assignments: {
+        Row: {
+          allocation_pct: number
+          created_at: string
+          created_by: string | null
+          effective_from: string
+          effective_to: string | null
+          id: string
+          nozzle_id: string
+          organization_id: string
+          product_id: string
+          station_id: string
+          tank_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          allocation_pct?: number
+          created_at?: string
+          created_by?: string | null
+          effective_from: string
+          effective_to?: string | null
+          id?: string
+          nozzle_id: string
+          organization_id: string
+          product_id: string
+          station_id: string
+          tank_id: string
+        }
+        Update: {
+          allocation_pct?: number
+          created_at?: string
+          created_by?: string | null
+          effective_from?: string
+          effective_to?: string | null
+          id?: string
+          nozzle_id?: string
+          organization_id?: string
+          product_id?: string
+          station_id?: string
+          tank_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nozzle_tank_assignments_station_id_product_id_nozzle_id_fkey"
+            columns: ["station_id", "product_id", "nozzle_id"]
+            isOneToOne: false
+            referencedRelation: "nozzles"
+            referencedColumns: ["station_id", "product_id", "id"]
+          },
+          {
+            foreignKeyName: "nozzle_tank_assignments_station_id_product_id_tank_id_fkey"
+            columns: ["station_id", "product_id", "tank_id"]
+            isOneToOne: false
+            referencedRelation: "tanks"
+            referencedColumns: ["station_id", "product_id", "id"]
+          },
+        ]
+      }
+      nozzles: {
+        Row: {
+          code: string
+          created_at: string
+          created_by: string | null
+          id: string
+          legal_entity_id: string
+          meter_decimals: number
+          meter_identifier: string | null
+          organization_id: string
+          product_id: string
+          pump_id: string
+          rollover_modulus: number | null
+          row_version: number
+          station_id: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          legal_entity_id: string
+          meter_decimals?: number
+          meter_identifier?: string | null
+          organization_id: string
+          product_id: string
+          pump_id: string
+          rollover_modulus?: number | null
+          row_version?: number
+          station_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          legal_entity_id?: string
+          meter_decimals?: number
+          meter_identifier?: string | null
+          organization_id?: string
+          product_id?: string
+          pump_id?: string
+          rollover_modulus?: number | null
+          row_version?: number
+          station_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nozzles_organization_id_legal_entity_id_station_id_fkey"
+            columns: ["organization_id", "legal_entity_id", "station_id"]
+            isOneToOne: false
+            referencedRelation: "stations"
+            referencedColumns: ["organization_id", "legal_entity_id", "id"]
+          },
+          {
+            foreignKeyName: "nozzles_organization_id_product_id_fkey"
+            columns: ["organization_id", "product_id"]
+            isOneToOne: false
+            referencedRelation: "fuel_products"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "nozzles_station_id_pump_id_fkey"
+            columns: ["station_id", "pump_id"]
+            isOneToOne: false
+            referencedRelation: "pumps"
+            referencedColumns: ["station_id", "id"]
+          },
+        ]
+      }
+      operational_incidents: {
+        Row: {
+          description: string
+          id: string
+          idempotency_key: string
+          kind: string
+          legal_entity_id: string
+          occurred_at: string
+          organization_id: string
+          recorded_at: string
+          recorded_by: string | null
+          severity: string
+          shift_id: string | null
+          station_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          description: string
+          id?: string
+          idempotency_key: string
+          kind: string
+          legal_entity_id: string
+          occurred_at: string
+          organization_id: string
+          recorded_at?: string
+          recorded_by?: string | null
+          severity: string
+          shift_id?: string | null
+          station_id: string
+        }
+        Update: {
+          description?: string
+          id?: string
+          idempotency_key?: string
+          kind?: string
+          legal_entity_id?: string
+          occurred_at?: string
+          organization_id?: string
+          recorded_at?: string
+          recorded_by?: string | null
+          severity?: string
+          shift_id?: string | null
+          station_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "operational_incidents_organization_id_legal_entity_id_stat_fkey"
+            columns: ["organization_id", "legal_entity_id", "station_id"]
+            isOneToOne: false
+            referencedRelation: "stations"
+            referencedColumns: ["organization_id", "legal_entity_id", "id"]
+          },
+          {
+            foreignKeyName: "operational_incidents_shift_id_fkey"
+            columns: ["shift_id"]
+            isOneToOne: false
+            referencedRelation: "shifts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       organization_members: {
         Row: {
           created_at: string
@@ -741,6 +1578,69 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      pending_posting_events: {
+        Row: {
+          business_date: string
+          created_at: string
+          created_by: string | null
+          event_type: string
+          id: string
+          legal_entity_id: string
+          organization_id: string
+          payload: NonNullable<Json>
+          source_id: string
+          source_ref: string
+          source_type: string
+          station_id: string
+          status: string
+          superseded_at: string | null
+          superseded_reason: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          business_date: string
+          created_at?: string
+          created_by?: string | null
+          event_type: string
+          id?: string
+          legal_entity_id: string
+          organization_id: string
+          payload: NonNullable<Json>
+          source_id: string
+          source_ref: string
+          source_type: string
+          station_id: string
+          status?: string
+          superseded_at?: string | null
+          superseded_reason?: string | null
+        }
+        Update: {
+          business_date?: string
+          created_at?: string
+          created_by?: string | null
+          event_type?: string
+          id?: string
+          legal_entity_id?: string
+          organization_id?: string
+          payload?: NonNullable<Json>
+          source_id?: string
+          source_ref?: string
+          source_type?: string
+          station_id?: string
+          status?: string
+          superseded_at?: string | null
+          superseded_reason?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pending_posting_events_organization_id_legal_entity_id_sta_fkey"
+            columns: ["organization_id", "legal_entity_id", "station_id"]
+            isOneToOne: false
+            referencedRelation: "stations"
+            referencedColumns: ["organization_id", "legal_entity_id", "id"]
+          },
+        ]
       }
       permissions: {
         Row: {
@@ -898,6 +1798,195 @@ export type Database = {
         }
         Relationships: []
       }
+      pump_readings: {
+        Row: {
+          carried_from: string | null
+          fuel_price_id: string | null
+          id: string
+          kind: string
+          legal_entity_id: string
+          nozzle_id: string
+          organization_id: string
+          provenance: string
+          reading: number
+          recorded_at: string
+          recorded_by: string | null
+          shift_id: string
+          station_id: string
+          taken_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          carried_from?: string | null
+          fuel_price_id?: string | null
+          id?: string
+          kind: string
+          legal_entity_id: string
+          nozzle_id: string
+          organization_id: string
+          provenance?: string
+          reading: number
+          recorded_at?: string
+          recorded_by?: string | null
+          shift_id: string
+          station_id: string
+          taken_at: string
+        }
+        Update: {
+          carried_from?: string | null
+          fuel_price_id?: string | null
+          id?: string
+          kind?: string
+          legal_entity_id?: string
+          nozzle_id?: string
+          organization_id?: string
+          provenance?: string
+          reading?: number
+          recorded_at?: string
+          recorded_by?: string | null
+          shift_id?: string
+          station_id?: string
+          taken_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pump_readings_fuel_price_id_fkey"
+            columns: ["fuel_price_id"]
+            isOneToOne: false
+            referencedRelation: "fuel_prices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pump_readings_organization_id_legal_entity_id_station_id_fkey"
+            columns: ["organization_id", "legal_entity_id", "station_id"]
+            isOneToOne: false
+            referencedRelation: "stations"
+            referencedColumns: ["organization_id", "legal_entity_id", "id"]
+          },
+          {
+            foreignKeyName: "pump_readings_shift_id_nozzle_id_fkey"
+            columns: ["shift_id", "nozzle_id"]
+            isOneToOne: false
+            referencedRelation: "shift_nozzles"
+            referencedColumns: ["shift_id", "nozzle_id"]
+          },
+        ]
+      }
+      pumps: {
+        Row: {
+          code: string
+          created_at: string
+          created_by: string | null
+          id: string
+          legal_entity_id: string
+          make_model: string | null
+          name: string
+          organization_id: string
+          row_version: number
+          serial_number: string | null
+          station_id: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          legal_entity_id: string
+          make_model?: string | null
+          name?: string
+          organization_id: string
+          row_version?: number
+          serial_number?: string | null
+          station_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          legal_entity_id?: string
+          make_model?: string | null
+          name?: string
+          organization_id?: string
+          row_version?: number
+          serial_number?: string | null
+          station_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pumps_organization_id_legal_entity_id_station_id_fkey"
+            columns: ["organization_id", "legal_entity_id", "station_id"]
+            isOneToOne: false
+            referencedRelation: "stations"
+            referencedColumns: ["organization_id", "legal_entity_id", "id"]
+          },
+        ]
+      }
+      regulatory_price_schedules: {
+        Row: {
+          cap_price: number
+          created_at: string
+          created_by: string
+          effective_from: string
+          effective_to: string | null
+          id: string
+          organization_id: string
+          product_id: string
+          region: string | null
+          source_reference: string
+          verification: string
+        }
+        ComputedFields: never
+        Insert: {
+          cap_price: number
+          created_at?: string
+          created_by: string
+          effective_from: string
+          effective_to?: string | null
+          id?: string
+          organization_id: string
+          product_id: string
+          region?: string | null
+          source_reference: string
+          verification?: string
+        }
+        Update: {
+          cap_price?: number
+          created_at?: string
+          created_by?: string
+          effective_from?: string
+          effective_to?: string | null
+          id?: string
+          organization_id?: string
+          product_id?: string
+          region?: string | null
+          source_reference?: string
+          verification?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "regulatory_price_schedules_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "regulatory_price_schedules_organization_id_product_id_fkey"
+            columns: ["organization_id", "product_id"]
+            isOneToOne: false
+            referencedRelation: "fuel_products"
+            referencedColumns: ["organization_id", "id"]
+          },
+        ]
+      }
       role_permissions: {
         Row: {
           permission_key: string
@@ -971,6 +2060,393 @@ export type Database = {
           },
         ]
       }
+      shift_assignments: {
+        Row: {
+          duty: string
+          id: string
+          member_id: string | null
+          nozzle_id: string | null
+          organization_id: string
+          person_name: string
+          shift_id: string
+          station_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          duty?: string
+          id?: string
+          member_id?: string | null
+          nozzle_id?: string | null
+          organization_id: string
+          person_name: string
+          shift_id: string
+          station_id: string
+        }
+        Update: {
+          duty?: string
+          id?: string
+          member_id?: string | null
+          nozzle_id?: string | null
+          organization_id?: string
+          person_name?: string
+          shift_id?: string
+          station_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shift_assignments_organization_id_member_id_fkey"
+            columns: ["organization_id", "member_id"]
+            isOneToOne: false
+            referencedRelation: "organization_members"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "shift_assignments_station_id_shift_id_fkey"
+            columns: ["station_id", "shift_id"]
+            isOneToOne: false
+            referencedRelation: "shifts"
+            referencedColumns: ["station_id", "id"]
+          },
+        ]
+      }
+      shift_money_records: {
+        Row: {
+          amount: number
+          authorized_by_name: string | null
+          category: string
+          counterparty: string | null
+          id: string
+          idempotency_key: string
+          legal_entity_id: string
+          litres: number | null
+          note: string | null
+          organization_id: string
+          product_id: string | null
+          recorded_at: string
+          recorded_by: string | null
+          reference: string | null
+          shift_id: string
+          station_id: string
+          verification: string
+          void_reason: string | null
+          voided_at: string | null
+          voided_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          authorized_by_name?: string | null
+          category: string
+          counterparty?: string | null
+          id?: string
+          idempotency_key: string
+          legal_entity_id: string
+          litres?: number | null
+          note?: string | null
+          organization_id: string
+          product_id?: string | null
+          recorded_at?: string
+          recorded_by?: string | null
+          reference?: string | null
+          shift_id: string
+          station_id: string
+          verification?: string
+          void_reason?: string | null
+          voided_at?: string | null
+          voided_by?: string | null
+        }
+        Update: {
+          amount?: number
+          authorized_by_name?: string | null
+          category?: string
+          counterparty?: string | null
+          id?: string
+          idempotency_key?: string
+          legal_entity_id?: string
+          litres?: number | null
+          note?: string | null
+          organization_id?: string
+          product_id?: string | null
+          recorded_at?: string
+          recorded_by?: string | null
+          reference?: string | null
+          shift_id?: string
+          station_id?: string
+          verification?: string
+          void_reason?: string | null
+          voided_at?: string | null
+          voided_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shift_money_records_organization_id_legal_entity_id_statio_fkey"
+            columns: ["organization_id", "legal_entity_id", "station_id"]
+            isOneToOne: false
+            referencedRelation: "stations"
+            referencedColumns: ["organization_id", "legal_entity_id", "id"]
+          },
+          {
+            foreignKeyName: "shift_money_records_organization_id_product_id_fkey"
+            columns: ["organization_id", "product_id"]
+            isOneToOne: false
+            referencedRelation: "fuel_products"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "shift_money_records_station_id_shift_id_fkey"
+            columns: ["station_id", "shift_id"]
+            isOneToOne: false
+            referencedRelation: "shifts"
+            referencedColumns: ["station_id", "id"]
+          },
+        ]
+      }
+      shift_nozzles: {
+        Row: {
+          is_active: boolean
+          nozzle_id: string
+          organization_id: string
+          shift_id: string
+          station_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          is_active?: boolean
+          nozzle_id: string
+          organization_id: string
+          shift_id: string
+          station_id: string
+        }
+        Update: {
+          is_active?: boolean
+          nozzle_id?: string
+          organization_id?: string
+          shift_id?: string
+          station_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shift_nozzles_station_id_nozzle_id_fkey"
+            columns: ["station_id", "nozzle_id"]
+            isOneToOne: false
+            referencedRelation: "nozzles"
+            referencedColumns: ["station_id", "id"]
+          },
+          {
+            foreignKeyName: "shift_nozzles_station_id_shift_id_fkey"
+            columns: ["station_id", "shift_id"]
+            isOneToOne: false
+            referencedRelation: "shifts"
+            referencedColumns: ["station_id", "id"]
+          },
+        ]
+      }
+      shift_status_history: {
+        Row: {
+          actor_id: string | null
+          created_at: string
+          from_status: string | null
+          id: string
+          organization_id: string
+          reason: string | null
+          report_version: number
+          shift_id: string
+          station_id: string
+          to_status: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id?: string | null
+          created_at?: string
+          from_status?: string | null
+          id?: string
+          organization_id: string
+          reason?: string | null
+          report_version: number
+          shift_id: string
+          station_id: string
+          to_status: string
+        }
+        Update: {
+          actor_id?: string | null
+          created_at?: string
+          from_status?: string | null
+          id?: string
+          organization_id?: string
+          reason?: string | null
+          report_version?: number
+          shift_id?: string
+          station_id?: string
+          to_status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shift_status_history_station_id_shift_id_fkey"
+            columns: ["station_id", "shift_id"]
+            isOneToOne: false
+            referencedRelation: "shifts"
+            referencedColumns: ["station_id", "id"]
+          },
+        ]
+      }
+      shift_templates: {
+        Row: {
+          created_at: string
+          end_time: string
+          id: string
+          is_active: boolean
+          legal_entity_id: string
+          name: string
+          organization_id: string
+          start_time: string
+          station_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          end_time: string
+          id?: string
+          is_active?: boolean
+          legal_entity_id: string
+          name: string
+          organization_id: string
+          start_time: string
+          station_id: string
+        }
+        Update: {
+          created_at?: string
+          end_time?: string
+          id?: string
+          is_active?: boolean
+          legal_entity_id?: string
+          name?: string
+          organization_id?: string
+          start_time?: string
+          station_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shift_templates_organization_id_legal_entity_id_station_id_fkey"
+            columns: ["organization_id", "legal_entity_id", "station_id"]
+            isOneToOne: false
+            referencedRelation: "stations"
+            referencedColumns: ["organization_id", "legal_entity_id", "id"]
+          },
+        ]
+      }
+      shifts: {
+        Row: {
+          approved_at: string | null
+          business_date: string
+          closed_at: string | null
+          closing_started_at: string | null
+          counted_cash: number | null
+          fiscal_reference: string | null
+          fiscal_total: number | null
+          float_note: string | null
+          id: string
+          idempotency_key: string
+          is_late: boolean
+          legal_entity_id: string
+          name: string
+          needs_rereconciliation: boolean
+          opened_at: string
+          opened_by: string
+          opening_float: number
+          opening_notes: string | null
+          organization_id: string
+          report_version: number
+          reviewed_at: string | null
+          reviewed_by: string | null
+          row_version: number
+          station_id: string
+          status: string
+          submitted_at: string | null
+          submitted_by: string | null
+          template_id: string | null
+          variance_explanation: string | null
+          ops_mark_closing: undefined | null
+        }
+        ComputedFields: "ops_mark_closing"
+        Insert: {
+          approved_at?: string | null
+          business_date: string
+          closed_at?: string | null
+          closing_started_at?: string | null
+          counted_cash?: number | null
+          fiscal_reference?: string | null
+          fiscal_total?: number | null
+          float_note?: string | null
+          id?: string
+          idempotency_key: string
+          is_late?: boolean
+          legal_entity_id: string
+          name: string
+          needs_rereconciliation?: boolean
+          opened_at: string
+          opened_by: string
+          opening_float: number
+          opening_notes?: string | null
+          organization_id: string
+          report_version?: number
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          row_version?: number
+          station_id: string
+          status?: string
+          submitted_at?: string | null
+          submitted_by?: string | null
+          template_id?: string | null
+          variance_explanation?: string | null
+        }
+        Update: {
+          approved_at?: string | null
+          business_date?: string
+          closed_at?: string | null
+          closing_started_at?: string | null
+          counted_cash?: number | null
+          fiscal_reference?: string | null
+          fiscal_total?: number | null
+          float_note?: string | null
+          id?: string
+          idempotency_key?: string
+          is_late?: boolean
+          legal_entity_id?: string
+          name?: string
+          needs_rereconciliation?: boolean
+          opened_at?: string
+          opened_by?: string
+          opening_float?: number
+          opening_notes?: string | null
+          organization_id?: string
+          report_version?: number
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          row_version?: number
+          station_id?: string
+          status?: string
+          submitted_at?: string | null
+          submitted_by?: string | null
+          template_id?: string | null
+          variance_explanation?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shifts_organization_id_legal_entity_id_station_id_fkey"
+            columns: ["organization_id", "legal_entity_id", "station_id"]
+            isOneToOne: false
+            referencedRelation: "stations"
+            referencedColumns: ["organization_id", "legal_entity_id", "id"]
+          },
+          {
+            foreignKeyName: "shifts_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "shift_templates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       station_assignments: {
         Row: {
           created_at: string
@@ -1015,6 +2491,78 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "stations"
             referencedColumns: ["organization_id", "id"]
+          },
+        ]
+      }
+      station_settings: {
+        Row: {
+          business_day_start: string
+          case_response_hours: number
+          cash_variance_abs: number
+          critical_multiplier: number
+          delivery_variance_abs_litres: number
+          fuel_variance_abs_litres: number
+          fuel_variance_pct: number
+          is_24_hours: boolean
+          late_report_hours: number
+          legal_entity_id: string
+          negative_stock_policy: string
+          organization_id: string
+          row_version: number
+          sales_gap_abs: number
+          standard_float: number
+          station_id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          business_day_start?: string
+          case_response_hours?: number
+          cash_variance_abs?: number
+          critical_multiplier?: number
+          delivery_variance_abs_litres?: number
+          fuel_variance_abs_litres?: number
+          fuel_variance_pct?: number
+          is_24_hours?: boolean
+          late_report_hours?: number
+          legal_entity_id: string
+          negative_stock_policy?: string
+          organization_id: string
+          row_version?: number
+          sales_gap_abs?: number
+          standard_float?: number
+          station_id: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          business_day_start?: string
+          case_response_hours?: number
+          cash_variance_abs?: number
+          critical_multiplier?: number
+          delivery_variance_abs_litres?: number
+          fuel_variance_abs_litres?: number
+          fuel_variance_pct?: number
+          is_24_hours?: boolean
+          late_report_hours?: number
+          legal_entity_id?: string
+          negative_stock_policy?: string
+          organization_id?: string
+          row_version?: number
+          sales_gap_abs?: number
+          standard_float?: number
+          station_id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "station_settings_organization_id_legal_entity_id_station_i_fkey"
+            columns: ["organization_id", "legal_entity_id", "station_id"]
+            isOneToOne: false
+            referencedRelation: "stations"
+            referencedColumns: ["organization_id", "legal_entity_id", "id"]
           },
         ]
       }
@@ -1082,6 +2630,297 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "legal_entities"
             referencedColumns: ["organization_id", "id"]
+          },
+        ]
+      }
+      stock_adjustments: {
+        Row: {
+          adjustment_type: string
+          decided_at: string | null
+          decided_by: string | null
+          decision_reason: string | null
+          id: string
+          idempotency_key: string
+          legal_entity_id: string
+          occurred_at: string
+          organization_id: string
+          quantity: number
+          reason: string
+          requested_at: string
+          requested_by: string
+          station_id: string
+          status: string
+          tank_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          adjustment_type: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_reason?: string | null
+          id?: string
+          idempotency_key: string
+          legal_entity_id: string
+          occurred_at: string
+          organization_id: string
+          quantity: number
+          reason: string
+          requested_at?: string
+          requested_by: string
+          station_id: string
+          status?: string
+          tank_id: string
+        }
+        Update: {
+          adjustment_type?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_reason?: string | null
+          id?: string
+          idempotency_key?: string
+          legal_entity_id?: string
+          occurred_at?: string
+          organization_id?: string
+          quantity?: number
+          reason?: string
+          requested_at?: string
+          requested_by?: string
+          station_id?: string
+          status?: string
+          tank_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stock_adjustments_organization_id_legal_entity_id_station__fkey"
+            columns: ["organization_id", "legal_entity_id", "station_id"]
+            isOneToOne: false
+            referencedRelation: "stations"
+            referencedColumns: ["organization_id", "legal_entity_id", "id"]
+          },
+          {
+            foreignKeyName: "stock_adjustments_station_id_tank_id_fkey"
+            columns: ["station_id", "tank_id"]
+            isOneToOne: false
+            referencedRelation: "tanks"
+            referencedColumns: ["station_id", "id"]
+          },
+        ]
+      }
+      stock_movements: {
+        Row: {
+          balance_after: number
+          business_date: string
+          created_at: string
+          created_by: string | null
+          id: string
+          legal_entity_id: string
+          movement_type: string
+          occurred_at: string
+          organization_id: string
+          product_id: string
+          quantity: number
+          reason: string | null
+          reverses_movement_id: string | null
+          source_id: string
+          source_line: string
+          source_type: string
+          station_id: string
+          tank_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          balance_after: number
+          business_date: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          legal_entity_id: string
+          movement_type: string
+          occurred_at: string
+          organization_id: string
+          product_id: string
+          quantity: number
+          reason?: string | null
+          reverses_movement_id?: string | null
+          source_id: string
+          source_line?: string
+          source_type: string
+          station_id: string
+          tank_id: string
+        }
+        Update: {
+          balance_after?: number
+          business_date?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          legal_entity_id?: string
+          movement_type?: string
+          occurred_at?: string
+          organization_id?: string
+          product_id?: string
+          quantity?: number
+          reason?: string | null
+          reverses_movement_id?: string | null
+          source_id?: string
+          source_line?: string
+          source_type?: string
+          station_id?: string
+          tank_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stock_movements_organization_id_legal_entity_id_station_id_fkey"
+            columns: ["organization_id", "legal_entity_id", "station_id"]
+            isOneToOne: false
+            referencedRelation: "stations"
+            referencedColumns: ["organization_id", "legal_entity_id", "id"]
+          },
+          {
+            foreignKeyName: "stock_movements_reverses_movement_id_fkey"
+            columns: ["reverses_movement_id"]
+            isOneToOne: true
+            referencedRelation: "stock_movements"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_movements_station_id_product_id_tank_id_fkey"
+            columns: ["station_id", "product_id", "tank_id"]
+            isOneToOne: false
+            referencedRelation: "tanks"
+            referencedColumns: ["station_id", "product_id", "id"]
+          },
+        ]
+      }
+      stock_transfer_receipts: {
+        Row: {
+          id: string
+          idempotency_key: string
+          litres: number
+          organization_id: string
+          received_at: string
+          received_by: string
+          station_id: string
+          transfer_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          idempotency_key: string
+          litres: number
+          organization_id: string
+          received_at: string
+          received_by: string
+          station_id: string
+          transfer_id: string
+        }
+        Update: {
+          id?: string
+          idempotency_key?: string
+          litres?: number
+          organization_id?: string
+          received_at?: string
+          received_by?: string
+          station_id?: string
+          transfer_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stock_transfer_receipts_transfer_id_fkey"
+            columns: ["transfer_id"]
+            isOneToOne: false
+            referencedRelation: "stock_transfers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      stock_transfers: {
+        Row: {
+          closed_at: string | null
+          closed_by: string | null
+          dispatched_at: string
+          dispatched_by: string
+          dispatched_litres: number
+          id: string
+          idempotency_key: string
+          legal_entity_id: string
+          organization_id: string
+          product_id: string
+          received_litres: number
+          reference: string | null
+          station_id: string
+          status: string
+          tank_id: string
+          to_station_id: string
+          to_tank_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          closed_at?: string | null
+          closed_by?: string | null
+          dispatched_at: string
+          dispatched_by: string
+          dispatched_litres: number
+          id?: string
+          idempotency_key: string
+          legal_entity_id: string
+          organization_id: string
+          product_id: string
+          received_litres?: number
+          reference?: string | null
+          station_id: string
+          status?: string
+          tank_id: string
+          to_station_id: string
+          to_tank_id: string
+        }
+        Update: {
+          closed_at?: string | null
+          closed_by?: string | null
+          dispatched_at?: string
+          dispatched_by?: string
+          dispatched_litres?: number
+          id?: string
+          idempotency_key?: string
+          legal_entity_id?: string
+          organization_id?: string
+          product_id?: string
+          received_litres?: number
+          reference?: string | null
+          station_id?: string
+          status?: string
+          tank_id?: string
+          to_station_id?: string
+          to_tank_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stock_transfers_organization_id_legal_entity_id_station_id_fkey"
+            columns: ["organization_id", "legal_entity_id", "station_id"]
+            isOneToOne: false
+            referencedRelation: "stations"
+            referencedColumns: ["organization_id", "legal_entity_id", "id"]
+          },
+          {
+            foreignKeyName: "stock_transfers_organization_id_legal_entity_id_to_station_fkey"
+            columns: ["organization_id", "legal_entity_id", "to_station_id"]
+            isOneToOne: false
+            referencedRelation: "stations"
+            referencedColumns: ["organization_id", "legal_entity_id", "id"]
+          },
+          {
+            foreignKeyName: "stock_transfers_station_id_product_id_tank_id_fkey"
+            columns: ["station_id", "product_id", "tank_id"]
+            isOneToOne: false
+            referencedRelation: "tanks"
+            referencedColumns: ["station_id", "product_id", "id"]
+          },
+          {
+            foreignKeyName: "stock_transfers_to_station_id_product_id_to_tank_id_fkey"
+            columns: ["to_station_id", "product_id", "to_tank_id"]
+            isOneToOne: false
+            referencedRelation: "tanks"
+            referencedColumns: ["station_id", "product_id", "id"]
           },
         ]
       }
@@ -1177,6 +3016,330 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "subscription_plans"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      tank_book_balances: {
+        Row: {
+          last_movement_at: string | null
+          movement_count: number
+          organization_id: string
+          quantity: number
+          station_id: string
+          tank_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          last_movement_at?: string | null
+          movement_count?: number
+          organization_id: string
+          quantity?: number
+          station_id: string
+          tank_id: string
+          updated_at?: string
+        }
+        Update: {
+          last_movement_at?: string | null
+          movement_count?: number
+          organization_id?: string
+          quantity?: number
+          station_id?: string
+          tank_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tank_book_balances_tank_id_fkey"
+            columns: ["tank_id"]
+            isOneToOne: true
+            referencedRelation: "tanks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tank_calibration_charts: {
+        Row: {
+          created_at: string
+          created_by: string
+          decided_at: string | null
+          decided_by: string | null
+          decision_reason: string | null
+          height_unit: string
+          id: string
+          legal_entity_id: string
+          notes: string | null
+          organization_id: string
+          source_reference: string
+          station_id: string
+          status: string
+          tank_id: string
+          version: number
+          volume_unit: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_reason?: string | null
+          height_unit?: string
+          id?: string
+          legal_entity_id: string
+          notes?: string | null
+          organization_id: string
+          source_reference: string
+          station_id: string
+          status?: string
+          tank_id: string
+          version: number
+          volume_unit?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_reason?: string | null
+          height_unit?: string
+          id?: string
+          legal_entity_id?: string
+          notes?: string | null
+          organization_id?: string
+          source_reference?: string
+          station_id?: string
+          status?: string
+          tank_id?: string
+          version?: number
+          volume_unit?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tank_calibration_charts_organization_id_legal_entity_id_st_fkey"
+            columns: ["organization_id", "legal_entity_id", "station_id"]
+            isOneToOne: false
+            referencedRelation: "stations"
+            referencedColumns: ["organization_id", "legal_entity_id", "id"]
+          },
+          {
+            foreignKeyName: "tank_calibration_charts_station_id_tank_id_fkey"
+            columns: ["station_id", "tank_id"]
+            isOneToOne: false
+            referencedRelation: "tanks"
+            referencedColumns: ["station_id", "id"]
+          },
+        ]
+      }
+      tank_calibration_points: {
+        Row: {
+          chart_id: string
+          height_mm: number
+          id: string
+          organization_id: string
+          station_id: string
+          volume_litres: number
+        }
+        ComputedFields: never
+        Insert: {
+          chart_id: string
+          height_mm: number
+          id?: string
+          organization_id: string
+          station_id: string
+          volume_litres: number
+        }
+        Update: {
+          chart_id?: string
+          height_mm?: number
+          id?: string
+          organization_id?: string
+          station_id?: string
+          volume_litres?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tank_calibration_points_chart_id_fkey"
+            columns: ["chart_id"]
+            isOneToOne: false
+            referencedRelation: "tank_calibration_charts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tank_readings: {
+        Row: {
+          above_safe_capacity: boolean
+          chart_id: string | null
+          delivery_id: string | null
+          dip_mm: number | null
+          id: string
+          kind: string
+          legal_entity_id: string
+          method: string
+          organization_id: string
+          provenance: string
+          recorded_at: string
+          recorded_by: string | null
+          shift_id: string | null
+          station_id: string
+          taken_at: string
+          tank_id: string
+          temperature_c: number | null
+          volume_litres: number
+          water_mm: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          above_safe_capacity?: boolean
+          chart_id?: string | null
+          delivery_id?: string | null
+          dip_mm?: number | null
+          id?: string
+          kind: string
+          legal_entity_id: string
+          method: string
+          organization_id: string
+          provenance?: string
+          recorded_at?: string
+          recorded_by?: string | null
+          shift_id?: string | null
+          station_id: string
+          taken_at: string
+          tank_id: string
+          temperature_c?: number | null
+          volume_litres: number
+          water_mm?: number | null
+        }
+        Update: {
+          above_safe_capacity?: boolean
+          chart_id?: string | null
+          delivery_id?: string | null
+          dip_mm?: number | null
+          id?: string
+          kind?: string
+          legal_entity_id?: string
+          method?: string
+          organization_id?: string
+          provenance?: string
+          recorded_at?: string
+          recorded_by?: string | null
+          shift_id?: string | null
+          station_id?: string
+          taken_at?: string
+          tank_id?: string
+          temperature_c?: number | null
+          volume_litres?: number
+          water_mm?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tank_readings_chart_id_fkey"
+            columns: ["chart_id"]
+            isOneToOne: false
+            referencedRelation: "tank_calibration_charts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tank_readings_delivery_fkey"
+            columns: ["delivery_id"]
+            isOneToOne: false
+            referencedRelation: "fuel_deliveries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tank_readings_organization_id_legal_entity_id_station_id_fkey"
+            columns: ["organization_id", "legal_entity_id", "station_id"]
+            isOneToOne: false
+            referencedRelation: "stations"
+            referencedColumns: ["organization_id", "legal_entity_id", "id"]
+          },
+          {
+            foreignKeyName: "tank_readings_shift_fkey"
+            columns: ["shift_id"]
+            isOneToOne: false
+            referencedRelation: "shifts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tank_readings_station_id_tank_id_fkey"
+            columns: ["station_id", "tank_id"]
+            isOneToOne: false
+            referencedRelation: "tanks"
+            referencedColumns: ["station_id", "id"]
+          },
+        ]
+      }
+      tanks: {
+        Row: {
+          capacity_litres: number
+          code: string
+          created_at: string
+          created_by: string | null
+          id: string
+          legal_entity_id: string
+          measurement_method: string
+          min_reserve_litres: number
+          name: string
+          organization_id: string
+          product_id: string
+          row_version: number
+          safe_capacity_litres: number
+          station_id: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          capacity_litres: number
+          code: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          legal_entity_id: string
+          measurement_method?: string
+          min_reserve_litres?: number
+          name?: string
+          organization_id: string
+          product_id: string
+          row_version?: number
+          safe_capacity_litres: number
+          station_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          capacity_litres?: number
+          code?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          legal_entity_id?: string
+          measurement_method?: string
+          min_reserve_litres?: number
+          name?: string
+          organization_id?: string
+          product_id?: string
+          row_version?: number
+          safe_capacity_litres?: number
+          station_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tanks_organization_id_legal_entity_id_station_id_fkey"
+            columns: ["organization_id", "legal_entity_id", "station_id"]
+            isOneToOne: false
+            referencedRelation: "stations"
+            referencedColumns: ["organization_id", "legal_entity_id", "id"]
+          },
+          {
+            foreignKeyName: "tanks_organization_id_product_id_fkey"
+            columns: ["organization_id", "product_id"]
+            isOneToOne: false
+            referencedRelation: "fuel_products"
+            referencedColumns: ["organization_id", "id"]
           },
         ]
       }
@@ -1301,6 +3464,26 @@ export type Database = {
         }
         Returns: string
       }
+      case_assign: {
+        Args: { _assignee: string; _case: string; _due?: string }
+        Returns: undefined
+      }
+      case_close: {
+        Args: { _case: string; _reason: string; _resolution: string }
+        Returns: undefined
+      }
+      case_comment: {
+        Args: { _case: string; _note: string }
+        Returns: undefined
+      }
+      case_reopen: {
+        Args: { _case: string; _reason: string }
+        Returns: undefined
+      }
+      chart_volume: {
+        Args: { _chart: string; _height_mm: number }
+        Returns: number
+      }
       comparison_period: {
         Args: { _from: string; _to: string }
         Returns: Record<string, unknown>
@@ -1330,9 +3513,36 @@ export type Database = {
         Returns: Json
       }
       dec2: { Args: { _v: number }; Returns: string }
+      decide_calibration_chart: {
+        Args: { _approve: boolean; _chart: string; _reason?: string }
+        Returns: undefined
+      }
+      decide_delivery: {
+        Args: { _approve: boolean; _delivery: string; _reason?: string }
+        Returns: undefined
+      }
+      decide_meter_event: {
+        Args: { _approve: boolean; _event: string; _reason?: string }
+        Returns: undefined
+      }
+      decide_stock_adjustment: {
+        Args: { _adjustment: string; _approve: boolean; _reason?: string }
+        Returns: undefined
+      }
       demo_litres: {
         Args: { _base: number; _d: string; _idx: number; _prod: number }
         Returns: number
+      }
+      dispatch_transfer: {
+        Args: {
+          _dispatched_at: string
+          _from_tank: string
+          _idempotency_key: string
+          _litres: number
+          _reference: string
+          _to_tank: string
+        }
+        Returns: string
       }
       ensure_periods: {
         Args: { _entity: string; _from: string; _to: string }
@@ -1445,7 +3655,171 @@ export type Database = {
         }[]
       }
       my_access: { Args: { _org: string }; Returns: Json }
+      nozzle_current_reading: {
+        Args: { _nozzle: string }
+        Returns: Record<string, unknown>
+      }
+      open_shift: {
+        Args: {
+          _business_date: string
+          _float: number
+          _float_note: string
+          _idempotency_key: string
+          _name: string
+          _notes: string
+          _nozzles: Json
+          _opened_at?: string
+          _staff: Json
+          _station: string
+          _tanks: Json
+          _template: string
+        }
+        Returns: string
+      }
+      ops_actor: { Args: Record<PropertyKey, never>; Returns: string }
+      ops_business_date: {
+        Args: { _at: string; _station: string }
+        Returns: string
+      }
+      ops_history: {
+        Args: {
+          _reason?: string
+          _sh: Omit<
+            Database["public"]["Tables"]["shifts"]["Row"],
+            Database["public"]["Tables"]["shifts"]["ComputedFields"]
+          >
+          _to: string
+        }
+        Returns: undefined
+      }
+      ops_mark_closing: {
+        Args: {
+          _sh: Omit<
+            Database["public"]["Tables"]["shifts"]["Row"],
+            Database["public"]["Tables"]["shifts"]["ComputedFields"]
+          >
+        }
+        Returns: undefined
+      }
+      ops_move: {
+        Args: {
+          _at: string
+          _line: string
+          _qty: number
+          _reason?: string
+          _reverses?: string
+          _source_id: string
+          _source_type: string
+          _tank: string
+          _type: string
+        }
+        Returns: string
+      }
+      ops_open_case: {
+        Args: {
+          _amount?: number
+          _litres?: number
+          _s: Omit<
+            Database["public"]["Tables"]["stations"]["Row"],
+            Database["public"]["Tables"]["stations"]["ComputedFields"]
+          >
+          _severity: string
+          _source_id: string
+          _source_key: string
+          _source_type: string
+          _summary: string
+          _title: string
+          _type: string
+        }
+        Returns: string
+      }
+      ops_outbox: {
+        Args: {
+          _date: string
+          _event_type: string
+          _payload: Json
+          _s: Omit<
+            Database["public"]["Tables"]["stations"]["Row"],
+            Database["public"]["Tables"]["stations"]["ComputedFields"]
+          >
+          _source_id: string
+          _source_ref: string
+          _source_type: string
+        }
+        Returns: undefined
+      }
+      ops_reverse_source: {
+        Args: {
+          _line_prefix: string
+          _reason: string
+          _source_id: string
+          _source_type: string
+        }
+        Returns: number
+      }
+      ops_station: {
+        Args: { _perms: string[]; _station: string }
+        Returns: {
+          address: string | null
+          code: string
+          created_at: string
+          id: string
+          latitude: number | null
+          legal_entity_id: string
+          longitude: number | null
+          name: string
+          operating_hours: string | null
+          organization_id: string
+          phone: string | null
+          region: string | null
+          status: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "stations"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      ops_tank_reading: {
+        Args: {
+          _delivery?: string
+          _kind: string
+          _reading: Json
+          _shift?: string
+          _tank: string
+        }
+        Returns: {
+          above_safe_capacity: boolean
+          chart_id: string | null
+          delivery_id: string | null
+          dip_mm: number | null
+          id: string
+          kind: string
+          legal_entity_id: string
+          method: string
+          organization_id: string
+          provenance: string
+          recorded_at: string
+          recorded_by: string | null
+          shift_id: string | null
+          station_id: string
+          taken_at: string
+          tank_id: string
+          temperature_c: number | null
+          volume_litres: number
+          water_mm: number | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "tank_readings"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       pct_change: { Args: { _cur: number; _prev: number }; Returns: string }
+      perm_any_station_ids: { Args: { _perms: string[] }; Returns: string[] }
       perm_entity_ids: { Args: { _perm: string }; Returns: string[] }
       perm_org_ids: { Args: { _perm: string }; Returns: string[] }
       perm_station_ids: { Args: { _perm: string }; Returns: string[] }
@@ -1494,7 +3868,114 @@ export type Database = {
         Args: { _den: number; _factor: number; _num: number; _scale: number }
         Returns: string
       }
+      receive_transfer: {
+        Args: {
+          _final: boolean
+          _idempotency_key: string
+          _litres: number
+          _received_at: string
+          _transfer: string
+        }
+        Returns: string
+      }
+      record_delivery: {
+        Args: { _d: Json; _idempotency_key: string; _tank: string }
+        Returns: string
+      }
+      record_incident: {
+        Args: {
+          _description: string
+          _idempotency_key: string
+          _kind: string
+          _occurred_at: string
+          _severity: string
+          _shift: string
+          _station: string
+        }
+        Returns: string
+      }
+      record_meter_event: {
+        Args: {
+          _idempotency_key: string
+          _new: number
+          _nozzle: string
+          _occurred_at: string
+          _previous: number
+          _provenance?: string
+          _reason: string
+          _reference?: string
+          _type: string
+        }
+        Returns: string
+      }
+      record_non_sale: {
+        Args: {
+          _authorized_by_name: string
+          _idempotency_key: string
+          _kind: string
+          _litres: number
+          _nozzle: string
+          _occurred_at: string
+          _reason: string
+          _returned_to_tank: string
+          _shift: string
+        }
+        Returns: string
+      }
+      record_pump_reading: {
+        Args: {
+          _fuel_price_id?: string
+          _kind: string
+          _nozzle: string
+          _reading: number
+          _shift: string
+          _taken_at?: string
+        }
+        Returns: string
+      }
+      record_shift_money: {
+        Args: {
+          _amount: number
+          _category: string
+          _details: Json
+          _idempotency_key: string
+          _shift: string
+        }
+        Returns: string
+      }
+      record_shift_tank_reading: {
+        Args: { _reading: Json; _shift: string; _tank: string }
+        Returns: string
+      }
+      record_spot_tank_reading: {
+        Args: { _reading: Json; _tank: string }
+        Returns: string
+      }
+      register_evidence: {
+        Args: {
+          _file_name: string
+          _mime_type: string
+          _note?: string
+          _size_bytes: number
+          _station: string
+          _storage_path: string
+          _subject_id: string
+          _subject_type: string
+        }
+        Returns: string
+      }
       remove_member_role: { Args: { _id: string }; Returns: undefined }
+      request_stock_adjustment: {
+        Args: {
+          _idempotency_key: string
+          _occurred_at: string
+          _quantity: number
+          _reason: string
+          _tank: string
+          _type: string
+        }
+        Returns: string
+      }
       reverse_journal: {
         Args: { _date?: string; _entry: string; _reason: string }
         Returns: string
@@ -1503,6 +3984,93 @@ export type Database = {
       role_grantable: {
         Args: { _org: string; _role: string }
         Returns: boolean
+      }
+      save_calibration_chart: {
+        Args: {
+          _notes?: string
+          _points: Json
+          _source_reference: string
+          _tank: string
+        }
+        Returns: string
+      }
+      save_fuel_product: {
+        Args: {
+          _code: string
+          _id: string
+          _is_active?: boolean
+          _name: string
+          _org: string
+        }
+        Returns: string
+      }
+      save_nozzle: {
+        Args: {
+          _code: string
+          _id: string
+          _meter_decimals?: number
+          _meter_identifier?: string
+          _product: string
+          _pump: string
+          _rollover_modulus?: number
+          _station: string
+          _status?: string
+        }
+        Returns: string
+      }
+      save_pump: {
+        Args: {
+          _code: string
+          _id: string
+          _make_model?: string
+          _name: string
+          _serial?: string
+          _station: string
+          _status?: string
+        }
+        Returns: string
+      }
+      save_regulatory_price: {
+        Args: {
+          _cap: number
+          _from: string
+          _org: string
+          _product: string
+          _region: string
+          _source_reference: string
+          _to: string
+        }
+        Returns: string
+      }
+      save_shift_template: {
+        Args: {
+          _end: string
+          _id: string
+          _is_active?: boolean
+          _name: string
+          _start: string
+          _station: string
+        }
+        Returns: string
+      }
+      save_station_settings: {
+        Args: { _settings: Json; _station: string }
+        Returns: undefined
+      }
+      save_tank: {
+        Args: {
+          _capacity: number
+          _code: string
+          _id: string
+          _method?: string
+          _min_reserve: number
+          _name: string
+          _product: string
+          _safe_capacity: number
+          _station: string
+          _status?: string
+        }
+        Returns: string
       }
       scope_currency: {
         Args: { _entities: string[]; _org: string }
@@ -1514,13 +4082,78 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      set_fuel_price: {
+        Args: {
+          _effective_from: string
+          _price: number
+          _product: string
+          _reason: string
+          _source_reference?: string
+          _station: string
+        }
+        Returns: string
+      }
       set_member_status: {
         Args: { _member: string; _status: string }
+        Returns: undefined
+      }
+      set_nozzle_tanks: {
+        Args: { _allocations: Json; _effective_from?: string; _nozzle: string }
         Returns: undefined
       }
       set_period_status: {
         Args: { _period: string; _status: string }
         Returns: undefined
+      }
+      set_shift_closing: {
+        Args: {
+          _counted_cash: number
+          _fiscal_reference: string
+          _fiscal_total: number
+          _shift: string
+          _variance_explanation: string
+        }
+        Returns: undefined
+      }
+      shift_editable: {
+        Args: { _perms: string[]; _shift: string }
+        Returns: {
+          approved_at: string | null
+          business_date: string
+          closed_at: string | null
+          closing_started_at: string | null
+          counted_cash: number | null
+          fiscal_reference: string | null
+          fiscal_total: number | null
+          float_note: string | null
+          id: string
+          idempotency_key: string
+          is_late: boolean
+          legal_entity_id: string
+          name: string
+          needs_rereconciliation: boolean
+          opened_at: string
+          opened_by: string
+          opening_float: number
+          opening_notes: string | null
+          organization_id: string
+          report_version: number
+          reviewed_at: string | null
+          reviewed_by: string | null
+          row_version: number
+          station_id: string
+          status: string
+          submitted_at: string | null
+          submitted_by: string | null
+          template_id: string | null
+          variance_explanation: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "shifts"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       sync_profile: {
         Args: {
@@ -1531,7 +4164,15 @@ export type Database = {
         }
         Returns: undefined
       }
+      tank_dip_volume: {
+        Args: { _height_mm: number; _tank: string }
+        Returns: string
+      }
       user_org_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
+      void_shift_record: {
+        Args: { _id: string; _kind: string; _reason: string }
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never
