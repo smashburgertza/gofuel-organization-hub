@@ -397,7 +397,7 @@ begin
   perform app_tests.exec_as(uSup, format($q$select public.shift_review(%L, 'approve', 'Corrected reading accepted')$q$, sh1));
   perform app_tests.exec_as(uSup, format($q$select public.shift_review(%L, 'approve', 'Gap case opened')$q$, sh2));
   r := app_tests.chk(r, 'accounting.each_version_queued_once', (select string_agg(status || ':' || n, ',' order by status) from (select status, count(*) n from public.pending_posting_events where source_type = 'shift' and source_id = sh1 group by status) q), 'awaiting_accounting:3,superseded:3');
-  r := app_tests.chk(r, 'shift.history_preserved', (select string_agg(to_status, '>' order by created_at, id) from public.shift_status_history where shift_id = sh1) is not null and (select count(*) from public.shift_status_history where shift_id = sh1) = 8, true::text);
+  r := app_tests.chk(r, 'shift.history_preserved', (select count(*)::text || ' steps: ' || string_agg(distinct to_status, ',' order by to_status) from public.shift_status_history where shift_id = sh1), '8 steps: approved,closing,correction_requested,open,submitted,under_review');
 
   -- ================= daily station report =================
   r := app_tests.chk(r, 'daily.cashier_cannot_generate', app_tests.run_as(uCash, format('select public.daily_report_refresh(%L, %L)::text', s11, bd1)), 'ERR: You do not have access to this station');
@@ -489,7 +489,8 @@ begin
   r := app_tests.chk(r, 'immutable.audit_log_even_for_database_owner', app_tests.run_owner(format('delete from public.audit_logs where organization_id = %L returning 1', orgA)), 'ERR: audit_logs is append-only');
   r := app_tests.chk(r, 'immutable.accounting_queue_payload', app_tests.run_owner(format($q$update public.pending_posting_events set payload = '{}' where station_id = %L returning 1$q$, s11)), 'ERR: A queued accounting event can only be marked as superseded');
   r := app_tests.chk(r, 'audit.server_recorded_shift_and_approval_events', (select (count(*) filter (where table_name = 'shifts') > 0)::text || '/' || (count(*) filter (where table_name = 'fuel_deliveries') > 0)::text || '/' || (count(*) filter (where table_name = 'fuel_prices') > 0)::text || '/' || (count(*) filter (where table_name = 'tanks' and actor_id = uA) > 0)::text from public.audit_logs where organization_id = orgA), 'true/true/true/true');
-  r := app_tests.chk(r, 'escalate.seed_mode_cannot_be_used_by_a_signed_in_person', (select set_config('app.seed_mode', 'demo', true) || set_config('app.seed_actor', uOut::text, true)) is not null and app_tests.run_as(uOut, format($q$select public.save_pump(%L, null, 'HACK', 'x')::text$q$, 'd0000000-0000-4000-8000-000000000011')) = 'ERR: You do not have access to this station', true::text);
+  perform set_config('app.seed_mode', 'demo', true), set_config('app.seed_actor', uOut::text, true);
+  r := app_tests.chk(r, 'escalate.seed_mode_cannot_be_used_by_a_signed_in_person', app_tests.run_as(uOut, format($q$select public.save_pump(%L, null, 'HACK', 'x')::text$q$, 'd0000000-0000-4000-8000-000000000011')), 'ERR: You do not have access to this station');
   perform set_config('app.seed_mode', '', true), set_config('app.seed_actor', '', true);
   r := app_tests.chk(r, 'escalate.internal_actor_function_not_callable', app_tests.run_as(uOut, 'select public.ops_actor()::text'), 'ERR: permission denied for function ops_actor');
   r := app_tests.chk(r, 'escalate.internal_stock_writer_not_callable', app_tests.run_as(uA, format($q$select public.ops_move(%L, 'adjustment', 1000, now(), 'hack', gen_random_uuid(), '')::text$q$, T1)), 'ERR: permission denied for function ops_move');
