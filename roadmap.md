@@ -1,13 +1,19 @@
-# Roadmap — Phase 1 hardening sprint (no Phase 2, no publishing)
+# Roadmap — Phase 2 fuel operations (no Phase 3, no publishing)
 
-- [x] 1 Security: scoped aggregates and metadata, scope validation, least-privilege grants, .env review
-- [x] 2 Finance: official figures in Postgres NUMERIC, profit-and-loss sections, exact decimals to the client
-- [x] 3 Multi-company fixture tests with specific refusal messages (225 of 225, rolled back)
-- [x] 4 Date comparisons: calendar month, month to date, custom range
-- [x] 6 Platform administrator provisioning review and fixture tests
-- [x] 7 Design check with screenshots; build, unit tests pass
-- [x] Documents updated
-- [ ] 5 Email delivery and password reset end to end — waits on the owner (real inbox; sender domain for invitation emails)
-- [ ] Owner's live sign-in to the Platform area — waits on the owner
-- [ ] Two-session concurrency test — not run in this sprint
-- [ ] Independent review and owner go-ahead before Phase 2
+- [x] A Phase 1 gates carried forward and recorded as open
+- [x] B Data and security foundation (migrations 0007–0011, 0014)
+- [x] C Station configuration screens
+- [x] D Manager daily operations: open, record, close, review, correct, daily report
+- [x] E Meter and sales engine
+- [x] F Inventory, deliveries, transfers, adjustments, variance
+- [x] G GoFuel Verify reconciliation and discrepancy cases
+- [x] H Accounting boundary: events awaiting accounting, nothing posted
+- [x] I Screens live; other modules still planned
+- [x] J Tests: database 286 of 286, Phase 1 regression 225 of 225, unit 26 of 26, browser 24 of 24
+- [x] K Documents updated
+- [ ] Simultaneous two-session shift submission, transfer receipt and ledger race tests — not run
+- [ ] Browser checks of transfers, evidence upload, meter rollover/reset, in-shift price change, incidents — not run
+- [ ] Swahili for the manager flow — not built
+- [ ] Time to close under 15 minutes — needs a pilot
+- [ ] Phase 1 owner gates (live administrator sign-in, email delivery, accountant review, multi-factor sign-in) — wait on the owner
+- [ ] Independent review and owner go-ahead before Phase 3

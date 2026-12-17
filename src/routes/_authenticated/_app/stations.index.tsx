@@ -82,7 +82,7 @@ function StationsPage() {
           </div>
         </Panel>
       )}
-      <p className="mt-3 text-xs text-muted-foreground">Tanks, pumps, nozzles and shifts are added to stations in Phase 2 — Fuel Operations.</p>
+      <p className="mt-3 text-xs text-muted-foreground">After adding a station, set up its tanks, pumps, nozzles and prices from Station Overview.</p>
       {editing && <StationDialog station={editing === "new" ? null : editing} onClose={() => setEditing(null)} />}
     </div>
   );

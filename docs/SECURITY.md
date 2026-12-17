@@ -35,3 +35,12 @@ Recorded in `IMPLEMENTATION_STATUS.md`.
 
 ## Later phases
 Maker-checker approvals and segregation of duties (Phase 3), private evidence storage with signed links and file validation (Phase 5), webhook signature verification and replay protection (Phase 8), platform support access grants, security audit, backup and recovery testing (Phase 9).
+
+## Phase 2 — fuel operations
+- **Access.** All 34 new tables have row-level security. Application users may only read them, and only rows of stations where they hold `operations.view`, `inventory.view`, `pumps.view`, `sales.view`, `cash.view` or `assurance.view` as the table requires. Anonymous visitors have no privileges on them.
+- **Writes.** Every write is a security-definer function with a fixed search path that resolves the station from the record itself (never from caller-supplied organization or entity ids), checks the permission at that station and raises a specific message. Internal helpers are not executable by application users.
+- **Separation of duties.** The person who entered a calibration chart, meter event, stock adjustment or delivery cannot approve it; the person who submitted a shift report cannot review it or approve a daily report that contains it; a reopening is requested by one person and approved by another; a case cannot be closed by the person whose report raised it.
+- **Immutability.** Stock movements, approvals, evidence records, incidents, status history, case events and reconciliation runs cannot be updated or deleted. Records of a handed-in report are frozen by trigger.
+- **Evidence.** Private bucket `evidence`; the path must start with the organization and station ids, and storage policies check the caller's permission at that station for reading and uploading. Files are JPEG, PNG, WebP or PDF up to 10 MB, cannot be replaced or deleted by users, and are opened through links valid for two minutes.
+- **Demonstration seed.** `seed_demo_operations` runs only inside a migration; the seed identity is accepted only when there is no signed-in caller, and a signed-in person cannot use it (harness check `escalate.seed_mode_cannot_be_used_by_a_signed_in_person`).
+- **Known limits.** Evidence upload and download were not exercised in the browser. Files are not scanned for malware. No rate limiting. Multi-factor sign-in is not built.

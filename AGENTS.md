@@ -41,3 +41,6 @@ use the editor.
 - Every screen of the specification is registered in `src/lib/nav.ts` with its phase; an unbuilt screen routes to the planned page, never to simulated functionality. Why: no dead buttons or fake modules.
 - Seed and demo data exist only in the demo organization and are posted through `post_journal`. Why: dashboard totals must come from the ledger.
 - Update `docs/IMPLEMENTATION_STATUS.md` at the end of each phase and do not start the next phase before its gate passes. Why: phases are gated by the owner.
+- Operations RPCs resolve the station from the record and check it with `ops_station` / `ops_scope`; application users only read operations tables. Why: one write path with separation of duties.
+- Operational approval never posts to the ledger; it writes `pending_posting_events` with a stable versioned reference for the accounting phase to consume once. Why: no revenue or cost is recognised from unvalidated operations.
+- Book stock changes only through `ops_move` (append-only movements, reversals for corrections); physical readings never overwrite it. Why: variance must stay visible.

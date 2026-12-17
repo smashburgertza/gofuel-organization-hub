@@ -46,3 +46,30 @@ The remaining tables from section 35 of `PRODUCT_SPEC.md` are created in the pha
 - Phase 7: employees, contracts, attendance, schedules, leave, salary structures, payroll, advances, loans, operational and fixed assets, depreciation, maintenance, budgets, regulatory price schedules, licences.
 - Phase 8: integration connections and events, webhook events, synchronization operations, payment transactions and settlements, mobile money settlements, fiscal records, notifications, preferences and deliveries, background jobs.
 - Phase 9: subscription entitlements, invoices and payments, support tickets, intercompany and consolidation entries.
+
+## Built in Phase 2 (fuel operations)
+| Domain | Tables |
+| --- | --- |
+| Station setup | `station_settings`, `shift_templates`, `tanks`, `tank_calibration_charts`, `tank_calibration_points`, `pumps`, `nozzles`, `nozzle_tank_assignments`, `meter_events`, `regulatory_price_schedules`, `fuel_prices` |
+| Shifts | `shifts`, `shift_nozzles`, `shift_assignments`, `pump_readings`, `non_sale_dispensing`, `shift_money_records`, `operational_incidents`, `shift_status_history` |
+| Inventory | `stock_movements` (append only), `tank_book_balances`, `tank_readings`, `stock_adjustments`, `fuel_deliveries`, `stock_transfers`, `stock_transfer_receipts` |
+| Reconciliation | `reconciliation_runs`, `reconciliation_results`, `daily_station_reports`, `discrepancy_cases`, `discrepancy_case_events` |
+| Shared | `approvals`, `evidence_files`, `pending_posting_events` |
+| Storage | private bucket `evidence`, path `<organization>/<station>/<file>` |
+
+`fuel_products` gained `updated_at` and `row_version`; no Phase 1 table was otherwise altered.
+
+### Phase 2 integrity rules
+- Every table carries `organization_id` and, where it belongs to a station, `(organization_id, legal_entity_id, station_id)` with a composite foreign key to `stations`. Children reference their parent with the station in the key (`(station_id, shift_id)`, `(station_id, tank_id)`, `(shift_id, nozzle_id)`), so a row cannot point across stations or tenants.
+- Application users have `select` only, limited by row-level security to stations where they hold a relevant view permission. Every write goes through a checked function.
+- One approved calibration chart per tank; one current assignment per nozzle and tank; one current price per station and product; one active shift per nozzle; one opening and one closing meter reading per shift and nozzle; one current reconciliation run per shift; one case per station, type and source; one stock movement per tank, source and line; one delivery note number per station.
+- `stock_movements`, `approvals`, `evidence_files`, `operational_incidents`, `shift_status_history`, `discrepancy_case_events` and reconciliation runs cannot be updated or deleted. Records of a shift cannot change while it is submitted, under review, approved or locked.
+- Litres are `NUMERIC(14,3)`, money `NUMERIC(20,2)`, percentages `NUMERIC(7,4)`. Operational rows carry `idempotency_key` and, where they are edited, `row_version`; timestamps are UTC and the business date is derived in the organization's time zone from the station's business-day start.
+
+### Phase 2 functions
+Setup: `save_fuel_product`, `save_station_settings`, `save_shift_template`, `save_tank`, `save_pump`, `save_nozzle`, `set_nozzle_tanks`, `save_calibration_chart`, `decide_calibration_chart`, `tank_dip_volume`, `record_meter_event`, `decide_meter_event`, `save_regulatory_price`, `set_fuel_price`, `register_evidence`.
+Inventory: `record_spot_tank_reading`, `request_stock_adjustment`, `decide_stock_adjustment`, `record_delivery`, `decide_delivery`, `dispatch_transfer`, `receive_transfer`.
+Shifts: `open_shift`, `record_pump_reading`, `record_shift_tank_reading`, `record_non_sale`, `record_shift_money`, `void_shift_record`, `set_shift_closing`, `record_incident`, `shift_preview`, `shift_submit`, `shift_begin_review`, `shift_review`, `request_shift_reopen`, `approve_shift_reopen`, `shift_rereconcile`, `daily_report_refresh`, `daily_report_approve`.
+Cases: `case_assign`, `case_comment`, `case_close`, `case_reopen`.
+Read models: `fuel_overview`, `ops_dashboard`, `tank_variance_analysis`.
+Internal (not callable by application users): `ops_actor`, `ops_station`, `ops_scope`, `ops_move`, `ops_reverse_source`, `ops_tank_reading`, `ops_open_case`, `ops_outbox`, `ops_write_run`, `ops_reopen`, `shift_calc`, `chart_volume`, `seed_demo_operations`.

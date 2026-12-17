@@ -49,3 +49,12 @@ Moving weighted average by product and station: new cost = (existing value + acq
 
 ## Demonstration ledger
 The demo organization is seeded only through `post_journal`. It uses a fixed unit cost per product so that cost of sales and inventory agree exactly; this is a simplification for the demo, not the Phase 3 costing method.
+
+## Phase 2 — boundary between operations and the ledger
+- Phase 2 posts nothing to the ledger. `post_journal` remains the only way to create journals, and no Phase 2 function calls it. Operational sales are labelled "expected operational sales", never revenue.
+- When operational records are approved they create rows in `pending_posting_events` with status "awaiting accounting": `fuel_sales`, `cash_custody` and `non_sale_dispensing` on shift approval; `fuel_delivery` on delivery approval; `stock_adjustment` and `stock_opening_balance` on adjustment approval; `stock_transfer` on dispatch and receipt.
+- Each event has a stable reference unique per legal entity, for example `shift:<shift id>:v<report version>:fuel_sales`. A reopened report marks its events "superseded" and the new version creates new ones, so Phase 3 can consume each event exactly once by passing the reference to `post_journal` as its source reference, which already refuses duplicates.
+- Event payloads hold litres, prices, payment types and the reconciliation run they came from. They hold no cost, tax or account codes: cost of sales needs the Phase 3 costing method, and tax treatment needs the accountant's review. No weighted average or tax rate is guessed.
+- Stock is kept in litres only. Stock value is not shown until Phase 3.
+- Transfers are limited to one legal entity; transfers between legal entities are refused until their financial treatment is agreed.
+- The demonstration ledger (June to mid-December 2026) was generated in Phase 1 and is independent of the Phase 2 operational scenario at Mikocheni (14 to 16 December 2026). Phase 3 must not post the demonstration operational events for dates the legacy demonstration ledger already covers; the backfill rule is: consume only events of real organizations, and for the demonstration organization only events dated after the last legacy demonstration journal.

@@ -1,58 +1,73 @@
 # Implementation status
 
-Last updated: 17 December 2026 (Phase 1 hardening sprint)
+Last updated: 17 December 2026 (Phase 2 — fuel operations)
 
-**Gate: Phase 1 is hardened and awaits independent review and the owner's go-ahead. It is not approved, not published and not production ready. Phase 2 has not been started.**
+**Gate: Phase 2 is built and tested for internal development and awaits independent review and the owner's go-ahead. It is not approved, not published and not production ready. Phase 3 has not been started.** Phase 1 carries a conditional owner approval for internal Phase 2 development only; its pre-commercial gates are listed below and remain open.
 
-## Hardening sprint — the seven review findings
+## Phase 1 gates carried forward
+| Gate | Status | Evidence |
+| --- | --- | --- |
+| Live owner sign-in to the Platform area | Open — owner action | Not exercised; nobody was impersonated |
+| Sign-up confirmation, password reset and invitation email delivery | Open — owner action | No inbox receipt observed. Invitation links are shared manually and labelled so. Three invitations were created and accepted through the app in the Phase 2 walk-through by handing the link over, not by email |
+| Multi-factor sign-in before production financial data | Open — not built | Pending against the specification |
+| Review by a qualified Tanzanian accountant; tax completeness | Open — owner action | Net profit after tax is shown only when tax is recorded; Phase 2 posts nothing to the ledger |
+| Two-session duplicate posting and period-close / post race on the ledger | Open | Not run. A true simultaneous test was run for one Phase 2 action only (see browser check 22) |
+| Independent verification of test outputs | Open | Raw outputs are tracked in `docs/test-results/` |
+| Removal of inactive test sign-ins | Open | Two sign-ins from Phase 1 remain. The three Phase 2 test users are temporary and are removed by the platform when the work session ends; this was not observed |
+| Full security review | Open | — |
 
-| # | Finding | Before | After | Evidence |
-| --- | --- | --- | --- | --- |
-| 1 | Access scope | Journal count, last posting time and period status in `dashboard_overview` covered the whole organization even for a station- or entity-restricted person. `has_permission` trusted the entity and station ids the caller supplied. Application roles held broad table privileges: the first harness run recorded 168 table privileges for anonymous visitors and showed a signed-in person could mark their own email as verified. | One scope rule (`finance_scope`) is applied to every figure, chart, total, metadata field and ledger drill-down. `has_permission` and `assert_scope` refuse an entity or station that does not belong to the organization or to each other. All table privileges were revoked and re-granted per table and column. | Harness groups `scope` 29, `rls` 16, `perm` 7, `escalate` 11, `catalog` 7; browser check 8 (journal count 654 for the organization, 131 for one station) |
-| 2 | Finance calculations | `derive()` in `src/lib/overview.ts` and both dashboards calculated gross, operating and net profit, margins, percentage changes and station totals with JavaScript numbers. "Net profit" was shown although no income tax is recorded. | Every figure, ratio, percentage change and station total is calculated in Postgres `NUMERIC` and sent as exact decimal text. The browser formats text and uses approximate numbers only for bar heights and pie angles. Profit and loss is split into gross profit, operating profit, other income, other expenses, financing expenses, profit before tax, income tax expense and net profit after tax. | Harness groups `fin` 29, `currency` 4, `chart` 1; browser checks 2, 4, 5, 6 against an independent SQL sum |
-| 3 | Multi-company tests | Checks ran against one demo organization and accepted any error as a pass. | Isolated fixtures (2 organizations, 2 legal entities in one of them, 4 stations, people with distinct grants) run as the real `authenticated` role; each refusal is matched to its expected message; everything is rolled back. | `docs/test-results/phase1_hardening_db.json`: 225 passed, 0 failed |
-| 4 | Date comparisons | A month was compared with the preceding period of the same number of days. | Full month against the previous calendar month; month to date against the same days of the previous month, clamped to its last day; any other range against the immediately preceding range of equal length. The dashboards print the exact comparison dates and basis. | Harness group `dates` 16; browser checks 3 and 9 |
-| 5 | Sign-in and email | Marked done without evidence of delivery. | Code and fixture checks pass (see below). Email delivery is reported separately as not observed. Invitation links are labelled as shared manually. | Harness groups `invite` 19, `session` 3 |
-| 6 | Platform administrator | Provisioning by email, not tested with fixtures. | Requires the exact address `ag@gofuel.africa`, a confirmed email and an account that is not suspended; granted only by the server when the sign-in system confirms the email; no application call can grant it. | Harness group `admin` 19 |
-| 7 | Design and quality | — | Black sidebar, gold #FFC107, white content and Inter kept. Dashboards and ledger drill-down checked at 1280 px and 390 px. Demo banner kept. | Screenshots listed below; build OK; 19 of 19 unit tests |
+## What Phase 2 delivers
+- **Station setup:** products, tanks (capacity, safe working level, minimum reserve), versioned calibration charts with approval, pumps, nozzles with their supplying tank (one tank, or several with stated shares totalling 100%), meter events (opening, rollover, reset, replacement, calibration) with approval, station operating calendar, shift patterns, tolerances, opening balances, effective-dated prices and manually entered regulatory caps.
+- **Daily work:** guided six-step shift opening for phones, records during the shift (sales by payment type, collections, prepayments, deposits, expenses, transfers, refunds, non-sale dispensing, meter checkpoints, incidents), guided closing with a calculation preview, submission, review by a second person, correction requests, reopening with approval, re-reconciliation, daily station report and its approval, evidence files in private storage.
+- **Engines in the database:** meter and sales engine, stock movement record and book balances, delivery measurement, transfers with in-transit quantity, GoFuel Verify reconciliation (versioned runs with a snapshot of every input), discrepancy cases, events awaiting accounting.
+- **Screens made live (30 route files):** Operations Dashboard, Daily Operations, Open Shift, Close Shift, Shift History and shift detail, Pump Readings, Tank Readings, Daily Closing, Shift Reconciliation; Inventory Overview, Underground Tanks and tank details, Stock Movements, Fuel Deliveries, Stock Transfers, Tank Calibration, Inventory Adjustments, Variance Analysis; All Pumps, Nozzle Configuration, Meter History; Sales Dashboard, Payment Breakdown and fiscal comparison, Fuel Prices; Discrepancy Cases and case detail; Station Overview, Station Performance, Station Configuration; Products. Procurement, accounting, customers, suppliers, corporate, AI, hardware, people and offline screens still open the planned page.
 
-## What was changed
-- Migrations: `0004_phase1_hardening_scope_finance_integrity`, `0005_app_tests_phase1_hardening_harness`, `0006_phase1_hardening_least_privilege_table_grants`.
-- App: `src/lib/overview.ts` (no arithmetic; exact decimal text), `src/lib/format.ts` (text and BigInt formatting), Executive and Finance dashboards, General Ledger (server functions `ledger_lines` and `ledger_totals`, profit-and-loss section filter), legal-entity selector in the top bar (shown when an organization has more than one legal entity), comparison dates and basis on both dashboards, manual-sharing note on invitations.
-- Baseline preserved: 4,223 balanced journals, 5 demo stations, 23 tables with row-level security, November 2026 demo revenue TZS 2,438,382,710.00.
+## Migrations
+`0007_phase2_fuel_infrastructure`, `0008_phase2_inventory_and_cases`, `0009_phase2_shifts_and_daily_records`, `0010_phase2_verify_engine_and_reports`, `0011_phase2_evidence_rules_and_demo_operations`, `0012_app_tests_phase2_operations_harness`, `0013`, `0015`, `0016`, `0017` (harness revisions), `0014_phase2_corrections_reopen_and_latest_gap`. Readable sources are in `db/phase2/` and `db/tests/phase2_harness.sql`. No migration drops or rewrites a Phase 1 object; `ops_reverse_source`, `approve_shift_reopen`, `fuel_overview` and `tank_variance_analysis` were replaced by later Phase 2 migrations.
 
 ## Test results (17 December 2026)
 | Suite | Command | Result |
 | --- | --- | --- |
-| Database harness, isolated fixtures, rolled back | `select app_tests.phase1_hardening();` | 225 passed, 0 failed (run twice after the last migration) |
-| Catalogue checks | `db/tests/phase1_catalog_checks.sql` | 0 tables without row-level security; 0 definer functions without a fixed search path; anonymous visitors can call only `get_invitation`; 0 internal functions callable by users; the only table-wide write privilege is insert and delete on `station_assignments` (restricted by policy) |
-| Unit tests | `bunx vitest run` | 19 passed, 0 failed |
-| Type check and build | platform check after the last change | build OK |
-| Browser walk-through, temporary read-only test account in the demo | `/tmp/browser/hardening/check.py` (output in `docs/test-results/phase1_hardening_browser.txt`) | 11 passed, 0 failed |
+| Phase 2 database harness, isolated fixtures, real `authenticated` role, rolled back | `select app_tests.phase2_operations();` | 286 passed, 0 failed (after migration 0017; no database change since). `docs/test-results/phase2_operations_db.json` |
+| Phase 1 database harness, rerun after all Phase 2 migrations | `select app_tests.phase1_hardening();` | 225 passed, 0 failed. `docs/test-results/phase1_regression_after_phase2_db.json` |
+| Unit tests | `bunx vitest run` | 26 passed, 0 failed (19 from Phase 1 kept; 2 navigation tests and 5 operations-helper tests added) |
+| Type check and build | `tsgo -b --noEmit`; platform build after the last change | no errors; build OK |
+| Lint | `bunx eslint . --rule 'prettier/prettier: off'` | 0 errors, 18 warnings (fast-refresh hints). With formatting rules on, `bun run lint` reports about 5,900 formatting differences across the whole project, old and new files alike; formatting was not changed in this phase |
+| Browser walk-through | `db/tests/browser/*.py` | 24 passed, 0 failed in the final runs. `docs/test-results/phase2_browser.txt` |
 
-November 2026 demo figures shown in the app and equal to an independent SQL sum of ledger lines: revenue 2,438,382,710; cost of sales 2,298,267,085; gross profit 140,115,625; operating expenses 56,886,709; operating profit 83,228,916; financing expenses 10,000,000; profit before tax 73,228,916; station ST01 operating profit 18,775,822; cash and bank 1,257,787,731; total assets 5,294,282,713; total liabilities 1,112,878,145.
+Harness groups (286): accounting 4, anon 2, audit 1, baseline 4, calibration 18, case 10, cash 4, catalog 8, config 11, correction 16, daily 7, delivery 15, escalate 4, evidence 7, immutable 9, incident 1, meter 21, money 9, nonsale 6, price 11, rls 6, sales 3, scope 13, shift 45, stock 11, tank 9, tolerance 6, transfer 12, variance 1, verify 5, write 7.
 
-The first harness run in this sprint failed 11 checks; they exposed the table-privilege gap fixed by migration `0006`.
+Worked examples asserted in the harness with exact values: meter 1000.250 to 1500.750 = 500.500 L; rollover 99990 to 20 with modulus 100000 = 30 L only with an approved rollover event; 100 L at 3,000 + 50 L at 3,100 = TZS 455,000 and a refusal without the checkpoint; 10 L returned test and 5 L internal use excluded from sales, only the returned test restored to book; tank 10,000 + 5,000 + 10 − 1,200 − 200 = 13,610 expected, 13,590 physical, −20 L; chart 100 mm = 1,000 L, 200 mm = 2,500 L, 150 mm = 1,750 L and refusal outside the chart; delivery 8,000 to 12,700 with 300 dispensed = 5,000 L measured against 5,050 declared, −50 L; cash 100,000 + 2,000,000 + 150,000 + 50,000 + 20,000 − 40,000 − 1,800,000 − 30,000 − 10,000 = 440,000 expected, 430,000 counted, −10,000; sales gap 450,000 − 455,000 = −5,000.
 
-## Skipped or not verified
-- Concurrency: two sessions posting the same source reference at the same moment was not run (the harness is one session). The advisory lock and the unique constraint on the source reference are present and the sequential duplicate is refused.
-- Live owner sign-in to the Platform Super Admin screens: not exercised. The database shows `ag@gofuel.africa` exists, is confirmed and passes the administrator check; nobody was impersonated.
-- Email: no inbox receipt was observed for confirmation, password reset or invitations. The owner's account is confirmed, which shows one confirmation link was received and used. No sender domain is configured, so sign-in emails use the default sender and invitation emails are not sent at all.
-- Password reset was not exercised end to end (it needs a real inbox).
-- Exports: none exist in Phase 1.
+### Failures found on the way
+- First Phase 2 harness run: 273 passed, 13 failed. 12 were defects in the tests (a result read in the same statement as the action; one count not limited to the station) and 1 was a wrong expected value (−21 L instead of −19 L). An earlier fixture failure exposed a real defect: approving a reopening matched the wrong request. Fixed by migration `0014`.
+- Browser walk-through: six runs stopped. Five were mistakes in the script (an address expectation, three ambiguous element matches, one formatting expectation). One was an application defect: the height check on the Tank Calibration screen called a database function that signed-in people may not call. The screen now uses the permitted function and checks against the approved chart only.
 
-## Owner actions
-1. Sign in as `ag@gofuel.africa` and open the Platform area to confirm live administrator access.
-2. Request a password reset for that account and confirm the email arrives and works.
-3. Decide on a sender domain; invitation emails can only be sent after it is connected and verified.
-4. Have an accountant review the profit-and-loss section assigned to each account (`docs/ACCOUNTING_RULES.md`).
+### Baseline preserved
+4,223 journals in the ledger before and after; demo November 2026 revenue TZS 2,438,382,710.00 unchanged (queried after the walk-through); the test organization has 0 journals. Phase 2 writes nothing to `journal_entries`, `journal_lines` or `posting_events`.
+
+## Skipped, blocked or not verified
+- **Concurrency.** One true simultaneous test was run: eight parallel submissions of one stock adjustment with the same request key over separate connections left exactly one record. Simultaneous shift submission by two sessions, simultaneous transfer receipt and the Phase 1 ledger races (duplicate posting; period close against posting) were **not** run. Sequential retries of shift submission, delivery, transfer and reconciliation are covered by the harness.
+- **Browser coverage.** Not exercised in the browser: stock transfers (needs two tanks of one product; covered by 12 harness checks), evidence upload and download (7 harness checks cover registration and access rules; no file was uploaded through the screen), meter rollover, reset and replacement, price change with a checkpoint during a shift, incident reporting, two-tank nozzle supply, the demonstration organization's seeded scenario (opening it would add entries to the demo audit trail).
+- **Time to close.** The target of closing a shift in under 15 minutes was not measured; it needs a pilot with real managers.
+- **Swahili.** Not added for the manager flow. No language switch is shown.
+- **Offline.** Nothing is stored offline. The connection indicator shows the device's real state; a shift-opening draft is kept on the device and labelled "not yet saved". Real offline sync is Phase 8.
+- **Names of colleagues.** A reviewer whose role does not include viewing users sees "Another team member" instead of the name of the person who entered a record.
+- **Stale case after correction.** When a corrected report no longer shows a difference, the case opened by the earlier version stays open with its original figures until a reviewer closes it. In the walk-through the cash case stayed open after the cash count was corrected.
+- **Regulatory prices.** No EWURA price is fetched or verified. A cap is used only if the organization typed it in; otherwise compliance is shown as not verified.
+- **Stock value.** Not shown; costing is Phase 3.
 
 ## Left behind by testing
-- Two temporary test sign-ins (`agent-test+…@example.com`) remain in the sign-in system without a profile or any access; they cannot be removed from here.
-- The demo organization's audit trail keeps the entries for the temporary test account joining and being removed. Audit safeguards were not switched off in this sprint.
+- A disposable organization "ZZ Browser Test 43180" with two stations, one tank, one shift, one delivery, three cases and its audit trail. It has no ledger entries. Organizations cannot be deleted by design; a platform administrator can suspend it.
+- The existing second real organization and the demonstration organization's ledger were not touched. The demonstration organization gained the fictional Mikocheni operations scenario through migration `0011` (operational records only).
 
-## Pending against the master specification
-Swahili, multi-factor sign-in, custom roles, approval workflows, automatic invitation email, exports, multi-currency translation (totals across currencies are refused rather than combined), remembering the station filter across a page reload, and the Phase 2–9 modules. No integration is simulated.
+## Owner decisions and actions
+1. The Phase 1 actions still stand: sign in as `ag@gofuel.africa` and open the Platform area; test password reset; choose a sender domain; accountant review.
+2. Decide whether a reviewer should see colleagues' names without the permission to view users.
+3. Decide whether a case should close itself when a corrected report removes the difference, or stay open for a person to close (current behaviour).
+4. Decide the tolerances each station starts with. Until configured, every tolerance is zero and any difference opens a case.
+5. Approve a pilot station to measure the time to close a shift.
+6. Suspend or keep the test organization.
 
-## Phases 2–9
+## Phases 3–9
 Not started. Scope and gates are in the approved plan (`.lovable/plan/`).

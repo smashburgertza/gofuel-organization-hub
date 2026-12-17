@@ -35,3 +35,10 @@ Platform
 - Every tenant table has `organization_id`; composite foreign keys `(organization_id, id)` prevent cross-tenant references.
 - All user-facing text is English first; Swahili is added through translation files in Phase 7.
 - Domains (`tenancy`, `access`, `ledger`, `operations`, `inventory`, `procurement`, `customers`, `cash`, `people`, `assets`, `ai`, `assurance`, `platform`) stay separable so a service can be split out later if scale justifies it.
+
+## Phase 2 additions
+- **Operations domain.** `db/phase2/01`–`06` are the readable sources of migrations 0007–0011 and 0014: station setup, inventory and cases, shifts, the Verify engine and reports, evidence rules and the demonstration scenario, corrections.
+- **Scope.** Operations functions use `ops_station` (one station, from the record) and `ops_scope` (the stations a person may see for a set of permissions, optionally narrowed to a legal entity or station that must belong to the organization). Finance functions keep `finance_scope`.
+- **Client.** `src/lib/ops.ts` (function calls, label maps, result types; no arithmetic), `src/components/app/ops.tsx` (tables, form dialogs, status pills, connectivity), `ops-data.tsx`, `shift-table.tsx`, `tank-input.tsx`, `calc-view.tsx`. Screens read tables directly with numeric columns cast to text and write only through database functions.
+- **Operations and ledger are separate.** Operational approval creates events awaiting accounting; the ledger is untouched until Phase 3.
+- **Offline.** Not implemented. Idempotency keys and row versions are in place for Phase 8.

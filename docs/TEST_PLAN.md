@@ -38,3 +38,15 @@ Two organizations (A and B); organization A has two legal entities (A1, A2); sta
 
 ## Later phases
 Fuel operation tests (meter difference, rollover, replacement, mid-shift price change, calibration tests, returns, deliveries during dispensing, cumulative variance) in Phase 2; financial statement and costing tests against independently calculated results in Phase 3; credit reservation and duplicate document tests in Phase 4; AI grounding, refusal and prompt-injection tests in Phase 5; forecasting backtests in Phase 6; offline sync conflict and idempotency tests in Phase 8.
+
+## Phase 2 — fuel operations
+| Suite | Where | How to run | Last result |
+| --- | --- | --- | --- |
+| Database harness | `db/tests/phase2_harness.sql` (installed as `app_tests.phase2_operations()` by migrations 0012–0017) | `select app_tests.phase2_operations();` as the database owner. It builds two organizations, three legal entities, four stations and eight people, runs every check as the `authenticated` role with that person's claims, compares each refusal with its exact message, then raises `TEST_RESULTS {json}` so everything rolls back | 286 passed, 0 failed |
+| Phase 1 regression | `db/tests/phase1_hardening_harness.sql` | `select app_tests.phase1_hardening();` | 225 passed, 0 failed |
+| Unit tests | `src/test/` | `bunx vitest run` | 26 passed |
+| Browser walk-through | `db/tests/browser/` (`setup_org.py`, `setup_station.py`, `shift_flow.py`, `extras.py`) | Python Playwright against the development server with three signed-in test users; the scripts keep their progress in `state.json` and need fresh test users and a new organization for a new run | 24 passed |
+
+Raw results: `docs/test-results/phase2_operations_db.json`, `phase1_regression_after_phase2_db.json`, `phase2_browser.txt`.
+
+Not covered, and why: see "Skipped, blocked or not verified" in `IMPLEMENTATION_STATUS.md`.
