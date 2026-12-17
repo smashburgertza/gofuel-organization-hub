@@ -109,7 +109,8 @@ begin
   r := app_tests.chk(r, 'price.overlap_or_backdate_refused', app_tests.run_as(uA, format($q$select public.set_fuel_price(%L, %L, 2900, %L, 'Backdated')::text$q$, s11, pA, t0 - interval '41 hours')), 'ERR: A price already applies from that time or later; prices cannot overlap or be backdated');
   perform app_tests.must(app_tests.run_as(uA, format($q$select public.save_regulatory_price(%L, %L, null, 2500, %L, null, 'Manually entered cap notice 1')::text$q$, orgA, pAgo, (t0 - interval '60 days')::date)));
   r := app_tests.chk(r, 'price.above_recorded_cap_refused', app_tests.run_as(uA, format($q$select public.set_fuel_price(%L, %L, 2600, %L, 'Diesel price')::text$q$, s12, pAgo, t0 - interval '40 hours')), 'ERR: Price is above the recorded regulatory cap of 2500.00');
-  r := app_tests.chk(r, 'price.within_recorded_cap', (select compliance_status from public.fuel_prices where id = app_tests.must(app_tests.run_as(uA, format($q$select public.set_fuel_price(%L, %L, 2500, %L, 'Diesel price')::text$q$, s12, pAgo, t0 - interval '40 hours')))), 'within_recorded_cap');
+  y := app_tests.run_as(uA, format($q$select public.set_fuel_price(%L, %L, 2500, %L, 'Diesel price')::text$q$, s12, pAgo, t0 - interval '40 hours'));
+  r := app_tests.chk(r, 'price.within_recorded_cap', y || ' / ' || coalesce((select string_agg(price_per_litre::text || ':' || compliance_status, ',') from public.fuel_prices where station_id = s12 and product_id = pAgo), 'none'), '%-%-%-%-% / 2500.00:within_recorded_cap');
 
   -- meter opening readings: recorded by a manager, approved by someone else
   r := app_tests.chk(r, 'shift.open.refused_without_approved_meter_opening', app_tests.run_as(uMgr, format($q$select public.open_shift(%L, %L, 'Day', null, %L::jsonb, %L::jsonb, 0, null, '[{"person_name":"Asha"}]'::jsonb, null, 'pre', %L)::text$q$,

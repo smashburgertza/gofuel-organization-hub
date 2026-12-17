@@ -85,6 +85,13 @@
       "when": 1797541291219,
       "tag": "0011_phase2_evidence_rules_and_demo_operations",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797541321698,
+      "tag": "0012_app_tests_phase2_operations_harness",
+      "breakpoints": true
     }
   ]
 }
