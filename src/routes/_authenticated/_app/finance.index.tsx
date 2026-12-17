@@ -56,6 +56,7 @@ function FinancePage() {
   const o = query.data;
   const d = derive(o);
   const range = { from, to };
+  const change = pctChange(d.netProfit, d.previousNetProfit);
   const monthly = o.monthly.map((m) => ({ label: monthLabel(m.month, true), net_profit: m.net_profit }));
   const rows = o.stations.map((s) => {
     const gross = s.revenue - s.cost_of_sales;
@@ -77,10 +78,9 @@ function FinancePage() {
           </div>
           <div className="mt-3 text-3xl font-bold tabular-nums tracking-tight">{formatMoney(d.netProfit, cur)}</div>
           <div className="mt-2 text-sm">
-            {(() => {
-              const change = pctChange(d.netProfit, d.previousNetProfit);
-              return change === null ? "No earlier period to compare" : <><b className="tabular-nums">{change >= 0 ? "▲" : "▼"} {Math.abs(change).toFixed(1)}%</b> compared with the previous {o.scope.to.slice(8) === "01" ? "day" : "period of the same length"}</>;
-            })()}
+            {change === null ? "No earlier period to compare" : (
+              <><b className="tabular-nums">{change >= 0 ? "▲" : "▼"} {Math.abs(change).toFixed(1)}%</b> compared with the previous period of the same length</>
+            )}
           </div>
           <Fuel className="pointer-events-none absolute -bottom-4 -right-2 size-28 opacity-15" strokeWidth={1.5} />
         </div>

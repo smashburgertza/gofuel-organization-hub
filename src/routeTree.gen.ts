@@ -11,9 +11,22 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as AuthRouteImport } from './routes/auth'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedAppRouteRouteImport } from './routes/_authenticated/_app/route'
+import { Route as AuthenticatedOnboardingRouteImport } from './routes/_authenticated/onboarding'
+import { Route as AuthenticatedPlatformRouteImport } from './routes/_authenticated/platform'
+import { Route as InviteTokenRouteImport } from './routes/invite.$token'
 import { Route as AuthenticatedAppDashboardRouteImport } from './routes/_authenticated/_app/dashboard'
+import { Route as AuthenticatedAppStationsRouteImport } from './routes/_authenticated/_app/stations'
+import { Route as AuthenticatedAppAuditLogsRouteImport } from './routes/_authenticated/_app/audit.logs'
 import { Route as AuthenticatedAppFinanceIndexRouteImport } from './routes/_authenticated/_app/finance.index'
+import { Route as AuthenticatedAppFinanceGeneralLedgerRouteImport } from './routes/_authenticated/_app/finance.general-ledger'
+import { Route as AuthenticatedAppSettingsLegalEntitiesRouteImport } from './routes/_authenticated/_app/settings.legal-entities'
+import { Route as AuthenticatedAppSettingsOrganizationRouteImport } from './routes/_authenticated/_app/settings.organization'
+import { Route as AuthenticatedAppSettingsRolesRouteImport } from './routes/_authenticated/_app/settings.roles'
+import { Route as AuthenticatedAppSettingsSubscriptionRouteImport } from './routes/_authenticated/_app/settings.subscription'
+import { Route as AuthenticatedAppSettingsUsersRouteImport } from './routes/_authenticated/_app/settings.users'
 import { Route as AuthenticatedAppPlannedSectionScreenRouteImport } from './routes/_authenticated/_app/planned.$section.$screen'
 
 const IndexRoute = IndexRouteImport.update({
@@ -25,9 +38,34 @@ const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedAppRouteRoute = AuthenticatedAppRouteRouteImport.update({
   id: '/_app',
   getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedOnboardingRoute = AuthenticatedOnboardingRouteImport.update({
+  id: '/onboarding',
+  path: '/onboarding',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedPlatformRoute = AuthenticatedPlatformRouteImport.update({
+  id: '/platform',
+  path: '/platform',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const InviteTokenRoute = InviteTokenRouteImport.update({
+  id: '/invite/$token',
+  path: '/invite/$token',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAppDashboardRoute =
   AuthenticatedAppDashboardRouteImport.update({
@@ -35,10 +73,58 @@ const AuthenticatedAppDashboardRoute =
     path: '/dashboard',
     getParentRoute: () => AuthenticatedAppRouteRoute,
   } as any)
+const AuthenticatedAppStationsRoute =
+  AuthenticatedAppStationsRouteImport.update({
+    id: '/stations',
+    path: '/stations',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
+const AuthenticatedAppAuditLogsRoute =
+  AuthenticatedAppAuditLogsRouteImport.update({
+    id: '/audit/logs',
+    path: '/audit/logs',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
 const AuthenticatedAppFinanceIndexRoute =
   AuthenticatedAppFinanceIndexRouteImport.update({
     id: '/finance/',
     path: '/finance/',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
+const AuthenticatedAppFinanceGeneralLedgerRoute =
+  AuthenticatedAppFinanceGeneralLedgerRouteImport.update({
+    id: '/finance/general-ledger',
+    path: '/finance/general-ledger',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
+const AuthenticatedAppSettingsLegalEntitiesRoute =
+  AuthenticatedAppSettingsLegalEntitiesRouteImport.update({
+    id: '/settings/legal-entities',
+    path: '/settings/legal-entities',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
+const AuthenticatedAppSettingsOrganizationRoute =
+  AuthenticatedAppSettingsOrganizationRouteImport.update({
+    id: '/settings/organization',
+    path: '/settings/organization',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
+const AuthenticatedAppSettingsRolesRoute =
+  AuthenticatedAppSettingsRolesRouteImport.update({
+    id: '/settings/roles',
+    path: '/settings/roles',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
+const AuthenticatedAppSettingsSubscriptionRoute =
+  AuthenticatedAppSettingsSubscriptionRouteImport.update({
+    id: '/settings/subscription',
+    path: '/settings/subscription',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
+const AuthenticatedAppSettingsUsersRoute =
+  AuthenticatedAppSettingsUsersRouteImport.update({
+    id: '/settings/users',
+    path: '/settings/users',
     getParentRoute: () => AuthenticatedAppRouteRoute,
   } as any)
 const AuthenticatedAppPlannedSectionScreenRoute =
@@ -50,13 +136,39 @@ const AuthenticatedAppPlannedSectionScreenRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/onboarding': typeof AuthenticatedOnboardingRoute
+  '/platform': typeof AuthenticatedPlatformRoute
+  '/invite/$token': typeof InviteTokenRoute
   '/dashboard': typeof AuthenticatedAppDashboardRoute
+  '/stations': typeof AuthenticatedAppStationsRoute
+  '/audit/logs': typeof AuthenticatedAppAuditLogsRoute
+  '/finance/general-ledger': typeof AuthenticatedAppFinanceGeneralLedgerRoute
+  '/settings/legal-entities': typeof AuthenticatedAppSettingsLegalEntitiesRoute
+  '/settings/organization': typeof AuthenticatedAppSettingsOrganizationRoute
+  '/settings/roles': typeof AuthenticatedAppSettingsRolesRoute
+  '/settings/subscription': typeof AuthenticatedAppSettingsSubscriptionRoute
+  '/settings/users': typeof AuthenticatedAppSettingsUsersRoute
   '/finance/': typeof AuthenticatedAppFinanceIndexRoute
   '/planned/$section/$screen': typeof AuthenticatedAppPlannedSectionScreenRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/onboarding': typeof AuthenticatedOnboardingRoute
+  '/platform': typeof AuthenticatedPlatformRoute
+  '/invite/$token': typeof InviteTokenRoute
   '/dashboard': typeof AuthenticatedAppDashboardRoute
+  '/stations': typeof AuthenticatedAppStationsRoute
+  '/audit/logs': typeof AuthenticatedAppAuditLogsRoute
+  '/finance/general-ledger': typeof AuthenticatedAppFinanceGeneralLedgerRoute
+  '/settings/legal-entities': typeof AuthenticatedAppSettingsLegalEntitiesRoute
+  '/settings/organization': typeof AuthenticatedAppSettingsOrganizationRoute
+  '/settings/roles': typeof AuthenticatedAppSettingsRolesRoute
+  '/settings/subscription': typeof AuthenticatedAppSettingsSubscriptionRoute
+  '/settings/users': typeof AuthenticatedAppSettingsUsersRoute
   '/finance': typeof AuthenticatedAppFinanceIndexRoute
   '/planned/$section/$screen': typeof AuthenticatedAppPlannedSectionScreenRoute
 }
@@ -64,22 +176,82 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/auth': typeof AuthRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/_app': typeof AuthenticatedAppRouteRouteWithChildren
+  '/_authenticated/onboarding': typeof AuthenticatedOnboardingRoute
+  '/_authenticated/platform': typeof AuthenticatedPlatformRoute
+  '/invite/$token': typeof InviteTokenRoute
   '/_authenticated/_app/dashboard': typeof AuthenticatedAppDashboardRoute
+  '/_authenticated/_app/stations': typeof AuthenticatedAppStationsRoute
+  '/_authenticated/_app/audit/logs': typeof AuthenticatedAppAuditLogsRoute
+  '/_authenticated/_app/finance/general-ledger': typeof AuthenticatedAppFinanceGeneralLedgerRoute
+  '/_authenticated/_app/settings/legal-entities': typeof AuthenticatedAppSettingsLegalEntitiesRoute
+  '/_authenticated/_app/settings/organization': typeof AuthenticatedAppSettingsOrganizationRoute
+  '/_authenticated/_app/settings/roles': typeof AuthenticatedAppSettingsRolesRoute
+  '/_authenticated/_app/settings/subscription': typeof AuthenticatedAppSettingsSubscriptionRoute
+  '/_authenticated/_app/settings/users': typeof AuthenticatedAppSettingsUsersRoute
   '/_authenticated/_app/finance/': typeof AuthenticatedAppFinanceIndexRoute
   '/_authenticated/_app/planned/$section/$screen': typeof AuthenticatedAppPlannedSectionScreenRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/dashboard' | '/finance/' | '/planned/$section/$screen'
+  fullPaths:
+    | '/'
+    | '/auth'
+    | '/reset-password'
+    | '/onboarding'
+    | '/platform'
+    | '/invite/$token'
+    | '/dashboard'
+    | '/stations'
+    | '/audit/logs'
+    | '/finance/general-ledger'
+    | '/settings/legal-entities'
+    | '/settings/organization'
+    | '/settings/roles'
+    | '/settings/subscription'
+    | '/settings/users'
+    | '/finance/'
+    | '/planned/$section/$screen'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/dashboard' | '/finance' | '/planned/$section/$screen'
+  to:
+    | '/'
+    | '/auth'
+    | '/reset-password'
+    | '/onboarding'
+    | '/platform'
+    | '/invite/$token'
+    | '/dashboard'
+    | '/stations'
+    | '/audit/logs'
+    | '/finance/general-ledger'
+    | '/settings/legal-entities'
+    | '/settings/organization'
+    | '/settings/roles'
+    | '/settings/subscription'
+    | '/settings/users'
+    | '/finance'
+    | '/planned/$section/$screen'
   id:
     | '__root__'
     | '/'
     | '/_authenticated'
+    | '/auth'
+    | '/reset-password'
     | '/_authenticated/_app'
+    | '/_authenticated/onboarding'
+    | '/_authenticated/platform'
+    | '/invite/$token'
     | '/_authenticated/_app/dashboard'
+    | '/_authenticated/_app/stations'
+    | '/_authenticated/_app/audit/logs'
+    | '/_authenticated/_app/finance/general-ledger'
+    | '/_authenticated/_app/settings/legal-entities'
+    | '/_authenticated/_app/settings/organization'
+    | '/_authenticated/_app/settings/roles'
+    | '/_authenticated/_app/settings/subscription'
+    | '/_authenticated/_app/settings/users'
     | '/_authenticated/_app/finance/'
     | '/_authenticated/_app/planned/$section/$screen'
   fileRoutesById: FileRoutesById
@@ -87,6 +259,9 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  AuthRoute: typeof AuthRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
+  InviteTokenRoute: typeof InviteTokenRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -105,12 +280,47 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/_app': {
       id: '/_authenticated/_app'
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AuthenticatedAppRouteRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/onboarding': {
+      id: '/_authenticated/onboarding'
+      path: '/onboarding'
+      fullPath: '/onboarding'
+      preLoaderRoute: typeof AuthenticatedOnboardingRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/platform': {
+      id: '/_authenticated/platform'
+      path: '/platform'
+      fullPath: '/platform'
+      preLoaderRoute: typeof AuthenticatedPlatformRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/invite/$token': {
+      id: '/invite/$token'
+      path: '/invite/$token'
+      fullPath: '/invite/$token'
+      preLoaderRoute: typeof InviteTokenRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_authenticated/_app/dashboard': {
       id: '/_authenticated/_app/dashboard'
@@ -119,11 +329,67 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppDashboardRouteImport
       parentRoute: typeof AuthenticatedAppRouteRoute
     }
+    '/_authenticated/_app/stations': {
+      id: '/_authenticated/_app/stations'
+      path: '/stations'
+      fullPath: '/stations'
+      preLoaderRoute: typeof AuthenticatedAppStationsRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/_app/audit/logs': {
+      id: '/_authenticated/_app/audit/logs'
+      path: '/audit/logs'
+      fullPath: '/audit/logs'
+      preLoaderRoute: typeof AuthenticatedAppAuditLogsRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
     '/_authenticated/_app/finance/': {
       id: '/_authenticated/_app/finance/'
       path: '/finance'
       fullPath: '/finance/'
       preLoaderRoute: typeof AuthenticatedAppFinanceIndexRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/_app/finance/general-ledger': {
+      id: '/_authenticated/_app/finance/general-ledger'
+      path: '/finance/general-ledger'
+      fullPath: '/finance/general-ledger'
+      preLoaderRoute: typeof AuthenticatedAppFinanceGeneralLedgerRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/_app/settings/legal-entities': {
+      id: '/_authenticated/_app/settings/legal-entities'
+      path: '/settings/legal-entities'
+      fullPath: '/settings/legal-entities'
+      preLoaderRoute: typeof AuthenticatedAppSettingsLegalEntitiesRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/_app/settings/organization': {
+      id: '/_authenticated/_app/settings/organization'
+      path: '/settings/organization'
+      fullPath: '/settings/organization'
+      preLoaderRoute: typeof AuthenticatedAppSettingsOrganizationRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/_app/settings/roles': {
+      id: '/_authenticated/_app/settings/roles'
+      path: '/settings/roles'
+      fullPath: '/settings/roles'
+      preLoaderRoute: typeof AuthenticatedAppSettingsRolesRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/_app/settings/subscription': {
+      id: '/_authenticated/_app/settings/subscription'
+      path: '/settings/subscription'
+      fullPath: '/settings/subscription'
+      preLoaderRoute: typeof AuthenticatedAppSettingsSubscriptionRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/_app/settings/users': {
+      id: '/_authenticated/_app/settings/users'
+      path: '/settings/users'
+      fullPath: '/settings/users'
+      preLoaderRoute: typeof AuthenticatedAppSettingsUsersRouteImport
       parentRoute: typeof AuthenticatedAppRouteRoute
     }
     '/_authenticated/_app/planned/$section/$screen': {
@@ -138,12 +404,32 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedAppRouteRouteChildren {
   AuthenticatedAppDashboardRoute: typeof AuthenticatedAppDashboardRoute
+  AuthenticatedAppStationsRoute: typeof AuthenticatedAppStationsRoute
+  AuthenticatedAppAuditLogsRoute: typeof AuthenticatedAppAuditLogsRoute
+  AuthenticatedAppFinanceGeneralLedgerRoute: typeof AuthenticatedAppFinanceGeneralLedgerRoute
+  AuthenticatedAppSettingsLegalEntitiesRoute: typeof AuthenticatedAppSettingsLegalEntitiesRoute
+  AuthenticatedAppSettingsOrganizationRoute: typeof AuthenticatedAppSettingsOrganizationRoute
+  AuthenticatedAppSettingsRolesRoute: typeof AuthenticatedAppSettingsRolesRoute
+  AuthenticatedAppSettingsSubscriptionRoute: typeof AuthenticatedAppSettingsSubscriptionRoute
+  AuthenticatedAppSettingsUsersRoute: typeof AuthenticatedAppSettingsUsersRoute
   AuthenticatedAppFinanceIndexRoute: typeof AuthenticatedAppFinanceIndexRoute
   AuthenticatedAppPlannedSectionScreenRoute: typeof AuthenticatedAppPlannedSectionScreenRoute
 }
 
 const AuthenticatedAppRouteRouteChildren: AuthenticatedAppRouteRouteChildren = {
   AuthenticatedAppDashboardRoute: AuthenticatedAppDashboardRoute,
+  AuthenticatedAppStationsRoute: AuthenticatedAppStationsRoute,
+  AuthenticatedAppAuditLogsRoute: AuthenticatedAppAuditLogsRoute,
+  AuthenticatedAppFinanceGeneralLedgerRoute:
+    AuthenticatedAppFinanceGeneralLedgerRoute,
+  AuthenticatedAppSettingsLegalEntitiesRoute:
+    AuthenticatedAppSettingsLegalEntitiesRoute,
+  AuthenticatedAppSettingsOrganizationRoute:
+    AuthenticatedAppSettingsOrganizationRoute,
+  AuthenticatedAppSettingsRolesRoute: AuthenticatedAppSettingsRolesRoute,
+  AuthenticatedAppSettingsSubscriptionRoute:
+    AuthenticatedAppSettingsSubscriptionRoute,
+  AuthenticatedAppSettingsUsersRoute: AuthenticatedAppSettingsUsersRoute,
   AuthenticatedAppFinanceIndexRoute: AuthenticatedAppFinanceIndexRoute,
   AuthenticatedAppPlannedSectionScreenRoute:
     AuthenticatedAppPlannedSectionScreenRoute,
@@ -156,10 +442,14 @@ const AuthenticatedAppRouteRouteWithChildren =
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAppRouteRoute: typeof AuthenticatedAppRouteRouteWithChildren
+  AuthenticatedOnboardingRoute: typeof AuthenticatedOnboardingRoute
+  AuthenticatedPlatformRoute: typeof AuthenticatedPlatformRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAppRouteRoute: AuthenticatedAppRouteRouteWithChildren,
+  AuthenticatedOnboardingRoute: AuthenticatedOnboardingRoute,
+  AuthenticatedPlatformRoute: AuthenticatedPlatformRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
@@ -168,6 +458,9 @@ const AuthenticatedRouteRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  AuthRoute: AuthRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
+  InviteTokenRoute: InviteTokenRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

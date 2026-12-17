@@ -1274,6 +1274,21 @@ export type Database = {
       }
       is_platform_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       join_demo: { Args: Record<PropertyKey, never>; Returns: string }
+      ledger_totals: {
+        Args: {
+          _from?: string
+          _org: string
+          _station?: string
+          _subtypes?: string[]
+          _to?: string
+          _types?: string[]
+        }
+        Returns: {
+          line_count: number
+          total_credit: number
+          total_debit: number
+        }[]
+      }
       my_access: { Args: { _org: string }; Returns: Json }
       perm_entity_ids: { Args: { _perm: string }; Returns: string[] }
       perm_org_ids: { Args: { _perm: string }; Returns: string[] }
