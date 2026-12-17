@@ -231,3 +231,28 @@ export const opsDashboardQuery = (orgId: string, from: string, to: string, entit
   queryKey: ["ops", "dashboard", orgId, from, to, entityId, stationId] as const,
   queryFn: () => rpc<OpsDashboard>("ops_dashboard", { _org: orgId, _from: from, _to: to, ...(entityId && !stationId ? { _entity: entityId } : {}), ...(stationId ? { _station: stationId } : {}) }),
 });
+
+/** The instant a business date starts in the organization's time zone, for filtering timestamps by date. */
+export function dayStartIso(isoDate: string, timeZone: string): string {
+  const utc = new Date(`${isoDate}T00:00:00Z`);
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).formatToParts(utc);
+  const get = (t: string) => Number(parts.find((p) => p.type === t)?.value ?? 0);
+  const shown = Date.UTC(get("year"), get("month") - 1, get("day"), get("hour"), get("minute"));
+  return new Date(utc.getTime() - (shown - utc.getTime())).toISOString();
+}
+
+/** Reads pasted rows of "height, volume". Only splits text; the database checks the numbers and their order. */
+export function parsePoints(text: string): { points: { height_mm: string; volume_litres: string }[]; error: string | null } {
+  const points: { height_mm: string; volume_litres: string }[] = [];
+  const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  for (const [i, line] of lines.entries()) {
+    const parts = line.split(/[\s,;\t]+/).filter(Boolean);
+    if (parts.length !== 2 || !DECIMAL.test(parts[0] ?? "") || !DECIMAL.test(parts[1] ?? "")) {
+      if (i === 0 && parts.length === 2) continue; // a heading row
+      return { points: [], error: `Line ${i + 1} is not "height, volume": ${line}` };
+    }
+    points.push({ height_mm: parts[0] ?? "", volume_litres: parts[1] ?? "" });
+  }
+  return { points, error: points.length < 2 ? "Enter at least two points" : null };
+}
+

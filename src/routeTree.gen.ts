@@ -21,17 +21,40 @@ import { Route as AuthenticatedAppDashboardRouteImport } from './routes/_authent
 import { Route as AuthenticatedAppAuditLogsRouteImport } from './routes/_authenticated/_app/audit.logs'
 import { Route as AuthenticatedAppFinanceIndexRouteImport } from './routes/_authenticated/_app/finance.index'
 import { Route as AuthenticatedAppFinanceGeneralLedgerRouteImport } from './routes/_authenticated/_app/finance.general-ledger'
+import { Route as AuthenticatedAppInventoryIndexRouteImport } from './routes/_authenticated/_app/inventory.index'
+import { Route as AuthenticatedAppInventoryAdjustmentsRouteImport } from './routes/_authenticated/_app/inventory.adjustments'
+import { Route as AuthenticatedAppInventoryCalibrationRouteImport } from './routes/_authenticated/_app/inventory.calibration'
+import { Route as AuthenticatedAppInventoryDeliveriesRouteImport } from './routes/_authenticated/_app/inventory.deliveries'
+import { Route as AuthenticatedAppInventoryMovementsRouteImport } from './routes/_authenticated/_app/inventory.movements'
+import { Route as AuthenticatedAppInventoryTanksRouteImport } from './routes/_authenticated/_app/inventory.tanks'
+import { Route as AuthenticatedAppInventoryTransfersRouteImport } from './routes/_authenticated/_app/inventory.transfers'
+import { Route as AuthenticatedAppInventoryVarianceRouteImport } from './routes/_authenticated/_app/inventory.variance'
 import { Route as AuthenticatedAppOperationsIndexRouteImport } from './routes/_authenticated/_app/operations.index'
 import { Route as AuthenticatedAppOperationsCloseShiftRouteImport } from './routes/_authenticated/_app/operations.close-shift'
 import { Route as AuthenticatedAppOperationsDailyRouteImport } from './routes/_authenticated/_app/operations.daily'
+import { Route as AuthenticatedAppOperationsDailyClosingRouteImport } from './routes/_authenticated/_app/operations.daily-closing'
 import { Route as AuthenticatedAppOperationsOpenShiftRouteImport } from './routes/_authenticated/_app/operations.open-shift'
+import { Route as AuthenticatedAppOperationsPumpReadingsRouteImport } from './routes/_authenticated/_app/operations.pump-readings'
 import { Route as AuthenticatedAppOperationsReconciliationRouteImport } from './routes/_authenticated/_app/operations.reconciliation'
+import { Route as AuthenticatedAppOperationsTankReadingsRouteImport } from './routes/_authenticated/_app/operations.tank-readings'
+import { Route as AuthenticatedAppPumpsIndexRouteImport } from './routes/_authenticated/_app/pumps.index'
+import { Route as AuthenticatedAppPumpsMeterHistoryRouteImport } from './routes/_authenticated/_app/pumps.meter-history'
+import { Route as AuthenticatedAppPumpsNozzlesRouteImport } from './routes/_authenticated/_app/pumps.nozzles'
+import { Route as AuthenticatedAppSalesIndexRouteImport } from './routes/_authenticated/_app/sales.index'
+import { Route as AuthenticatedAppSalesPaymentsRouteImport } from './routes/_authenticated/_app/sales.payments'
+import { Route as AuthenticatedAppSalesPricesRouteImport } from './routes/_authenticated/_app/sales.prices'
 import { Route as AuthenticatedAppSettingsLegalEntitiesRouteImport } from './routes/_authenticated/_app/settings.legal-entities'
 import { Route as AuthenticatedAppSettingsOrganizationRouteImport } from './routes/_authenticated/_app/settings.organization'
+import { Route as AuthenticatedAppSettingsProductsRouteImport } from './routes/_authenticated/_app/settings.products'
 import { Route as AuthenticatedAppSettingsRolesRouteImport } from './routes/_authenticated/_app/settings.roles'
 import { Route as AuthenticatedAppSettingsSubscriptionRouteImport } from './routes/_authenticated/_app/settings.subscription'
 import { Route as AuthenticatedAppSettingsUsersRouteImport } from './routes/_authenticated/_app/settings.users'
 import { Route as AuthenticatedAppStationsIndexRouteImport } from './routes/_authenticated/_app/stations.index'
+import { Route as AuthenticatedAppStationsConfigurationRouteImport } from './routes/_authenticated/_app/stations.configuration'
+import { Route as AuthenticatedAppStationsOverviewRouteImport } from './routes/_authenticated/_app/stations.overview'
+import { Route as AuthenticatedAppStationsPerformanceRouteImport } from './routes/_authenticated/_app/stations.performance'
+import { Route as AuthenticatedAppAssuranceCasesIndexRouteImport } from './routes/_authenticated/_app/assurance.cases.index'
+import { Route as AuthenticatedAppAssuranceCasesCaseIdRouteImport } from './routes/_authenticated/_app/assurance.cases.$caseId'
 import { Route as AuthenticatedAppOperationsShiftsIndexRouteImport } from './routes/_authenticated/_app/operations.shifts.index'
 import { Route as AuthenticatedAppOperationsShiftsShiftIdRouteImport } from './routes/_authenticated/_app/operations.shifts.$shiftId'
 import { Route as AuthenticatedAppPlannedSectionScreenRouteImport } from './routes/_authenticated/_app/planned.$section.$screen'
@@ -98,6 +121,54 @@ const AuthenticatedAppFinanceGeneralLedgerRoute =
     path: '/finance/general-ledger',
     getParentRoute: () => AuthenticatedAppRouteRoute,
   } as any)
+const AuthenticatedAppInventoryIndexRoute =
+  AuthenticatedAppInventoryIndexRouteImport.update({
+    id: '/inventory/',
+    path: '/inventory/',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
+const AuthenticatedAppInventoryAdjustmentsRoute =
+  AuthenticatedAppInventoryAdjustmentsRouteImport.update({
+    id: '/inventory/adjustments',
+    path: '/inventory/adjustments',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
+const AuthenticatedAppInventoryCalibrationRoute =
+  AuthenticatedAppInventoryCalibrationRouteImport.update({
+    id: '/inventory/calibration',
+    path: '/inventory/calibration',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
+const AuthenticatedAppInventoryDeliveriesRoute =
+  AuthenticatedAppInventoryDeliveriesRouteImport.update({
+    id: '/inventory/deliveries',
+    path: '/inventory/deliveries',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
+const AuthenticatedAppInventoryMovementsRoute =
+  AuthenticatedAppInventoryMovementsRouteImport.update({
+    id: '/inventory/movements',
+    path: '/inventory/movements',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
+const AuthenticatedAppInventoryTanksRoute =
+  AuthenticatedAppInventoryTanksRouteImport.update({
+    id: '/inventory/tanks',
+    path: '/inventory/tanks',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
+const AuthenticatedAppInventoryTransfersRoute =
+  AuthenticatedAppInventoryTransfersRouteImport.update({
+    id: '/inventory/transfers',
+    path: '/inventory/transfers',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
+const AuthenticatedAppInventoryVarianceRoute =
+  AuthenticatedAppInventoryVarianceRouteImport.update({
+    id: '/inventory/variance',
+    path: '/inventory/variance',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
 const AuthenticatedAppOperationsIndexRoute =
   AuthenticatedAppOperationsIndexRouteImport.update({
     id: '/operations/',
@@ -116,16 +187,70 @@ const AuthenticatedAppOperationsDailyRoute =
     path: '/operations/daily',
     getParentRoute: () => AuthenticatedAppRouteRoute,
   } as any)
+const AuthenticatedAppOperationsDailyClosingRoute =
+  AuthenticatedAppOperationsDailyClosingRouteImport.update({
+    id: '/operations/daily-closing',
+    path: '/operations/daily-closing',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
 const AuthenticatedAppOperationsOpenShiftRoute =
   AuthenticatedAppOperationsOpenShiftRouteImport.update({
     id: '/operations/open-shift',
     path: '/operations/open-shift',
     getParentRoute: () => AuthenticatedAppRouteRoute,
   } as any)
+const AuthenticatedAppOperationsPumpReadingsRoute =
+  AuthenticatedAppOperationsPumpReadingsRouteImport.update({
+    id: '/operations/pump-readings',
+    path: '/operations/pump-readings',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
 const AuthenticatedAppOperationsReconciliationRoute =
   AuthenticatedAppOperationsReconciliationRouteImport.update({
     id: '/operations/reconciliation',
     path: '/operations/reconciliation',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
+const AuthenticatedAppOperationsTankReadingsRoute =
+  AuthenticatedAppOperationsTankReadingsRouteImport.update({
+    id: '/operations/tank-readings',
+    path: '/operations/tank-readings',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
+const AuthenticatedAppPumpsIndexRoute =
+  AuthenticatedAppPumpsIndexRouteImport.update({
+    id: '/pumps/',
+    path: '/pumps/',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
+const AuthenticatedAppPumpsMeterHistoryRoute =
+  AuthenticatedAppPumpsMeterHistoryRouteImport.update({
+    id: '/pumps/meter-history',
+    path: '/pumps/meter-history',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
+const AuthenticatedAppPumpsNozzlesRoute =
+  AuthenticatedAppPumpsNozzlesRouteImport.update({
+    id: '/pumps/nozzles',
+    path: '/pumps/nozzles',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
+const AuthenticatedAppSalesIndexRoute =
+  AuthenticatedAppSalesIndexRouteImport.update({
+    id: '/sales/',
+    path: '/sales/',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
+const AuthenticatedAppSalesPaymentsRoute =
+  AuthenticatedAppSalesPaymentsRouteImport.update({
+    id: '/sales/payments',
+    path: '/sales/payments',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
+const AuthenticatedAppSalesPricesRoute =
+  AuthenticatedAppSalesPricesRouteImport.update({
+    id: '/sales/prices',
+    path: '/sales/prices',
     getParentRoute: () => AuthenticatedAppRouteRoute,
   } as any)
 const AuthenticatedAppSettingsLegalEntitiesRoute =
@@ -138,6 +263,12 @@ const AuthenticatedAppSettingsOrganizationRoute =
   AuthenticatedAppSettingsOrganizationRouteImport.update({
     id: '/settings/organization',
     path: '/settings/organization',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
+const AuthenticatedAppSettingsProductsRoute =
+  AuthenticatedAppSettingsProductsRouteImport.update({
+    id: '/settings/products',
+    path: '/settings/products',
     getParentRoute: () => AuthenticatedAppRouteRoute,
   } as any)
 const AuthenticatedAppSettingsRolesRoute =
@@ -162,6 +293,36 @@ const AuthenticatedAppStationsIndexRoute =
   AuthenticatedAppStationsIndexRouteImport.update({
     id: '/stations/',
     path: '/stations/',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
+const AuthenticatedAppStationsConfigurationRoute =
+  AuthenticatedAppStationsConfigurationRouteImport.update({
+    id: '/stations/configuration',
+    path: '/stations/configuration',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
+const AuthenticatedAppStationsOverviewRoute =
+  AuthenticatedAppStationsOverviewRouteImport.update({
+    id: '/stations/overview',
+    path: '/stations/overview',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
+const AuthenticatedAppStationsPerformanceRoute =
+  AuthenticatedAppStationsPerformanceRouteImport.update({
+    id: '/stations/performance',
+    path: '/stations/performance',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
+const AuthenticatedAppAssuranceCasesIndexRoute =
+  AuthenticatedAppAssuranceCasesIndexRouteImport.update({
+    id: '/assurance/cases/',
+    path: '/assurance/cases/',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
+const AuthenticatedAppAssuranceCasesCaseIdRoute =
+  AuthenticatedAppAssuranceCasesCaseIdRouteImport.update({
+    id: '/assurance/cases/$caseId',
+    path: '/assurance/cases/$caseId',
     getParentRoute: () => AuthenticatedAppRouteRoute,
   } as any)
 const AuthenticatedAppOperationsShiftsIndexRoute =
@@ -193,20 +354,43 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof AuthenticatedAppDashboardRoute
   '/audit/logs': typeof AuthenticatedAppAuditLogsRoute
   '/finance/general-ledger': typeof AuthenticatedAppFinanceGeneralLedgerRoute
+  '/inventory/adjustments': typeof AuthenticatedAppInventoryAdjustmentsRoute
+  '/inventory/calibration': typeof AuthenticatedAppInventoryCalibrationRoute
+  '/inventory/deliveries': typeof AuthenticatedAppInventoryDeliveriesRoute
+  '/inventory/movements': typeof AuthenticatedAppInventoryMovementsRoute
+  '/inventory/tanks': typeof AuthenticatedAppInventoryTanksRoute
+  '/inventory/transfers': typeof AuthenticatedAppInventoryTransfersRoute
+  '/inventory/variance': typeof AuthenticatedAppInventoryVarianceRoute
   '/operations/close-shift': typeof AuthenticatedAppOperationsCloseShiftRoute
   '/operations/daily': typeof AuthenticatedAppOperationsDailyRoute
+  '/operations/daily-closing': typeof AuthenticatedAppOperationsDailyClosingRoute
   '/operations/open-shift': typeof AuthenticatedAppOperationsOpenShiftRoute
+  '/operations/pump-readings': typeof AuthenticatedAppOperationsPumpReadingsRoute
   '/operations/reconciliation': typeof AuthenticatedAppOperationsReconciliationRoute
+  '/operations/tank-readings': typeof AuthenticatedAppOperationsTankReadingsRoute
+  '/pumps/meter-history': typeof AuthenticatedAppPumpsMeterHistoryRoute
+  '/pumps/nozzles': typeof AuthenticatedAppPumpsNozzlesRoute
+  '/sales/payments': typeof AuthenticatedAppSalesPaymentsRoute
+  '/sales/prices': typeof AuthenticatedAppSalesPricesRoute
   '/settings/legal-entities': typeof AuthenticatedAppSettingsLegalEntitiesRoute
   '/settings/organization': typeof AuthenticatedAppSettingsOrganizationRoute
+  '/settings/products': typeof AuthenticatedAppSettingsProductsRoute
   '/settings/roles': typeof AuthenticatedAppSettingsRolesRoute
   '/settings/subscription': typeof AuthenticatedAppSettingsSubscriptionRoute
   '/settings/users': typeof AuthenticatedAppSettingsUsersRoute
+  '/stations/configuration': typeof AuthenticatedAppStationsConfigurationRoute
+  '/stations/overview': typeof AuthenticatedAppStationsOverviewRoute
+  '/stations/performance': typeof AuthenticatedAppStationsPerformanceRoute
   '/finance/': typeof AuthenticatedAppFinanceIndexRoute
+  '/inventory/': typeof AuthenticatedAppInventoryIndexRoute
   '/operations/': typeof AuthenticatedAppOperationsIndexRoute
+  '/pumps/': typeof AuthenticatedAppPumpsIndexRoute
+  '/sales/': typeof AuthenticatedAppSalesIndexRoute
   '/stations/': typeof AuthenticatedAppStationsIndexRoute
+  '/assurance/cases/$caseId': typeof AuthenticatedAppAssuranceCasesCaseIdRoute
   '/operations/shifts/$shiftId': typeof AuthenticatedAppOperationsShiftsShiftIdRoute
   '/planned/$section/$screen': typeof AuthenticatedAppPlannedSectionScreenRoute
+  '/assurance/cases/': typeof AuthenticatedAppAssuranceCasesIndexRoute
   '/operations/shifts/': typeof AuthenticatedAppOperationsShiftsIndexRoute
 }
 export interface FileRoutesByTo {
@@ -219,20 +403,43 @@ export interface FileRoutesByTo {
   '/dashboard': typeof AuthenticatedAppDashboardRoute
   '/audit/logs': typeof AuthenticatedAppAuditLogsRoute
   '/finance/general-ledger': typeof AuthenticatedAppFinanceGeneralLedgerRoute
+  '/inventory/adjustments': typeof AuthenticatedAppInventoryAdjustmentsRoute
+  '/inventory/calibration': typeof AuthenticatedAppInventoryCalibrationRoute
+  '/inventory/deliveries': typeof AuthenticatedAppInventoryDeliveriesRoute
+  '/inventory/movements': typeof AuthenticatedAppInventoryMovementsRoute
+  '/inventory/tanks': typeof AuthenticatedAppInventoryTanksRoute
+  '/inventory/transfers': typeof AuthenticatedAppInventoryTransfersRoute
+  '/inventory/variance': typeof AuthenticatedAppInventoryVarianceRoute
   '/operations/close-shift': typeof AuthenticatedAppOperationsCloseShiftRoute
   '/operations/daily': typeof AuthenticatedAppOperationsDailyRoute
+  '/operations/daily-closing': typeof AuthenticatedAppOperationsDailyClosingRoute
   '/operations/open-shift': typeof AuthenticatedAppOperationsOpenShiftRoute
+  '/operations/pump-readings': typeof AuthenticatedAppOperationsPumpReadingsRoute
   '/operations/reconciliation': typeof AuthenticatedAppOperationsReconciliationRoute
+  '/operations/tank-readings': typeof AuthenticatedAppOperationsTankReadingsRoute
+  '/pumps/meter-history': typeof AuthenticatedAppPumpsMeterHistoryRoute
+  '/pumps/nozzles': typeof AuthenticatedAppPumpsNozzlesRoute
+  '/sales/payments': typeof AuthenticatedAppSalesPaymentsRoute
+  '/sales/prices': typeof AuthenticatedAppSalesPricesRoute
   '/settings/legal-entities': typeof AuthenticatedAppSettingsLegalEntitiesRoute
   '/settings/organization': typeof AuthenticatedAppSettingsOrganizationRoute
+  '/settings/products': typeof AuthenticatedAppSettingsProductsRoute
   '/settings/roles': typeof AuthenticatedAppSettingsRolesRoute
   '/settings/subscription': typeof AuthenticatedAppSettingsSubscriptionRoute
   '/settings/users': typeof AuthenticatedAppSettingsUsersRoute
+  '/stations/configuration': typeof AuthenticatedAppStationsConfigurationRoute
+  '/stations/overview': typeof AuthenticatedAppStationsOverviewRoute
+  '/stations/performance': typeof AuthenticatedAppStationsPerformanceRoute
   '/finance': typeof AuthenticatedAppFinanceIndexRoute
+  '/inventory': typeof AuthenticatedAppInventoryIndexRoute
   '/operations': typeof AuthenticatedAppOperationsIndexRoute
+  '/pumps': typeof AuthenticatedAppPumpsIndexRoute
+  '/sales': typeof AuthenticatedAppSalesIndexRoute
   '/stations': typeof AuthenticatedAppStationsIndexRoute
+  '/assurance/cases/$caseId': typeof AuthenticatedAppAssuranceCasesCaseIdRoute
   '/operations/shifts/$shiftId': typeof AuthenticatedAppOperationsShiftsShiftIdRoute
   '/planned/$section/$screen': typeof AuthenticatedAppPlannedSectionScreenRoute
+  '/assurance/cases': typeof AuthenticatedAppAssuranceCasesIndexRoute
   '/operations/shifts': typeof AuthenticatedAppOperationsShiftsIndexRoute
 }
 export interface FileRoutesById {
@@ -248,20 +455,43 @@ export interface FileRoutesById {
   '/_authenticated/_app/dashboard': typeof AuthenticatedAppDashboardRoute
   '/_authenticated/_app/audit/logs': typeof AuthenticatedAppAuditLogsRoute
   '/_authenticated/_app/finance/general-ledger': typeof AuthenticatedAppFinanceGeneralLedgerRoute
+  '/_authenticated/_app/inventory/adjustments': typeof AuthenticatedAppInventoryAdjustmentsRoute
+  '/_authenticated/_app/inventory/calibration': typeof AuthenticatedAppInventoryCalibrationRoute
+  '/_authenticated/_app/inventory/deliveries': typeof AuthenticatedAppInventoryDeliveriesRoute
+  '/_authenticated/_app/inventory/movements': typeof AuthenticatedAppInventoryMovementsRoute
+  '/_authenticated/_app/inventory/tanks': typeof AuthenticatedAppInventoryTanksRoute
+  '/_authenticated/_app/inventory/transfers': typeof AuthenticatedAppInventoryTransfersRoute
+  '/_authenticated/_app/inventory/variance': typeof AuthenticatedAppInventoryVarianceRoute
   '/_authenticated/_app/operations/close-shift': typeof AuthenticatedAppOperationsCloseShiftRoute
   '/_authenticated/_app/operations/daily': typeof AuthenticatedAppOperationsDailyRoute
+  '/_authenticated/_app/operations/daily-closing': typeof AuthenticatedAppOperationsDailyClosingRoute
   '/_authenticated/_app/operations/open-shift': typeof AuthenticatedAppOperationsOpenShiftRoute
+  '/_authenticated/_app/operations/pump-readings': typeof AuthenticatedAppOperationsPumpReadingsRoute
   '/_authenticated/_app/operations/reconciliation': typeof AuthenticatedAppOperationsReconciliationRoute
+  '/_authenticated/_app/operations/tank-readings': typeof AuthenticatedAppOperationsTankReadingsRoute
+  '/_authenticated/_app/pumps/meter-history': typeof AuthenticatedAppPumpsMeterHistoryRoute
+  '/_authenticated/_app/pumps/nozzles': typeof AuthenticatedAppPumpsNozzlesRoute
+  '/_authenticated/_app/sales/payments': typeof AuthenticatedAppSalesPaymentsRoute
+  '/_authenticated/_app/sales/prices': typeof AuthenticatedAppSalesPricesRoute
   '/_authenticated/_app/settings/legal-entities': typeof AuthenticatedAppSettingsLegalEntitiesRoute
   '/_authenticated/_app/settings/organization': typeof AuthenticatedAppSettingsOrganizationRoute
+  '/_authenticated/_app/settings/products': typeof AuthenticatedAppSettingsProductsRoute
   '/_authenticated/_app/settings/roles': typeof AuthenticatedAppSettingsRolesRoute
   '/_authenticated/_app/settings/subscription': typeof AuthenticatedAppSettingsSubscriptionRoute
   '/_authenticated/_app/settings/users': typeof AuthenticatedAppSettingsUsersRoute
+  '/_authenticated/_app/stations/configuration': typeof AuthenticatedAppStationsConfigurationRoute
+  '/_authenticated/_app/stations/overview': typeof AuthenticatedAppStationsOverviewRoute
+  '/_authenticated/_app/stations/performance': typeof AuthenticatedAppStationsPerformanceRoute
   '/_authenticated/_app/finance/': typeof AuthenticatedAppFinanceIndexRoute
+  '/_authenticated/_app/inventory/': typeof AuthenticatedAppInventoryIndexRoute
   '/_authenticated/_app/operations/': typeof AuthenticatedAppOperationsIndexRoute
+  '/_authenticated/_app/pumps/': typeof AuthenticatedAppPumpsIndexRoute
+  '/_authenticated/_app/sales/': typeof AuthenticatedAppSalesIndexRoute
   '/_authenticated/_app/stations/': typeof AuthenticatedAppStationsIndexRoute
+  '/_authenticated/_app/assurance/cases/$caseId': typeof AuthenticatedAppAssuranceCasesCaseIdRoute
   '/_authenticated/_app/operations/shifts/$shiftId': typeof AuthenticatedAppOperationsShiftsShiftIdRoute
   '/_authenticated/_app/planned/$section/$screen': typeof AuthenticatedAppPlannedSectionScreenRoute
+  '/_authenticated/_app/assurance/cases/': typeof AuthenticatedAppAssuranceCasesIndexRoute
   '/_authenticated/_app/operations/shifts/': typeof AuthenticatedAppOperationsShiftsIndexRoute
 }
 export interface FileRouteTypes {
@@ -276,20 +506,43 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/audit/logs'
     | '/finance/general-ledger'
+    | '/inventory/adjustments'
+    | '/inventory/calibration'
+    | '/inventory/deliveries'
+    | '/inventory/movements'
+    | '/inventory/tanks'
+    | '/inventory/transfers'
+    | '/inventory/variance'
     | '/operations/close-shift'
     | '/operations/daily'
+    | '/operations/daily-closing'
     | '/operations/open-shift'
+    | '/operations/pump-readings'
     | '/operations/reconciliation'
+    | '/operations/tank-readings'
+    | '/pumps/meter-history'
+    | '/pumps/nozzles'
+    | '/sales/payments'
+    | '/sales/prices'
     | '/settings/legal-entities'
     | '/settings/organization'
+    | '/settings/products'
     | '/settings/roles'
     | '/settings/subscription'
     | '/settings/users'
+    | '/stations/configuration'
+    | '/stations/overview'
+    | '/stations/performance'
     | '/finance/'
+    | '/inventory/'
     | '/operations/'
+    | '/pumps/'
+    | '/sales/'
     | '/stations/'
+    | '/assurance/cases/$caseId'
     | '/operations/shifts/$shiftId'
     | '/planned/$section/$screen'
+    | '/assurance/cases/'
     | '/operations/shifts/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -302,20 +555,43 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/audit/logs'
     | '/finance/general-ledger'
+    | '/inventory/adjustments'
+    | '/inventory/calibration'
+    | '/inventory/deliveries'
+    | '/inventory/movements'
+    | '/inventory/tanks'
+    | '/inventory/transfers'
+    | '/inventory/variance'
     | '/operations/close-shift'
     | '/operations/daily'
+    | '/operations/daily-closing'
     | '/operations/open-shift'
+    | '/operations/pump-readings'
     | '/operations/reconciliation'
+    | '/operations/tank-readings'
+    | '/pumps/meter-history'
+    | '/pumps/nozzles'
+    | '/sales/payments'
+    | '/sales/prices'
     | '/settings/legal-entities'
     | '/settings/organization'
+    | '/settings/products'
     | '/settings/roles'
     | '/settings/subscription'
     | '/settings/users'
+    | '/stations/configuration'
+    | '/stations/overview'
+    | '/stations/performance'
     | '/finance'
+    | '/inventory'
     | '/operations'
+    | '/pumps'
+    | '/sales'
     | '/stations'
+    | '/assurance/cases/$caseId'
     | '/operations/shifts/$shiftId'
     | '/planned/$section/$screen'
+    | '/assurance/cases'
     | '/operations/shifts'
   id:
     | '__root__'
@@ -330,20 +606,43 @@ export interface FileRouteTypes {
     | '/_authenticated/_app/dashboard'
     | '/_authenticated/_app/audit/logs'
     | '/_authenticated/_app/finance/general-ledger'
+    | '/_authenticated/_app/inventory/adjustments'
+    | '/_authenticated/_app/inventory/calibration'
+    | '/_authenticated/_app/inventory/deliveries'
+    | '/_authenticated/_app/inventory/movements'
+    | '/_authenticated/_app/inventory/tanks'
+    | '/_authenticated/_app/inventory/transfers'
+    | '/_authenticated/_app/inventory/variance'
     | '/_authenticated/_app/operations/close-shift'
     | '/_authenticated/_app/operations/daily'
+    | '/_authenticated/_app/operations/daily-closing'
     | '/_authenticated/_app/operations/open-shift'
+    | '/_authenticated/_app/operations/pump-readings'
     | '/_authenticated/_app/operations/reconciliation'
+    | '/_authenticated/_app/operations/tank-readings'
+    | '/_authenticated/_app/pumps/meter-history'
+    | '/_authenticated/_app/pumps/nozzles'
+    | '/_authenticated/_app/sales/payments'
+    | '/_authenticated/_app/sales/prices'
     | '/_authenticated/_app/settings/legal-entities'
     | '/_authenticated/_app/settings/organization'
+    | '/_authenticated/_app/settings/products'
     | '/_authenticated/_app/settings/roles'
     | '/_authenticated/_app/settings/subscription'
     | '/_authenticated/_app/settings/users'
+    | '/_authenticated/_app/stations/configuration'
+    | '/_authenticated/_app/stations/overview'
+    | '/_authenticated/_app/stations/performance'
     | '/_authenticated/_app/finance/'
+    | '/_authenticated/_app/inventory/'
     | '/_authenticated/_app/operations/'
+    | '/_authenticated/_app/pumps/'
+    | '/_authenticated/_app/sales/'
     | '/_authenticated/_app/stations/'
+    | '/_authenticated/_app/assurance/cases/$caseId'
     | '/_authenticated/_app/operations/shifts/$shiftId'
     | '/_authenticated/_app/planned/$section/$screen'
+    | '/_authenticated/_app/assurance/cases/'
     | '/_authenticated/_app/operations/shifts/'
   fileRoutesById: FileRoutesById
 }
@@ -441,6 +740,62 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppFinanceGeneralLedgerRouteImport
       parentRoute: typeof AuthenticatedAppRouteRoute
     }
+    '/_authenticated/_app/inventory/': {
+      id: '/_authenticated/_app/inventory/'
+      path: '/inventory'
+      fullPath: '/inventory/'
+      preLoaderRoute: typeof AuthenticatedAppInventoryIndexRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/_app/inventory/adjustments': {
+      id: '/_authenticated/_app/inventory/adjustments'
+      path: '/inventory/adjustments'
+      fullPath: '/inventory/adjustments'
+      preLoaderRoute: typeof AuthenticatedAppInventoryAdjustmentsRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/_app/inventory/calibration': {
+      id: '/_authenticated/_app/inventory/calibration'
+      path: '/inventory/calibration'
+      fullPath: '/inventory/calibration'
+      preLoaderRoute: typeof AuthenticatedAppInventoryCalibrationRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/_app/inventory/deliveries': {
+      id: '/_authenticated/_app/inventory/deliveries'
+      path: '/inventory/deliveries'
+      fullPath: '/inventory/deliveries'
+      preLoaderRoute: typeof AuthenticatedAppInventoryDeliveriesRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/_app/inventory/movements': {
+      id: '/_authenticated/_app/inventory/movements'
+      path: '/inventory/movements'
+      fullPath: '/inventory/movements'
+      preLoaderRoute: typeof AuthenticatedAppInventoryMovementsRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/_app/inventory/tanks': {
+      id: '/_authenticated/_app/inventory/tanks'
+      path: '/inventory/tanks'
+      fullPath: '/inventory/tanks'
+      preLoaderRoute: typeof AuthenticatedAppInventoryTanksRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/_app/inventory/transfers': {
+      id: '/_authenticated/_app/inventory/transfers'
+      path: '/inventory/transfers'
+      fullPath: '/inventory/transfers'
+      preLoaderRoute: typeof AuthenticatedAppInventoryTransfersRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/_app/inventory/variance': {
+      id: '/_authenticated/_app/inventory/variance'
+      path: '/inventory/variance'
+      fullPath: '/inventory/variance'
+      preLoaderRoute: typeof AuthenticatedAppInventoryVarianceRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
     '/_authenticated/_app/operations/': {
       id: '/_authenticated/_app/operations/'
       path: '/operations'
@@ -462,6 +817,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppOperationsDailyRouteImport
       parentRoute: typeof AuthenticatedAppRouteRoute
     }
+    '/_authenticated/_app/operations/daily-closing': {
+      id: '/_authenticated/_app/operations/daily-closing'
+      path: '/operations/daily-closing'
+      fullPath: '/operations/daily-closing'
+      preLoaderRoute: typeof AuthenticatedAppOperationsDailyClosingRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
     '/_authenticated/_app/operations/open-shift': {
       id: '/_authenticated/_app/operations/open-shift'
       path: '/operations/open-shift'
@@ -469,11 +831,67 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppOperationsOpenShiftRouteImport
       parentRoute: typeof AuthenticatedAppRouteRoute
     }
+    '/_authenticated/_app/operations/pump-readings': {
+      id: '/_authenticated/_app/operations/pump-readings'
+      path: '/operations/pump-readings'
+      fullPath: '/operations/pump-readings'
+      preLoaderRoute: typeof AuthenticatedAppOperationsPumpReadingsRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
     '/_authenticated/_app/operations/reconciliation': {
       id: '/_authenticated/_app/operations/reconciliation'
       path: '/operations/reconciliation'
       fullPath: '/operations/reconciliation'
       preLoaderRoute: typeof AuthenticatedAppOperationsReconciliationRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/_app/operations/tank-readings': {
+      id: '/_authenticated/_app/operations/tank-readings'
+      path: '/operations/tank-readings'
+      fullPath: '/operations/tank-readings'
+      preLoaderRoute: typeof AuthenticatedAppOperationsTankReadingsRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/_app/pumps/': {
+      id: '/_authenticated/_app/pumps/'
+      path: '/pumps'
+      fullPath: '/pumps/'
+      preLoaderRoute: typeof AuthenticatedAppPumpsIndexRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/_app/pumps/meter-history': {
+      id: '/_authenticated/_app/pumps/meter-history'
+      path: '/pumps/meter-history'
+      fullPath: '/pumps/meter-history'
+      preLoaderRoute: typeof AuthenticatedAppPumpsMeterHistoryRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/_app/pumps/nozzles': {
+      id: '/_authenticated/_app/pumps/nozzles'
+      path: '/pumps/nozzles'
+      fullPath: '/pumps/nozzles'
+      preLoaderRoute: typeof AuthenticatedAppPumpsNozzlesRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/_app/sales/': {
+      id: '/_authenticated/_app/sales/'
+      path: '/sales'
+      fullPath: '/sales/'
+      preLoaderRoute: typeof AuthenticatedAppSalesIndexRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/_app/sales/payments': {
+      id: '/_authenticated/_app/sales/payments'
+      path: '/sales/payments'
+      fullPath: '/sales/payments'
+      preLoaderRoute: typeof AuthenticatedAppSalesPaymentsRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/_app/sales/prices': {
+      id: '/_authenticated/_app/sales/prices'
+      path: '/sales/prices'
+      fullPath: '/sales/prices'
+      preLoaderRoute: typeof AuthenticatedAppSalesPricesRouteImport
       parentRoute: typeof AuthenticatedAppRouteRoute
     }
     '/_authenticated/_app/settings/legal-entities': {
@@ -488,6 +906,13 @@ declare module '@tanstack/react-router' {
       path: '/settings/organization'
       fullPath: '/settings/organization'
       preLoaderRoute: typeof AuthenticatedAppSettingsOrganizationRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/_app/settings/products': {
+      id: '/_authenticated/_app/settings/products'
+      path: '/settings/products'
+      fullPath: '/settings/products'
+      preLoaderRoute: typeof AuthenticatedAppSettingsProductsRouteImport
       parentRoute: typeof AuthenticatedAppRouteRoute
     }
     '/_authenticated/_app/settings/roles': {
@@ -518,6 +943,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppStationsIndexRouteImport
       parentRoute: typeof AuthenticatedAppRouteRoute
     }
+    '/_authenticated/_app/stations/configuration': {
+      id: '/_authenticated/_app/stations/configuration'
+      path: '/stations/configuration'
+      fullPath: '/stations/configuration'
+      preLoaderRoute: typeof AuthenticatedAppStationsConfigurationRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/_app/stations/overview': {
+      id: '/_authenticated/_app/stations/overview'
+      path: '/stations/overview'
+      fullPath: '/stations/overview'
+      preLoaderRoute: typeof AuthenticatedAppStationsOverviewRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/_app/stations/performance': {
+      id: '/_authenticated/_app/stations/performance'
+      path: '/stations/performance'
+      fullPath: '/stations/performance'
+      preLoaderRoute: typeof AuthenticatedAppStationsPerformanceRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/_app/assurance/cases/': {
+      id: '/_authenticated/_app/assurance/cases/'
+      path: '/assurance/cases'
+      fullPath: '/assurance/cases/'
+      preLoaderRoute: typeof AuthenticatedAppAssuranceCasesIndexRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/_app/assurance/cases/$caseId': {
+      id: '/_authenticated/_app/assurance/cases/$caseId'
+      path: '/assurance/cases/$caseId'
+      fullPath: '/assurance/cases/$caseId'
+      preLoaderRoute: typeof AuthenticatedAppAssuranceCasesCaseIdRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
     '/_authenticated/_app/operations/shifts/': {
       id: '/_authenticated/_app/operations/shifts/'
       path: '/operations/shifts'
@@ -546,20 +1006,43 @@ interface AuthenticatedAppRouteRouteChildren {
   AuthenticatedAppDashboardRoute: typeof AuthenticatedAppDashboardRoute
   AuthenticatedAppAuditLogsRoute: typeof AuthenticatedAppAuditLogsRoute
   AuthenticatedAppFinanceGeneralLedgerRoute: typeof AuthenticatedAppFinanceGeneralLedgerRoute
+  AuthenticatedAppInventoryAdjustmentsRoute: typeof AuthenticatedAppInventoryAdjustmentsRoute
+  AuthenticatedAppInventoryCalibrationRoute: typeof AuthenticatedAppInventoryCalibrationRoute
+  AuthenticatedAppInventoryDeliveriesRoute: typeof AuthenticatedAppInventoryDeliveriesRoute
+  AuthenticatedAppInventoryMovementsRoute: typeof AuthenticatedAppInventoryMovementsRoute
+  AuthenticatedAppInventoryTanksRoute: typeof AuthenticatedAppInventoryTanksRoute
+  AuthenticatedAppInventoryTransfersRoute: typeof AuthenticatedAppInventoryTransfersRoute
+  AuthenticatedAppInventoryVarianceRoute: typeof AuthenticatedAppInventoryVarianceRoute
   AuthenticatedAppOperationsCloseShiftRoute: typeof AuthenticatedAppOperationsCloseShiftRoute
   AuthenticatedAppOperationsDailyRoute: typeof AuthenticatedAppOperationsDailyRoute
+  AuthenticatedAppOperationsDailyClosingRoute: typeof AuthenticatedAppOperationsDailyClosingRoute
   AuthenticatedAppOperationsOpenShiftRoute: typeof AuthenticatedAppOperationsOpenShiftRoute
+  AuthenticatedAppOperationsPumpReadingsRoute: typeof AuthenticatedAppOperationsPumpReadingsRoute
   AuthenticatedAppOperationsReconciliationRoute: typeof AuthenticatedAppOperationsReconciliationRoute
+  AuthenticatedAppOperationsTankReadingsRoute: typeof AuthenticatedAppOperationsTankReadingsRoute
+  AuthenticatedAppPumpsMeterHistoryRoute: typeof AuthenticatedAppPumpsMeterHistoryRoute
+  AuthenticatedAppPumpsNozzlesRoute: typeof AuthenticatedAppPumpsNozzlesRoute
+  AuthenticatedAppSalesPaymentsRoute: typeof AuthenticatedAppSalesPaymentsRoute
+  AuthenticatedAppSalesPricesRoute: typeof AuthenticatedAppSalesPricesRoute
   AuthenticatedAppSettingsLegalEntitiesRoute: typeof AuthenticatedAppSettingsLegalEntitiesRoute
   AuthenticatedAppSettingsOrganizationRoute: typeof AuthenticatedAppSettingsOrganizationRoute
+  AuthenticatedAppSettingsProductsRoute: typeof AuthenticatedAppSettingsProductsRoute
   AuthenticatedAppSettingsRolesRoute: typeof AuthenticatedAppSettingsRolesRoute
   AuthenticatedAppSettingsSubscriptionRoute: typeof AuthenticatedAppSettingsSubscriptionRoute
   AuthenticatedAppSettingsUsersRoute: typeof AuthenticatedAppSettingsUsersRoute
+  AuthenticatedAppStationsConfigurationRoute: typeof AuthenticatedAppStationsConfigurationRoute
+  AuthenticatedAppStationsOverviewRoute: typeof AuthenticatedAppStationsOverviewRoute
+  AuthenticatedAppStationsPerformanceRoute: typeof AuthenticatedAppStationsPerformanceRoute
   AuthenticatedAppFinanceIndexRoute: typeof AuthenticatedAppFinanceIndexRoute
+  AuthenticatedAppInventoryIndexRoute: typeof AuthenticatedAppInventoryIndexRoute
   AuthenticatedAppOperationsIndexRoute: typeof AuthenticatedAppOperationsIndexRoute
+  AuthenticatedAppPumpsIndexRoute: typeof AuthenticatedAppPumpsIndexRoute
+  AuthenticatedAppSalesIndexRoute: typeof AuthenticatedAppSalesIndexRoute
   AuthenticatedAppStationsIndexRoute: typeof AuthenticatedAppStationsIndexRoute
+  AuthenticatedAppAssuranceCasesCaseIdRoute: typeof AuthenticatedAppAssuranceCasesCaseIdRoute
   AuthenticatedAppOperationsShiftsShiftIdRoute: typeof AuthenticatedAppOperationsShiftsShiftIdRoute
   AuthenticatedAppPlannedSectionScreenRoute: typeof AuthenticatedAppPlannedSectionScreenRoute
+  AuthenticatedAppAssuranceCasesIndexRoute: typeof AuthenticatedAppAssuranceCasesIndexRoute
   AuthenticatedAppOperationsShiftsIndexRoute: typeof AuthenticatedAppOperationsShiftsIndexRoute
 }
 
@@ -568,28 +1051,65 @@ const AuthenticatedAppRouteRouteChildren: AuthenticatedAppRouteRouteChildren = {
   AuthenticatedAppAuditLogsRoute: AuthenticatedAppAuditLogsRoute,
   AuthenticatedAppFinanceGeneralLedgerRoute:
     AuthenticatedAppFinanceGeneralLedgerRoute,
+  AuthenticatedAppInventoryAdjustmentsRoute:
+    AuthenticatedAppInventoryAdjustmentsRoute,
+  AuthenticatedAppInventoryCalibrationRoute:
+    AuthenticatedAppInventoryCalibrationRoute,
+  AuthenticatedAppInventoryDeliveriesRoute:
+    AuthenticatedAppInventoryDeliveriesRoute,
+  AuthenticatedAppInventoryMovementsRoute:
+    AuthenticatedAppInventoryMovementsRoute,
+  AuthenticatedAppInventoryTanksRoute: AuthenticatedAppInventoryTanksRoute,
+  AuthenticatedAppInventoryTransfersRoute:
+    AuthenticatedAppInventoryTransfersRoute,
+  AuthenticatedAppInventoryVarianceRoute:
+    AuthenticatedAppInventoryVarianceRoute,
   AuthenticatedAppOperationsCloseShiftRoute:
     AuthenticatedAppOperationsCloseShiftRoute,
   AuthenticatedAppOperationsDailyRoute: AuthenticatedAppOperationsDailyRoute,
+  AuthenticatedAppOperationsDailyClosingRoute:
+    AuthenticatedAppOperationsDailyClosingRoute,
   AuthenticatedAppOperationsOpenShiftRoute:
     AuthenticatedAppOperationsOpenShiftRoute,
+  AuthenticatedAppOperationsPumpReadingsRoute:
+    AuthenticatedAppOperationsPumpReadingsRoute,
   AuthenticatedAppOperationsReconciliationRoute:
     AuthenticatedAppOperationsReconciliationRoute,
+  AuthenticatedAppOperationsTankReadingsRoute:
+    AuthenticatedAppOperationsTankReadingsRoute,
+  AuthenticatedAppPumpsMeterHistoryRoute:
+    AuthenticatedAppPumpsMeterHistoryRoute,
+  AuthenticatedAppPumpsNozzlesRoute: AuthenticatedAppPumpsNozzlesRoute,
+  AuthenticatedAppSalesPaymentsRoute: AuthenticatedAppSalesPaymentsRoute,
+  AuthenticatedAppSalesPricesRoute: AuthenticatedAppSalesPricesRoute,
   AuthenticatedAppSettingsLegalEntitiesRoute:
     AuthenticatedAppSettingsLegalEntitiesRoute,
   AuthenticatedAppSettingsOrganizationRoute:
     AuthenticatedAppSettingsOrganizationRoute,
+  AuthenticatedAppSettingsProductsRoute: AuthenticatedAppSettingsProductsRoute,
   AuthenticatedAppSettingsRolesRoute: AuthenticatedAppSettingsRolesRoute,
   AuthenticatedAppSettingsSubscriptionRoute:
     AuthenticatedAppSettingsSubscriptionRoute,
   AuthenticatedAppSettingsUsersRoute: AuthenticatedAppSettingsUsersRoute,
+  AuthenticatedAppStationsConfigurationRoute:
+    AuthenticatedAppStationsConfigurationRoute,
+  AuthenticatedAppStationsOverviewRoute: AuthenticatedAppStationsOverviewRoute,
+  AuthenticatedAppStationsPerformanceRoute:
+    AuthenticatedAppStationsPerformanceRoute,
   AuthenticatedAppFinanceIndexRoute: AuthenticatedAppFinanceIndexRoute,
+  AuthenticatedAppInventoryIndexRoute: AuthenticatedAppInventoryIndexRoute,
   AuthenticatedAppOperationsIndexRoute: AuthenticatedAppOperationsIndexRoute,
+  AuthenticatedAppPumpsIndexRoute: AuthenticatedAppPumpsIndexRoute,
+  AuthenticatedAppSalesIndexRoute: AuthenticatedAppSalesIndexRoute,
   AuthenticatedAppStationsIndexRoute: AuthenticatedAppStationsIndexRoute,
+  AuthenticatedAppAssuranceCasesCaseIdRoute:
+    AuthenticatedAppAssuranceCasesCaseIdRoute,
   AuthenticatedAppOperationsShiftsShiftIdRoute:
     AuthenticatedAppOperationsShiftsShiftIdRoute,
   AuthenticatedAppPlannedSectionScreenRoute:
     AuthenticatedAppPlannedSectionScreenRoute,
+  AuthenticatedAppAssuranceCasesIndexRoute:
+    AuthenticatedAppAssuranceCasesIndexRoute,
   AuthenticatedAppOperationsShiftsIndexRoute:
     AuthenticatedAppOperationsShiftsIndexRoute,
 }

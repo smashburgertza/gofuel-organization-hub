@@ -6,7 +6,7 @@ import { toast } from "sonner";
 
 import { useWorkspace } from "@/lib/workspace";
 import {
-  db, DECIMAL, EVENT_TYPE, fuelOverviewQuery, list, MONEY_CATEGORY, newKey, NON_SALE_KIND, nowLocal, rpc, toIso, type ShiftCalc,
+  db, DECIMAL, EVENT_TYPE, fuelOverviewQuery, list, MONEY_CATEGORY, newKey, NON_SALE_KIND, nowLocal, rpc, toIso, type OverviewNozzle, type ShiftCalc,
 } from "@/lib/ops";
 import { formatAmount, formatDate, formatDateTime, formatMoney, formatQuantity } from "@/lib/format";
 import { pageHead } from "@/lib/head";
@@ -135,7 +135,7 @@ function ShiftView({ b }: { b: Bundle }) {
   );
 }
 
-type NozzleLite = { id: string; code: string; pump_code: string; product_id: string; product_name: string };
+type NozzleLite = OverviewNozzle;
 type TankLite = Parameters<typeof TankInput>[0]["tank"];
 
 function Records({ b, canRecord, canMoney, nozzles, nozzleName, tanks }: { b: Bundle; canRecord: boolean; canMoney: boolean; nozzles: NozzleLite[]; nozzleName: (id: string) => string; tanks: TankLite[] }) {
@@ -240,7 +240,7 @@ function Closing({ b, canRecord, canMoney, editable, nozzles, tanks }: { b: Bund
   const scope = { entityId: shift.legal_entity_id, stationId: shift.station_id };
   const reading = (nozzle: string, kind: string) => b.readings.find((r) => r.nozzle_id === nozzle && r.kind === kind)?.reading ?? "";
   const [meters, setMeters] = useState<Record<string, string>>(() => Object.fromEntries(nozzles.map((n) => [n.id, reading(n.id, "closing")])));
-  const tankIds = [...new Set([...b.tankReadings.map((t) => t.tank_id), ...(nozzles as unknown as { tanks: { tank_id: string }[] }[]).flatMap((n) => (n.tanks ?? []).map((t) => t.tank_id))])];
+  const tankIds = [...new Set([...b.tankReadings.map((t) => t.tank_id), ...nozzles.flatMap((n) => n.tanks.map((t) => t.tank_id))])];
   const shiftTanks = tanks.filter((t) => tankIds.includes(t.id));
   const tankValue = (id: string) => { const r = b.tankReadings.find((t) => t.tank_id === id && t.kind === "closing"); return r ? (r.method === "dip" ? (r.dip_mm ?? "") : r.volume_litres) : ""; };
   const [dips, setDips] = useState<Record<string, string>>(() => Object.fromEntries(tankIds.map((id) => [id, tankValue(id)])));
