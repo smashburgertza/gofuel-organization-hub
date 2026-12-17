@@ -229,6 +229,72 @@ export type Database = {
           },
         ]
       }
+      daily_station_reports: {
+        Row: {
+          approved_at: string | null
+          approved_by: string | null
+          approved_shift_count: number
+          business_date: string
+          generated_at: string
+          generated_by: string | null
+          id: string
+          late_shift_count: number
+          legal_entity_id: string
+          missing: NonNullable<Json>
+          organization_id: string
+          shift_count: number
+          station_id: string
+          status: string
+          totals: NonNullable<Json>
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
+          approved_shift_count: number
+          business_date: string
+          generated_at?: string
+          generated_by?: string | null
+          id?: string
+          late_shift_count: number
+          legal_entity_id: string
+          missing?: NonNullable<Json>
+          organization_id: string
+          shift_count: number
+          station_id: string
+          status?: string
+          totals: NonNullable<Json>
+          version?: number
+        }
+        Update: {
+          approved_at?: string | null
+          approved_by?: string | null
+          approved_shift_count?: number
+          business_date?: string
+          generated_at?: string
+          generated_by?: string | null
+          id?: string
+          late_shift_count?: number
+          legal_entity_id?: string
+          missing?: NonNullable<Json>
+          organization_id?: string
+          shift_count?: number
+          station_id?: string
+          status?: string
+          totals?: NonNullable<Json>
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "daily_station_reports_organization_id_legal_entity_id_stat_fkey"
+            columns: ["organization_id", "legal_entity_id", "station_id"]
+            isOneToOne: false
+            referencedRelation: "stations"
+            referencedColumns: ["organization_id", "legal_entity_id", "id"]
+          },
+        ]
+      }
       discrepancy_case_events: {
         Row: {
           actor_id: string | null
@@ -1929,6 +1995,146 @@ export type Database = {
           },
         ]
       }
+      reconciliation_results: {
+        Row: {
+          actual: number | null
+          denominator: number | null
+          expected: number | null
+          id: string
+          note: string | null
+          organization_id: string
+          run_id: string
+          source: string
+          station_id: string
+          status: string
+          tank_id: string | null
+          tolerance: number | null
+          unit: string
+          variance: number | null
+          variance_pct: number | null
+          verification: string
+        }
+        ComputedFields: never
+        Insert: {
+          actual?: number | null
+          denominator?: number | null
+          expected?: number | null
+          id?: string
+          note?: string | null
+          organization_id: string
+          run_id: string
+          source: string
+          station_id: string
+          status: string
+          tank_id?: string | null
+          tolerance?: number | null
+          unit: string
+          variance?: number | null
+          variance_pct?: number | null
+          verification: string
+        }
+        Update: {
+          actual?: number | null
+          denominator?: number | null
+          expected?: number | null
+          id?: string
+          note?: string | null
+          organization_id?: string
+          run_id?: string
+          source?: string
+          station_id?: string
+          status?: string
+          tank_id?: string | null
+          tolerance?: number | null
+          unit?: string
+          variance?: number | null
+          variance_pct?: number | null
+          verification?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reconciliation_results_station_id_run_id_fkey"
+            columns: ["station_id", "run_id"]
+            isOneToOne: false
+            referencedRelation: "reconciliation_runs"
+            referencedColumns: ["station_id", "id"]
+          },
+          {
+            foreignKeyName: "reconciliation_results_tank_id_fkey"
+            columns: ["tank_id"]
+            isOneToOne: false
+            referencedRelation: "tanks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      reconciliation_runs: {
+        Row: {
+          business_date: string
+          computed_at: string
+          computed_by: string | null
+          formula_version: string
+          id: string
+          is_current: boolean
+          legal_entity_id: string
+          organization_id: string
+          overall_status: string
+          report_version: number
+          result: NonNullable<Json>
+          run_version: number
+          shift_id: string
+          station_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          business_date: string
+          computed_at?: string
+          computed_by?: string | null
+          formula_version: string
+          id?: string
+          is_current?: boolean
+          legal_entity_id: string
+          organization_id: string
+          overall_status: string
+          report_version: number
+          result: NonNullable<Json>
+          run_version: number
+          shift_id: string
+          station_id: string
+        }
+        Update: {
+          business_date?: string
+          computed_at?: string
+          computed_by?: string | null
+          formula_version?: string
+          id?: string
+          is_current?: boolean
+          legal_entity_id?: string
+          organization_id?: string
+          overall_status?: string
+          report_version?: number
+          result?: NonNullable<Json>
+          run_version?: number
+          shift_id?: string
+          station_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reconciliation_runs_organization_id_legal_entity_id_statio_fkey"
+            columns: ["organization_id", "legal_entity_id", "station_id"]
+            isOneToOne: false
+            referencedRelation: "stations"
+            referencedColumns: ["organization_id", "legal_entity_id", "id"]
+          },
+          {
+            foreignKeyName: "reconciliation_runs_station_id_shift_id_fkey"
+            columns: ["station_id", "shift_id"]
+            isOneToOne: false
+            referencedRelation: "shifts"
+            referencedColumns: ["station_id", "id"]
+          },
+        ]
+      }
       regulatory_price_schedules: {
         Row: {
           cap_price: number
@@ -3451,6 +3657,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string[]
       }
+      approve_shift_reopen: {
+        Args: { _reason: string; _shift: string }
+        Returns: undefined
+      }
       assert_scope: {
         Args: { _entity: string; _org: string; _station: string }
         Returns: undefined
@@ -3500,6 +3710,14 @@ export type Database = {
       }
       create_organization: {
         Args: { _legal_entity_name?: string; _name: string }
+        Returns: string
+      }
+      daily_report_approve: {
+        Args: { _date: string; _station: string }
+        Returns: undefined
+      }
+      daily_report_refresh: {
+        Args: { _date: string; _station: string }
         Returns: string
       }
       dashboard_overview: {
@@ -3579,6 +3797,10 @@ export type Database = {
           _station?: string
         }
         Returns: Record<string, unknown>
+      }
+      fuel_overview: {
+        Args: { _entity?: string; _org: string; _station?: string }
+        Returns: Json
       }
       get_invitation: {
         Args: { _token: string }
@@ -3681,6 +3903,16 @@ export type Database = {
         Args: { _at: string; _station: string }
         Returns: string
       }
+      ops_dashboard: {
+        Args: {
+          _entity?: string
+          _from: string
+          _org: string
+          _station?: string
+          _to: string
+        }
+        Returns: Json
+      }
       ops_history: {
         Args: {
           _reason?: string
@@ -3748,6 +3980,16 @@ export type Database = {
         }
         Returns: undefined
       }
+      ops_reopen: {
+        Args: {
+          _reason: string
+          _sh: Omit<
+            Database["public"]["Tables"]["shifts"]["Row"],
+            Database["public"]["Tables"]["shifts"]["ComputedFields"]
+          >
+        }
+        Returns: undefined
+      }
       ops_reverse_source: {
         Args: {
           _line_prefix: string
@@ -3756,6 +3998,15 @@ export type Database = {
           _source_type: string
         }
         Returns: number
+      }
+      ops_scope: {
+        Args: {
+          _entity: string
+          _org: string
+          _perms: string[]
+          _station: string
+        }
+        Returns: string[]
       }
       ops_station: {
         Args: { _perms: string[]; _station: string }
@@ -3781,6 +4032,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      ops_status: {
+        Args: { _multiplier: number; _tolerance: number; _variance: number }
+        Returns: string
       }
       ops_tank_reading: {
         Args: {
@@ -3817,6 +4072,16 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      ops_write_run: {
+        Args: {
+          _calc: Json
+          _sh: Omit<
+            Database["public"]["Tables"]["shifts"]["Row"],
+            Database["public"]["Tables"]["shifts"]["ComputedFields"]
+          >
+        }
+        Returns: string
       }
       pct_change: { Args: { _cur: number; _prev: number }; Returns: string }
       perm_any_station_ids: { Args: { _perms: string[] }; Returns: string[] }
@@ -3965,6 +4230,10 @@ export type Database = {
         Returns: string
       }
       remove_member_role: { Args: { _id: string }; Returns: undefined }
+      request_shift_reopen: {
+        Args: { _reason: string; _shift: string }
+        Returns: undefined
+      }
       request_stock_adjustment: {
         Args: {
           _idempotency_key: string
@@ -4115,6 +4384,8 @@ export type Database = {
         }
         Returns: undefined
       }
+      shift_begin_review: { Args: { _shift: string }; Returns: undefined }
+      shift_calc: { Args: { _shift: string }; Returns: Json }
       shift_editable: {
         Args: { _perms: string[]; _shift: string }
         Returns: {
@@ -4155,6 +4426,13 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      shift_preview: { Args: { _shift: string }; Returns: Json }
+      shift_rereconcile: { Args: { _shift: string }; Returns: string }
+      shift_review: {
+        Args: { _decision: string; _reason?: string; _shift: string }
+        Returns: undefined
+      }
+      shift_submit: { Args: { _shift: string }; Returns: string }
       sync_profile: {
         Args: {
           _email: string
@@ -4167,6 +4445,15 @@ export type Database = {
       tank_dip_volume: {
         Args: { _height_mm: number; _tank: string }
         Returns: string
+      }
+      tank_variance_analysis: {
+        Args: {
+          _as_of: string
+          _entity?: string
+          _org: string
+          _station?: string
+        }
+        Returns: Json
       }
       user_org_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
       void_shift_record: {

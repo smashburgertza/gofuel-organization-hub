@@ -71,6 +71,13 @@
       "when": 1797539416033,
       "tag": "0009_phase2_shifts_and_daily_records",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797539919590,
+      "tag": "0010_phase2_verify_engine_and_reports",
+      "breakpoints": true
     }
   ]
 }
