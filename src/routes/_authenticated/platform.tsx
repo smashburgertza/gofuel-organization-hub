@@ -180,7 +180,7 @@ function PlanRow({ plan }: { plan: Plan }) {
     <li className="grid gap-3 py-3 md:grid-cols-[minmax(0,1fr)_auto_auto_auto] md:items-center">
       <div>
         <p className="text-sm font-semibold">{plan.name}</p>
-        <p className="text-xs text-muted-foreground">{plan.price_per_station_monthly === null ? "Custom pricing" : `${plan.price_is_minimum ? "From " : ""}${formatMoney(Number(plan.price_per_station_monthly), plan.currency_code)}`}</p>
+        <p className="text-xs text-muted-foreground">{plan.price_per_station_monthly === null ? "Custom pricing" : `${plan.price_is_minimum ? "From " : ""}${formatMoney(String(plan.price_per_station_monthly), plan.currency_code)}`}</p>
       </div>
       <div className="flex items-center gap-2">
         <span className="text-xs text-muted-foreground">{plan.currency_code}</span>

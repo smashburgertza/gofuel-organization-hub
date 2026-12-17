@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import {
-  Bell, Building2, Check, ChevronDown, ChevronsUpDown, Fuel, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Search,
+  Bell, Building2, Check, ChevronDown, ChevronsUpDown, Fuel, Landmark, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Search,
   ShieldCheck,
 } from "lucide-react";
 
@@ -190,6 +190,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, []);
 
   const roleLabel = ws.grants[0]?.roleName ?? "Member";
+  const shellStations = ws.entityId ? ws.stations.filter((st) => st.legal_entity_id === ws.entityId) : ws.stations;
 
   return (
     <div className="flex min-h-screen bg-background">
@@ -260,6 +261,21 @@ export function AppShell({ children }: { children: ReactNode }) {
             </DropdownMenuContent>
           </DropdownMenu>
 
+          {ws.entities.length > 1 && (
+            <div className="hidden xl:block">
+              <Select value={ws.entityId ?? "all"} onValueChange={(v) => ws.setEntityId(v === "all" ? null : v)}>
+                <SelectTrigger className="h-9 w-[200px] bg-background text-[13px]" aria-label="Legal entity filter">
+                  <Landmark className="mr-1 size-4 shrink-0 text-gold-deep" />
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All legal entities ({ws.entities.length})</SelectItem>
+                  {ws.entities.map((e) => <SelectItem key={e.id} value={e.id}>{e.name}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+
           <div className="hidden md:block">
             <Select value={ws.stationId ?? "all"} onValueChange={(v) => ws.setStationId(v === "all" ? null : v)}>
               <SelectTrigger className="h-9 w-[190px] bg-background text-[13px]" aria-label="Station filter">
@@ -267,8 +283,8 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All stations ({ws.stations.length})</SelectItem>
-                {ws.stations.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
+                <SelectItem value="all">All stations ({shellStations.length})</SelectItem>
+                {shellStations.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>

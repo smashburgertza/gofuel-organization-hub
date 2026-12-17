@@ -139,7 +139,7 @@ function UsersPage() {
       )}
 
       {canManage && (
-        <Panel className="mt-4" title="Pending invitations" description="Invitations expire after 7 days and can be used once, by the invited email address only.">
+        <Panel className="mt-4" title="Pending invitations" description="Invitation emails are not sent automatically yet: copy the link when you create an invitation and share it yourself. Links expire after 7 days and work once, for the invited email address only.">
           {!invitations.data ? <Skeleton className="h-10" /> : invitations.data.length === 0 ? (
             <EmptyState title="No pending invitations" description="Invite a colleague to give them a role in this organization." />
           ) : (

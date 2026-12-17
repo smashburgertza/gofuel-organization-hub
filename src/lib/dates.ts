@@ -1,8 +1,8 @@
 export const BUSINESS_TIMEZONE = "Africa/Dar_es_Salaam";
 
 /** Today's business date (YYYY-MM-DD) in the operating timezone. */
-export function businessToday(now: Date = new Date()): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: BUSINESS_TIMEZONE }).format(now);
+export function businessToday(now: Date = new Date(), timeZone: string = BUSINESS_TIMEZONE): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone }).format(now);
 }
 
 export function isMonth(value: unknown): value is string {

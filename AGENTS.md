@@ -31,7 +31,10 @@ use the editor.
 
 ## Project rules
 
-- Authoritative money and quantity calculations live in Postgres functions using NUMERIC; client code only formats. Why: the specification forbids frontend calculations as the financial engine.
+- Authoritative money and quantity calculations, ratios, percentage changes and totals live in Postgres functions using NUMERIC and reach the client as exact decimal strings; client code only formats them and may convert to a number solely for chart geometry. Why: the specification forbids frontend calculations as the financial engine.
+- Every aggregate, drill-down and metadata RPC resolves the caller's scope through `finance_scope`; never trust entity or station ids from the caller. Why: one scope rule prevents leaks between stations and legal entities.
+- New tables get explicit per-table and per-column grants in their migration; default privileges are revoked. Why: least privilege behind row-level security.
+- Database behaviour is tested in `app_tests` with isolated fixtures that roll back and assert the exact refusal message. Why: tests must not touch real or demo records or pass on any error.
 - Posted ledger rows are created only by `post_journal` and never updated or deleted; corrections are reversals. Why: financial integrity and auditability.
 - Authorization is enforced by row-level security and checked RPCs; `src/lib/access.ts` only hides controls. Why: hidden buttons are not a control.
 - Every tenant table carries `organization_id` with composite foreign keys to its parent. Why: prevents cross-tenant references.

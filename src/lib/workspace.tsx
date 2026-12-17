@@ -34,9 +34,12 @@ interface WorkspaceValue {
   entities: EntityRow[];
   stations: StationRow[];
   stationId: string | null;
+  /** Legal entity filter; implied by the selected station when one is chosen. */
+  entityId: string | null;
   isPlatformAdmin: boolean;
   setOrgId: (id: string) => void;
   setStationId: (id: string | null) => void;
+  setEntityId: (id: string | null) => void;
   can: (permission: string, scope?: Scope) => boolean;
   canAnywhere: (permission: string) => boolean;
 }
@@ -87,6 +90,7 @@ interface AccessPayload {
 export function WorkspaceProvider({ user, children }: { user: SessionUser; children: ReactNode }) {
   const [orgId, setOrgIdState] = useState<string | null>(() => window.localStorage.getItem(ORG_KEY));
   const [stationByOrg, setStationByOrg] = useState<Record<string, string | null>>({});
+  const [entityByOrg, setEntityByOrg] = useState<Record<string, string | null>>({});
 
   const memberships = useQuery(membershipsQuery(user.id));
   const admin = useQuery(platformAdminQuery(user.id));
@@ -133,6 +137,8 @@ export function WorkspaceProvider({ user, children }: { user: SessionUser; child
   const stations = structure.data?.stations;
   const selected = org ? (stationByOrg[org.id] ?? null) : null;
   const stationId = selected && stations?.some((s) => s.id === selected) ? selected : null;
+  const selectedEntity = org ? (entityByOrg[org.id] ?? null) : null;
+  const entityId = selectedEntity && structure.data?.entities.some((e) => e.id === selectedEntity) ? selectedEntity : null;
 
   const value = useMemo<WorkspaceValue | null>(() => {
     if (!org || !access.data || !structure.data) return null;
@@ -146,14 +152,20 @@ export function WorkspaceProvider({ user, children }: { user: SessionUser; child
       entities: structure.data.entities,
       stations: structure.data.stations,
       stationId,
+      entityId,
       isPlatformAdmin: admin.data === true,
       setOrgId,
       setStationId: (id) => setStationByOrg((prev) => ({ ...prev, [org.id]: id })),
+      setEntityId: (id) => {
+        setEntityByOrg((prev) => ({ ...prev, [org.id]: id }));
+        const current = structure.data.stations.find((st) => st.id === stationId);
+        if (id && current && current.legal_entity_id !== id) setStationByOrg((prev) => ({ ...prev, [org.id]: null }));
+      },
       can: (permission, scope) => hasPermission(g, permission, scope),
       canAnywhere: (permission) => hasPermissionAnywhere(g, permission),
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [org, grants, stations, stationId, admin.data, memberships.data, user, setOrgId]);
+  }, [org, grants, stations, stationId, entityId, admin.data, memberships.data, user, setOrgId]);
 
   const error = memberships.error ?? access.error ?? structure.error;
   if (error) {

@@ -36,6 +36,20 @@
       "when": 1797536838935,
       "tag": "0004_phase1_hardening_scope_finance_integrity",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797537190880,
+      "tag": "0005_app_tests_phase1_hardening_harness",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797537243116,
+      "tag": "0006_phase1_hardening_least_privilege_table_grants",
+      "breakpoints": true
     }
   ]
 }

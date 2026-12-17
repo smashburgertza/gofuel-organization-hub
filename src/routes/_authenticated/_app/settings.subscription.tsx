@@ -56,7 +56,7 @@ function SubscriptionPage() {
                 {current && <StatusPill tone="gold">Current</StatusPill>}
               </div>
               <p className="mt-3 text-xl font-bold tabular-nums">
-                {p.price_per_station_monthly === null ? "Custom pricing" : `${p.price_is_minimum ? "From " : ""}${formatMoney(Number(p.price_per_station_monthly), p.currency_code)}`}
+                {p.price_per_station_monthly === null ? "Custom pricing" : `${p.price_is_minimum ? "From " : ""}${formatMoney(String(p.price_per_station_monthly), p.currency_code)}`}
               </p>
               {p.price_per_station_monthly !== null && <p className="text-xs text-muted-foreground">per station per month</p>}
               <p className="mt-3 text-sm text-muted-foreground">{p.description}</p>

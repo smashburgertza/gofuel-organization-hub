@@ -18,6 +18,18 @@ Email and password with email confirmation, password reset, and invitation-based
 ## Financial integrity (built)
 See `ACCOUNTING_RULES.md`: single posting engine, balanced journals, idempotent source references, immutable posted records, closed-period protection.
 
+## Phase 1 hardening (17 December 2026)
+Findings and fixes; migration names and counts are in `IMPLEMENTATION_STATUS.md`.
+- **Scoped aggregates.** `finance_scope` decides once which legal entities and stations a person may total, and `dashboard_overview`, `ledger_totals` and `ledger_lines` all use it for figures, charts, drill-downs and metadata. A legal-entity grant includes that entity's head-office lines; a station grant never does.
+- **Scope validation.** `has_permission` and `assert_scope` check that a supplied legal entity belongs to the organization and a supplied station belongs to that entity, and refuse otherwise. Role grants and invitations are also constrained by foreign keys and a trigger.
+- **Integrity constraints.** Journal lines, periods, reversals and posting events are tied to their legal entity; stations to their entity and organization.
+- **Least privilege.** All table privileges for anonymous and signed-in roles were revoked and re-granted table by table and column by column. Anonymous visitors have no table access and can call only `get_invitation`. The invitation token hash is not readable. Default privileges for new tables are revoked, so a new table is closed until granted.
+- **Self-escalation.** A person cannot verify their own email, change their own status, grant themselves a role or grant a role wider than their own.
+- **Functions.** Every security-definer function has a fixed search path. Internal functions (`post_journal`, `sync_profile`, `assert_scope`, `finance_scope`, `finance_lines`, `scope_currency`) cannot be called by application users.
+- **Platform administrator.** `is_platform_admin` requires the exact address, a confirmed email and an account that is not suspended. The grant is made by the server when the sign-in system reports the email confirmed. There is no application call that grants it.
+- **Repository.** The tracked `.env` holds only the public project address and publishable key. The server-only key is read from the server environment in `client.server.ts`, which no browser code imports. Nothing needs rotating.
+- **Not covered:** multi-factor sign-in is not built; two-session concurrency was not tested; no security scan by a third party has been run.
+
 ## Phase 1 acceptance results
 Recorded in `IMPLEMENTATION_STATUS.md`.
 

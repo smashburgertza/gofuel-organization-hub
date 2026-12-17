@@ -7,7 +7,8 @@
 | Access | `roles`, `permissions`, `role_permissions`, `member_roles`, `platform_admins`, `platform_admin_grants` |
 | Ledger core | `fuel_products`, `chart_of_accounts`, `accounting_periods`, `journal_entries`, `journal_lines`, `posting_events` |
 | Platform | `subscription_plans`, `subscriptions`, `feature_flags`, `audit_logs` |
-| Views | `ledger_lines_view` (security invoker) |
+| Views | `ledger_lines_view` (security invoker) — no longer used by the app; application users have no access to it |
+| Tests | schema `app_tests` (not reachable by application users) |
 
 ## Key relationships
 ```text
@@ -27,6 +28,13 @@ organizations 1─1 subscriptions *─1 subscription_plans
 - `journal_entries`, `journal_lines`, `posting_events`: insert only through `post_journal`; update and delete are blocked by trigger (the only permitted update is linking an entry to its reversal).
 - `audit_logs`: update and delete are blocked by trigger.
 - Foreign keys to organizations are `ON DELETE RESTRICT`; financial records are never deleted.
+
+## Added in the Phase 1 hardening sprint
+- `chart_of_accounts.pl_section`: the profit-and-loss section of each account, with a check constraint.
+- `profiles.email_verified`: set only by the server from the sign-in system.
+- Foreign keys tying journal lines, accounting periods, reversals, posting events, role grants and invitations to the right legal entity and station.
+- Functions: `finance_scope`, `assert_scope`, `scope_currency`, `comparison_period`, `dashboard_overview` (new shape, exact decimal text), `ledger_totals`, `ledger_lines`.
+- Table privileges are granted per table and column; a new table has none until a migration grants them.
 
 ## Planned tables by phase
 The remaining tables from section 35 of `PRODUCT_SPEC.md` are created in the phase that uses them:

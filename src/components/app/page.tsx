@@ -43,21 +43,23 @@ export function Panel({ title, description, action, children, className }: {
   );
 }
 
-export function Trend({ value, invert = false }: { value: number | null; invert?: boolean }) {
-  if (value === null || !Number.isFinite(value)) return <span className="text-xs text-muted-foreground">No earlier period</span>;
-  const good = invert ? value <= 0 : value >= 0;
-  const Icon = value >= 0 ? ArrowUpRight : ArrowDownRight;
+/** Percentage change already calculated and rounded by the database. */
+export function Trend({ value, invert = false }: { value: string | null; invert?: boolean }) {
+  if (value === null) return <span className="text-xs text-muted-foreground">No earlier figure to compare</span>;
+  const down = value.startsWith("-");
+  const good = invert ? down : !down;
+  const Icon = down ? ArrowDownRight : ArrowUpRight;
   return (
     <span className={cn("inline-flex items-center gap-0.5 text-xs font-semibold tabular-nums", good ? "text-success" : "text-destructive")}>
       <Icon className="size-3.5" />
-      {Math.abs(value).toFixed(1)}%
+      {down ? value.slice(1) : value}%
     </span>
   );
 }
 
 export function KpiCard({ label, value, icon: Icon, footer, to }: {
   label: string; value: string; icon: LucideIcon; footer?: ReactNode;
-  to?: { type?: string; subtype?: string; from?: string; to?: string };
+  to?: { type?: string; subtype?: string; section?: string; from?: string; to?: string };
 }) {
   const body = (
     <>

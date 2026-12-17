@@ -1,43 +1,87 @@
-// Display helpers only. Authoritative amounts are calculated in the database.
-export function formatMoney(value: number, currency = "TZS"): string {
-  return `${currency} ${Math.round(value).toLocaleString("en-US")}`;
+// Display helpers only. Official amounts arrive from the database as exact decimal text
+// (for example "2438382710.00"); nothing here adds, subtracts or compares money.
+
+function splitDecimal(value: string): { negative: boolean; int: string; frac: string } {
+  const trimmed = value.trim();
+  const negative = trimmed.startsWith("-");
+  const body = negative ? trimmed.slice(1) : trimmed;
+  const [intRaw = "0", frac = ""] = body.split(".");
+  const int = intRaw.replace(/^0+(?=\d)/, "") || "0";
+  return { negative, int, frac };
 }
 
-export function formatCompact(value: number, currency = "TZS"): string {
-  const abs = Math.abs(value);
-  const sign = value < 0 ? "-" : "";
+function group(int: string): string {
+  return int.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+}
+
+/** Exact amount with thousands separators; cents are shown only when they are not zero. */
+export function formatAmount(value: string | null | undefined): string {
+  if (value === null || value === undefined || value === "") return "—";
+  const { negative, int, frac } = splitDecimal(value);
+  const cents = /^0*$/.test(frac) ? "" : `.${frac.padEnd(2, "0")}`;
+  return `${negative ? "-" : ""}${group(int)}${cents}`;
+}
+
+export function formatMoney(value: string | null | undefined, currency = "TZS"): string {
+  if (value === null || value === undefined || value === "") return "—";
+  return currency ? `${currency} ${formatAmount(value)}` : formatAmount(value);
+}
+
+function scaled(int: bigint, power: number, decimals: number): string {
+  const divisor = 10n ** BigInt(power);
+  const factor = 10n ** BigInt(decimals);
+  const q = (int * factor + divisor / 2n) / divisor;
+  const whole = q / factor;
+  const rest = (q % factor).toString().padStart(decimals, "0");
+  return decimals > 0 ? `${group(whole.toString())}.${rest}` : group(whole.toString());
+}
+
+/** Shortened display (2.44B, 140.1M, 25K). An abbreviation for reading, never used in a calculation. */
+export function formatCompact(value: string | null | undefined, currency = "TZS"): string {
+  if (value === null || value === undefined || value === "") return "—";
+  const { negative, int } = splitDecimal(value);
+  const n = BigInt(int);
   let body: string;
-  if (abs >= 1e9) body = `${(abs / 1e9).toFixed(2)}B`;
-  else if (abs >= 1e6) body = `${(abs / 1e6).toFixed(1)}M`;
-  else if (abs >= 1e3) body = `${(abs / 1e3).toFixed(0)}K`;
-  else body = abs.toFixed(0);
-  return `${currency} ${sign}${body}`;
+  if (n >= 1_000_000_000n) body = `${scaled(n, 9, 2)}B`;
+  else if (n >= 1_000_000n) body = `${scaled(n, 6, 1)}M`;
+  else if (n >= 10_000n) body = `${scaled(n, 3, 0)}K`;
+  else body = group(int);
+  const text = `${negative && n > 0n ? "-" : ""}${body}`;
+  return currency ? `${currency} ${text}` : text;
 }
 
-export function formatNumber(value: number, digits = 0): string {
-  return value.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+/** Quantity such as litres: grouped, with trailing zero decimals removed. */
+export function formatQuantity(value: string | null | undefined): string {
+  if (value === null || value === undefined || value === "") return "—";
+  const { negative, int, frac } = splitDecimal(value);
+  const trimmed = frac.replace(/0+$/, "");
+  return `${negative ? "-" : ""}${group(int)}${trimmed ? `.${trimmed}` : ""}`;
 }
 
-/** Percentage change from previous to current; null when there is no meaningful base. */
-export function pctChange(current: number, previous: number): number | null {
-  if (!Number.isFinite(previous) || previous === 0) return null;
-  return ((current - previous) / Math.abs(previous)) * 100;
+export function formatCount(value: number): string {
+  return group(String(Math.trunc(value)));
 }
 
-export function formatPct(value: number | null, digits = 1): string {
-  if (value === null || !Number.isFinite(value)) return "—";
-  return `${value.toFixed(digits)}%`;
+/** Percentage already rounded by the database. */
+export function formatPct(value: string | null | undefined): string {
+  if (value === null || value === undefined || value === "") return "—";
+  return `${value}%`;
 }
 
-export function formatDateTime(iso: string | null | undefined): string {
+export function isNegative(value: string | null | undefined): boolean {
+  return !!value && value.trim().startsWith("-") && /[1-9]/.test(value);
+}
+
+/** Approximate number for chart geometry only (bar heights, pie angles). Never shown as a figure. */
+export function chartValue(value: string | null | undefined): number {
+  const n = Number(value);
+  return Number.isFinite(n) ? n : 0;
+}
+
+export function formatDateTime(iso: string | null | undefined, timeZone = "Africa/Dar_es_Salaam"): string {
   if (!iso) return "—";
   return new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Africa/Dar_es_Salaam",
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
+    timeZone, day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit",
   }).format(new Date(iso));
 }
 

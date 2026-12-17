@@ -13,16 +13,33 @@ Status: the ledger core is built (Phase 1). Posting templates, costing and state
 ## Default chart of accounts (seeded per legal entity)
 1xxx assets (cash at station, petty cash, bank, mobile money clearing, receivables, petrol/diesel/kerosene/lubricant/store inventory, fuel in transit, supplier advances, property, equipment, accumulated depreciation), 2xxx liabilities (supplier payables, goods received not invoiced, other creditors, taxes, payroll, customer prepayments, bank facilities, accruals), 3xxx equity, 4xxx revenue by product, 5xxx cost of sales by product, 6xxx expenses. Each account has a type and a subtype (`cash`, `bank`, `inventory`, `receivable`, `payable`, `financing`, ...) used by reports.
 
-## Dashboard definitions (built)
-All figures are sums of posted journal lines for the organization, the stations the person may see, and the period.
-- Revenue = credits − debits on revenue accounts.
+## Dashboard definitions (built, revised in the Phase 1 hardening sprint)
+All figures are calculated in Postgres `NUMERIC` by `dashboard_overview`, `ledger_totals` and `ledger_lines` from posted journal lines, and sent to the browser as exact decimal text. The browser does no financial arithmetic.
+
+Each account carries an explicit profit-and-loss section in `chart_of_accounts.pl_section`. This mapping is a policy for an accountant to review, not a guess made at report time.
+
+| Section | Meaning |
+| --- | --- |
+| `revenue` | Sales revenue |
+| `cost_of_sales` | Cost of fuel and goods sold |
+| `operating_expense` | Running costs of stations and head office |
+| `other_income` | Income outside normal operations (account 4900 added) |
+| `other_expense` | Costs outside normal operations (account 6900 added) |
+| `financing_expense` | Interest and facility costs |
+| `income_tax` | Income tax expense (account 7010 added) |
+
 - Gross profit = revenue − cost of sales.
-- Operating profit = gross profit − expenses other than financing expenses.
-- Net profit = operating profit − financing expenses. No income tax is computed.
-- Litres sold = quantity on fuel revenue lines.
-- Balances (cash, bank, inventory, receivables, payables, assets, liabilities) are cumulative to the period end.
-- Change percentages compare with the immediately preceding period of the same length.
-- A period shows "Finalized" only when every accounting period it touches is closed; otherwise "Provisional".
+- Operating profit = gross profit − operating expenses. Financing expenses and income tax are never operating costs.
+- Profit before tax = operating profit + other income − other expenses − financing expenses.
+- Net profit after tax = profit before tax − income tax expense, shown only when income tax has been recorded in the period. No tax rate is assumed; otherwise the period is labelled "Pre-tax — no income tax recorded".
+- Station figures stop at operating profit. Lines without a station (head office, financing, tax) are excluded from a single-station view, which is labelled as such, and never spread across stations.
+- Margins and percentage changes are rounded in the database; a zero denominator gives no figure rather than zero.
+- Reversals are ordinary posted lines and reduce the section they reverse.
+- Currencies: a total is produced for one currency only. A scope that mixes currencies is refused with "Totals cannot be combined across currencies"; select one legal entity. No translation is performed.
+- Comparison: a full calendar month is compared with the previous calendar month; a month to date with the same days of the previous month, clamped to its last day; any other range with the immediately preceding range of equal length. The exact dates and basis are shown.
+- Litres sold = quantity on fuel revenue lines. Balances are cumulative to the period end.
+- A period shows "Finalized" only when every accounting period it touches, within the person's scope, is closed; otherwise "Provisional".
+- Journal count, last posting time and period status use the same scope as the figures.
 
 ## Posting templates (Phase 3, from the specification)
 Cash sale: Dr station cash, Cr fuel revenue (tax separately per tax policy); Dr cost of sales, Cr inventory. Credit sale: Dr receivable instead of cash. Fuel purchase on credit: Dr inventory or goods-received clearing, Cr supplier payable or clearing. Customer payment: Dr cash/bank, Cr receivable. Supplier payment: Dr payable, Cr bank/cash. Bank deposit: Dr bank or deposits in transit, Cr station cash. Expense: Dr expense or asset, Cr cash/bank/payable. Approved shortage: Dr stock loss, Cr inventory. Depreciation: Dr depreciation, Cr accumulated depreciation. Internal consumption: Dr expense, Cr inventory. Branch transfer: move inventory between station dimensions, no revenue; intercompany rules between legal entities.

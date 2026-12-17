@@ -9,13 +9,13 @@ import {
 } from "lucide-react";
 
 import { useWorkspace } from "@/lib/workspace";
-import { currentMonth, derive, overviewQuery, validateMonthSearch } from "@/lib/overview";
-import { monthLabel, monthRange } from "@/lib/dates";
-import { formatCompact, formatMoney, formatNumber, formatPct, pctChange } from "@/lib/format";
+import { currentMonth, headline, overviewQuery, validateMonthSearch } from "@/lib/overview";
+import { monthLabel, monthRange, businessToday } from "@/lib/dates";
+import { chartValue, formatCompact, formatMoney, formatPct, formatQuantity } from "@/lib/format";
 import { pageHead } from "@/lib/head";
 import { EmptyState, ErrorState, errorMessage, KpiCard, KpiSkeleton, PageHeader, Panel, PendingCard, Trend } from "@/components/app/page";
 import { MonthPicker } from "@/components/app/month-picker";
-import { OverviewMeta } from "@/components/app/overview-meta";
+import { OverviewMeta, scopeName } from "@/components/app/overview-meta";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export const Route = createFileRoute("/_authenticated/_app/dashboard")({
@@ -26,24 +26,25 @@ export const Route = createFileRoute("/_authenticated/_app/dashboard")({
 
 const PIE_COLORS = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)"];
 const axis = { fontSize: 11, fill: "var(--muted-foreground)" } as const;
-const compactTick = (v: number) => formatCompact(v, "").trim();
+// Axis ticks are approximate scale marks, not figures.
+const tick = (v: number) => formatCompact(String(Math.round(v)), "");
 
 function DashboardPage() {
   const ws = useWorkspace();
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
-  const month = search.month ?? currentMonth();
-  const { from, to } = monthRange(month);
+  const tz = ws.org.timezone;
+  const month = search.month ?? currentMonth(tz);
+  const { from, to } = monthRange(month, businessToday(new Date(), tz));
   const allowed = ws.canAnywhere("finance.view");
-  const query = useQuery({ ...overviewQuery(ws.org.id, from, to, ws.stationId), enabled: allowed });
-  const stationName = ws.stationId ? (ws.stations.find((s) => s.id === ws.stationId)?.name ?? "Station") : `All stations (${ws.stations.length})`;
-  const cur = ws.org.currency;
+  const query = useQuery({ ...overviewQuery(ws.org.id, from, to, ws.entityId, ws.stationId), enabled: allowed });
+  const scope = scopeName(ws);
 
   const header = (
     <PageHeader
       section="Overview"
       title="Executive Dashboard"
-      description={`Business performance for ${stationName.toLowerCase().startsWith("all") ? "all your stations" : stationName}, calculated from posted journals.`}
+      description={`Business performance for ${scope}, calculated in the ledger from posted journals.`}
       actions={<MonthPicker value={month} onChange={(m) => void navigate({ search: { month: m } })} />}
     />
   );
@@ -68,18 +69,22 @@ function DashboardPage() {
   }
 
   const o = query.data;
-  const d = derive(o);
+  const cur = o.scope.currency;
+  const head = headline(o);
   const range = { from, to };
   const asOf = { to };
-  const monthly = o.monthly.map((m) => ({ ...m, label: monthLabel(m.month, true) }));
-  const stationBars = [...o.stations].sort((a, b) => a.code.localeCompare(b.code)).map((s) => ({ name: s.name, revenue: s.revenue, profit: s.revenue - s.cost_of_sales - s.expenses }));
-  const daily = o.daily.map((p) => ({ day: p.day.slice(8), revenue: p.revenue }));
+  const monthly = o.monthly.map((m) => ({ label: `${monthLabel(m.month, true)}${m.partial ? "*" : ""}`, h: chartValue(m.profit_before_tax), text: m.profit_before_tax }));
+  const stationBars = o.stations.filter((s) => !s.unallocated).map((s) => ({ name: s.name, revenue: chartValue(s.revenue), profit: chartValue(s.operating_profit), revenueText: s.revenue, profitText: s.operating_profit }));
+  const daily = o.daily.map((p) => ({ day: p.day.slice(8), h: chartValue(p.revenue), text: p.revenue }));
+  const pie = o.products.map((p) => ({ ...p, h: chartValue(p.revenue) }));
   const topExpenses = o.expenses.slice(0, 8);
+  const maxExpense = Math.max(1, ...topExpenses.map((e) => chartValue(e.amount)));
+  const anyPartial = o.monthly.some((m) => m.partial);
 
   return (
     <div>
       {header}
-      <OverviewMeta overview={o} stationName={stationName} />
+      <OverviewMeta overview={o} scopeName={scope} />
 
       {o.meta.journal_count === 0 && (
         <div className="mb-4">
@@ -92,19 +97,22 @@ function DashboardPage() {
       )}
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
-        <KpiCard label="Total revenue" value={formatCompact(o.kpis.revenue, cur)} icon={TrendingUp} to={{ type: "revenue", ...range }} footer={<Trend value={pctChange(o.kpis.revenue, o.previous.revenue)} />} />
-        <KpiCard label="Gross profit" value={formatCompact(d.grossProfit, cur)} icon={Coins} to={{ type: "cost_of_sales", ...range }} footer={<Trend value={pctChange(d.grossProfit, d.previousGrossProfit)} />} />
-        <KpiCard label="Operating profit" value={formatCompact(d.operatingProfit, cur)} icon={LineChart} to={{ type: "expense", ...range }} footer={<span className="text-xs text-muted-foreground">Before financing costs</span>} />
-        <KpiCard label="Net profit" value={formatCompact(d.netProfit, cur)} icon={Banknote} to={{ type: "expense", ...range }} footer={<Trend value={pctChange(d.netProfit, d.previousNetProfit)} />} />
-        <KpiCard label="Fuel litres sold" value={`${formatNumber(o.kpis.litres_sold)} L`} icon={Droplets} to={{ type: "revenue", ...range }} footer={<span className="text-xs text-muted-foreground">Margin {d.marginPerLitre === null ? "—" : `${cur} ${formatNumber(d.marginPerLitre, 0)}`} per litre</span>} />
+        <KpiCard label="Total revenue" value={formatCompact(o.pl.revenue, cur)} icon={TrendingUp} to={{ section: "revenue", ...range }} footer={<Trend value={o.change.revenue_pct} />} />
+        <KpiCard label="Gross profit" value={formatCompact(o.pl.gross_profit, cur)} icon={Coins} to={{ section: "revenue,cost_of_sales", ...range }} footer={<Trend value={o.change.gross_profit_pct} />} />
+        <KpiCard label="Operating profit" value={formatCompact(o.pl.operating_profit, cur)} icon={LineChart} to={{ section: "revenue,cost_of_sales,operating_expense", ...range }} footer={<Trend value={o.change.operating_profit_pct} />} />
+        <KpiCard label={head.label} value={formatCompact(head.value, cur)} icon={Banknote}
+          to={{ section: o.scope.includes_unallocated ? "revenue,cost_of_sales,operating_expense,other_income,other_expense,financing_expense,income_tax" : "revenue,cost_of_sales,operating_expense", ...range }}
+          footer={<Trend value={head.change} />} />
+        <KpiCard label="Fuel litres sold" value={`${formatQuantity(o.pl.litres_sold)} L`} icon={Droplets} to={{ section: "revenue", ...range }} footer={<span className="text-xs text-muted-foreground">Fuel margin {o.pl.fuel_margin_per_litre === null ? "—" : formatMoney(o.pl.fuel_margin_per_litre, cur)} per litre</span>} />
         <KpiCard label="Fuel inventory value" value={formatCompact(o.balances.inventory, cur)} icon={Fuel} to={{ subtype: "inventory", ...asOf }} footer={<span className="text-xs text-muted-foreground">Book value at period end</span>} />
-        <KpiCard label="Cash and bank" value={formatCompact(o.balances.cash + o.balances.bank, cur)} icon={Landmark} to={{ subtype: "cash,bank", ...asOf }} footer={<span className="text-xs text-muted-foreground">Cash {formatCompact(o.balances.cash, "")} · Bank {formatCompact(o.balances.bank, "")}</span>} />
+        <KpiCard label="Cash and bank" value={formatCompact(o.balances.cash_and_bank, cur)} icon={Landmark} to={{ subtype: "cash,bank", ...asOf }} footer={<span className="text-xs text-muted-foreground">Cash {formatCompact(o.balances.cash, "")} · Bank {formatCompact(o.balances.bank, "")}</span>} />
         <KpiCard label="Corporate receivables" value={formatCompact(o.balances.receivables, cur)} icon={HandCoins} to={{ subtype: "receivable", ...asOf }} footer={<span className="text-xs text-muted-foreground">Owed by customers</span>} />
         <KpiCard label="Supplier payables" value={formatCompact(o.balances.payables, cur)} icon={Truck} to={{ subtype: "payable", ...asOf }} footer={<span className="text-xs text-muted-foreground">Owed to suppliers</span>} />
         <PendingCard label="Unresolved cash shortages" icon={Wallet} note="Available with Fuel Operations (Phase 2)" />
         <PendingCard label="Unexplained fuel variances" icon={AlertTriangle} note="Available with Fuel Operations (Phase 2)" />
         <PendingCard label="Reports submitted" icon={ClipboardCheck} note="Available with Fuel Operations (Phase 2)" />
       </div>
+      <p className="mt-2 text-xs text-muted-foreground">{head.note}.</p>
 
       <div className="mt-4 grid gap-4 xl:grid-cols-2">
         <Panel title="Revenue trend" description={`Daily revenue, ${monthLabel(month)}`}>
@@ -119,51 +127,55 @@ function DashboardPage() {
                 </defs>
                 <CartesianGrid vertical={false} stroke="var(--border)" />
                 <XAxis dataKey="day" tick={axis} tickLine={false} axisLine={false} />
-                <YAxis tick={axis} tickLine={false} axisLine={false} tickFormatter={compactTick} width={48} />
-                <Tooltip formatter={(v: number) => formatMoney(v, cur)} labelFormatter={(l) => `Day ${l}`} />
-                <Area isAnimationActive={false} type="monotone" dataKey="revenue" name="Revenue" stroke="var(--gold-deep)" strokeWidth={2} fill="url(#rev)" />
+                <YAxis tick={axis} tickLine={false} axisLine={false} tickFormatter={tick} width={48} />
+                <Tooltip formatter={(_v, _n, item: { payload?: { text?: string } }) => [formatMoney(item.payload?.text, cur), "Revenue"]} labelFormatter={(l) => `Day ${l}`} />
+                <Area isAnimationActive={false} type="monotone" dataKey="h" name="Revenue" stroke="var(--gold-deep)" strokeWidth={2} fill="url(#rev)" />
               </AreaChart>
             </ResponsiveContainer>
           </div>
         </Panel>
 
-        <Panel title="Profitability trend" description="Net profit, last six months">
+        <Panel title="Profitability trend" description={`${o.scope.includes_unallocated ? "Profit before tax" : "Station operating contribution before head-office items"}, six months to ${monthLabel(month)}${anyPartial ? " (* month to date)" : ""}`}>
           <div className="h-60">
             <ResponsiveContainer>
               <BarChart data={monthly} margin={{ left: 0, right: 8, top: 8 }}>
                 <CartesianGrid vertical={false} stroke="var(--border)" />
                 <XAxis dataKey="label" tick={axis} tickLine={false} axisLine={false} />
-                <YAxis tick={axis} tickLine={false} axisLine={false} tickFormatter={compactTick} width={48} />
-                <Tooltip formatter={(v: number) => formatMoney(v, cur)} cursor={{ fill: "var(--accent)" }} />
-                <Bar isAnimationActive={false} dataKey="net_profit" name="Net profit" fill="var(--chart-1)" radius={[4, 4, 0, 0]} />
+                <YAxis tick={axis} tickLine={false} axisLine={false} tickFormatter={tick} width={48} />
+                <Tooltip formatter={(_v, _n, item: { payload?: { text?: string } }) => [formatMoney(item.payload?.text, cur), "Profit before tax"]} cursor={{ fill: "var(--accent)" }} />
+                <Bar isAnimationActive={false} dataKey="h" name="Profit before tax" fill="var(--chart-1)" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
         </Panel>
 
-        <Panel title="Sales by station" description="Revenue and profit after station expenses">
+        <Panel title="Sales by station" description="Revenue and operating profit (revenue less fuel cost and station operating expenses)">
           <div className="h-60">
             <ResponsiveContainer>
               <BarChart data={stationBars} margin={{ left: 0, right: 8, top: 8 }}>
                 <CartesianGrid vertical={false} stroke="var(--border)" />
                 <XAxis dataKey="name" tick={axis} tickLine={false} axisLine={false} />
-                <YAxis tick={axis} tickLine={false} axisLine={false} tickFormatter={compactTick} width={48} />
-                <Tooltip formatter={(v: number) => formatMoney(v, cur)} cursor={{ fill: "var(--accent)" }} />
+                <YAxis tick={axis} tickLine={false} axisLine={false} tickFormatter={tick} width={48} />
+                <Tooltip
+                  formatter={(_v, name, item: { payload?: { revenueText?: string; profitText?: string } }) =>
+                    [formatMoney(name === "Revenue" ? item.payload?.revenueText : item.payload?.profitText, cur), name]}
+                  cursor={{ fill: "var(--accent)" }}
+                />
                 <Bar isAnimationActive={false} dataKey="revenue" name="Revenue" fill="var(--chart-1)" radius={[4, 4, 0, 0]} />
-                <Bar isAnimationActive={false} dataKey="profit" name="Station profit" fill="var(--chart-2)" radius={[4, 4, 0, 0]} />
+                <Bar isAnimationActive={false} dataKey="profit" name="Operating profit" fill="var(--chart-2)" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
         </Panel>
 
-        <Panel title="Petrol versus diesel" description="Share of fuel revenue and litres">
+        <Panel title="Petrol versus diesel" description="Share of product revenue and litres">
           <div className="grid h-60 grid-cols-2 items-center gap-2">
             <ResponsiveContainer>
               <PieChart>
-                <Pie isAnimationActive={false} data={o.products} dataKey="revenue" nameKey="name" innerRadius={52} outerRadius={84} paddingAngle={2} stroke="none">
-                  {o.products.map((p, i) => <Cell key={p.id} fill={PIE_COLORS[i % PIE_COLORS.length] ?? "var(--chart-1)"} />)}
+                <Pie isAnimationActive={false} data={pie} dataKey="h" nameKey="name" innerRadius={52} outerRadius={84} paddingAngle={2} stroke="none">
+                  {pie.map((p, i) => <Cell key={p.id} fill={PIE_COLORS[i % PIE_COLORS.length] ?? "var(--chart-1)"} />)}
                 </Pie>
-                <Tooltip formatter={(v: number) => formatMoney(v, cur)} />
+                <Tooltip formatter={(_v, name, item: { payload?: { revenue?: string } }) => [formatMoney(item.payload?.revenue, cur), name]} />
               </PieChart>
             </ResponsiveContainer>
             <ul className="space-y-3 text-sm">
@@ -172,9 +184,9 @@ function DashboardPage() {
                   <div className="flex items-center gap-2 font-semibold">
                     <span className="size-2.5 rounded-full" style={{ background: PIE_COLORS[i % PIE_COLORS.length] }} />
                     {p.name}
-                    <span className="ml-auto tabular-nums">{formatPct(o.kpis.revenue ? (p.revenue / o.kpis.revenue) * 100 : null)}</span>
+                    <span className="ml-auto tabular-nums">{formatPct(p.revenue_share_pct)}</span>
                   </div>
-                  <div className="pl-[18px] text-xs text-muted-foreground tabular-nums">{formatCompact(p.revenue, cur)} · {formatNumber(p.litres)} L</div>
+                  <div className="pl-[18px] text-xs text-muted-foreground tabular-nums">{formatCompact(p.revenue, cur)} · {formatQuantity(p.litres)} L</div>
                 </li>
               ))}
               {o.products.length === 0 && <li className="text-muted-foreground">No fuel sales in this period.</li>}
@@ -182,23 +194,20 @@ function DashboardPage() {
           </div>
         </Panel>
 
-        <Panel title="Operating expenses" description="Largest expense accounts in the period">
+        <Panel title="Expenses by account" description="Largest expense accounts in the period, with their profit-and-loss section">
           {topExpenses.length === 0 ? <p className="py-8 text-center text-sm text-muted-foreground">No expenses posted in this period.</p> : (
             <ul className="space-y-2.5">
-              {topExpenses.map((e) => {
-                const max = topExpenses[0]?.amount ?? 1;
-                return (
-                  <li key={e.code} className="text-sm">
-                    <div className="flex justify-between gap-3">
-                      <span className="truncate">{e.name}</span>
-                      <span className="shrink-0 font-semibold tabular-nums">{formatCompact(e.amount, cur)}</span>
-                    </div>
-                    <div className="mt-1 h-1.5 rounded-full bg-secondary">
-                      <div className="h-full rounded-full bg-primary" style={{ width: `${Math.max(2, (e.amount / max) * 100)}%` }} />
-                    </div>
-                  </li>
-                );
-              })}
+              {topExpenses.map((e) => (
+                <li key={e.code} className="text-sm">
+                  <div className="flex justify-between gap-3">
+                    <span className="truncate">{e.name} <span className="text-xs text-muted-foreground">· {e.section.replace(/_/g, " ")}</span></span>
+                    <span className="shrink-0 font-semibold tabular-nums">{formatCompact(e.amount, cur)}</span>
+                  </div>
+                  <div className="mt-1 h-1.5 rounded-full bg-secondary">
+                    <div className="h-full rounded-full bg-primary" style={{ width: `${Math.min(100, Math.max(2, (chartValue(e.amount) / maxExpense) * 100))}%` }} />
+                  </div>
+                </li>
+              ))}
             </ul>
           )}
         </Panel>
