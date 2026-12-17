@@ -3766,6 +3766,7 @@ export type Database = {
         Args: { _entity: string; _from: string; _to: string }
         Returns: undefined
       }
+      evidence_station: { Args: { _name: string }; Returns: string }
       finance_lines: {
         Args: {
           _entity_ids: string[]
@@ -4347,6 +4348,10 @@ export type Database = {
       }
       seed_chart_additions: { Args: { _entity: string }; Returns: undefined }
       seed_default_chart: { Args: { _entity: string }; Returns: undefined }
+      seed_demo_operations: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       seed_demo_organization: {
         Args: Record<PropertyKey, never>
         Returns: undefined
