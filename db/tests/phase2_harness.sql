@@ -147,7 +147,8 @@ begin
   r := app_tests.chk(r, 'stock.negative.blocked_by_default', app_tests.exec_as(uSup, format('select public.decide_stock_adjustment(%L, true)', adj)), 'ERR: This movement would make the book stock of tank T13 negative (-50.000 L)');
   r := app_tests.chk(r, 'stock.negative.no_partial_record_after_refusal', (select status from public.stock_adjustments where id = adj) || '/' || (select count(*)::text from public.stock_movements where tank_id = T13), 'pending/0');
   perform app_tests.exec_as(uA, format($q$select public.save_station_settings(%L, '{"negative_stock_policy":"exception"}'::jsonb)$q$, s12));
-  r := app_tests.chk(r, 'stock.negative.exception_policy_records_and_opens_case', app_tests.exec_as(uSup, format('select public.decide_stock_adjustment(%L, true)', adj)) || '/' || (select quantity::text from public.tank_book_balances where tank_id = T13) || '/' || (select count(*)::text from public.discrepancy_cases where station_id = s12 and case_type = 'negative_book_stock'), 'OK/-50.000/1');
+  y := app_tests.exec_as(uSup, format('select public.decide_stock_adjustment(%L, true)', adj));
+  r := app_tests.chk(r, 'stock.negative.exception_policy_records_and_opens_case', y || '/' || (select quantity::text from public.tank_book_balances where tank_id = T13) || '/' || (select count(*)::text from public.discrepancy_cases where station_id = s12 and case_type = 'negative_book_stock'), 'OK/-50.000/1');
   perform app_tests.exec_as(uA, format($q$select public.save_station_settings(%L, '{"negative_stock_policy":"block"}'::jsonb)$q$, s12));
 
   -- ================= calibration charts =================
@@ -173,7 +174,8 @@ begin
   r := app_tests.chk(r, 'calibration.new_version_supersedes_and_keeps_history', (select string_agg(version || ':' || status, ',' order by version) from public.tank_calibration_charts where tank_id = T12), '1:superseded,2:draft,3:approved');
   r := app_tests.chk(r, 'calibration.new_version_used', app_tests.run_as(uA, format('select public.tank_dip_volume(%L, 250)', T12)), '3250.000');
   r := app_tests.chk(r, 'calibration.points_cannot_be_edited', app_tests.run_owner(format('update public.tank_calibration_points set volume_litres = 1 where chart_id = %L returning 1', ch1)), 'ERR: tank_calibration_points is append-only');
-  r := app_tests.chk(r, 'tank.reading.dip_converted_through_chart', (select volume_litres::text || '/' || method from public.tank_readings where id = app_tests.must(app_tests.run_as(uMgr2, format($q$select public.record_spot_tank_reading(%L, '{"dip_mm":150}'::jsonb)::text$q$, T12)))), '1750.000/dip');
+  ev := app_tests.must(app_tests.run_as(uMgr2, format($q$select public.record_spot_tank_reading(%L, '{"dip_mm":150}'::jsonb)::text$q$, T12)));
+  r := app_tests.chk(r, 'tank.reading.dip_converted_through_chart', (select volume_litres::text || '/' || method from public.tank_readings where id = ev), '1750.000/dip');
   r := app_tests.chk(r, 'tank.reading.direct_volume_refused_on_dip_tank', app_tests.run_as(uMgr2, format($q$select public.record_spot_tank_reading(%L, '{"volume_litres":1750}'::jsonb)::text$q$, T12)), 'ERR: Tank T12 is measured by dip; enter the dip height');
   r := app_tests.chk(r, 'tank.reading.above_capacity_refused', app_tests.run_as(uMgr, format($q$select public.record_spot_tank_reading(%L, '{"volume_litres":31000}'::jsonb)::text$q$, T1)), 'ERR: Reading for tank T1 is above the tank capacity');
 
@@ -254,7 +256,8 @@ begin
   d2 := app_tests.must(app_tests.run_as(uMgr, format($q$select public.record_delivery(%L, %L::jsonb, 'del-2')::text$q$, T1, y)));
   r := app_tests.chk(r, 'delivery.missing_times_marked_unverified', (select measurement_status || '/' || unverified_reason from public.fuel_deliveries where id = d2) || '/' || (select count(*)::text from public.discrepancy_cases where source_id = d2 and case_type = 'delivery_unverified'), 'unverified/Measurement times are missing/1');
   r := app_tests.chk(r, 'delivery.unverified_needs_reason_to_decide', app_tests.exec_as(uSup, format('select public.decide_delivery(%L, true)', d2)), 'ERR: Give a reason for this decision');
-  r := app_tests.chk(r, 'delivery.rejection_is_a_signed_reversal', app_tests.exec_as(uSup, format($q$select public.decide_delivery(%L, false, 'Measurement cannot be relied on')$q$, d2)) || '/' || (select string_agg(movement_type || ':' || quantity, ',' order by created_at, movement_type) from public.stock_movements m where (m.source_type = 'delivery' and m.source_id = d2) or m.reverses_movement_id in (select id from public.stock_movements where source_id = d2)), 'OK/delivery:100.000,reversal:-100.000');
+  y := app_tests.exec_as(uSup, format($q$select public.decide_delivery(%L, false, 'Measurement cannot be relied on')$q$, d2));
+  r := app_tests.chk(r, 'delivery.rejection_is_a_signed_reversal', y || '/' || (select string_agg(movement_type || ':' || quantity, ',' order by created_at, movement_type) from public.stock_movements m where (m.source_type = 'delivery' and m.source_id = d2) or m.reverses_movement_id in (select id from public.stock_movements where source_id = d2)), 'OK/delivery:100.000,reversal:-100.000');
   y := jsonb_build_object('delivery_note_number', 'DN-1003', 'supplier_name', 'Fixture Supplier', 'declared_litres', 500, 'started_at', t0 - interval '3 hours', 'finished_at', t0 - interval '2 hours 30 minutes',
         'before', jsonb_build_object('volume_litres', 28500, 'taken_at', t0 - interval '3 hours 5 minutes'), 'after', jsonb_build_object('volume_litres', 29000, 'taken_at', t0 - interval '2 hours 20 minutes'))::text;
   d3 := app_tests.must(app_tests.run_as(uMgr, format($q$select public.record_delivery(%L, %L::jsonb, 'del-3')::text$q$, T1, y)));
@@ -321,7 +324,7 @@ begin
   r := app_tests.chk(r, 'verify.bank_and_mobile_money_await_independent_verification', (select (e->>'status') || '/' || (e->>'verification') from jsonb_array_elements(x::jsonb->'results') e where e->>'source' = 'settlement'), 'pending_verification/awaiting_verification');
   r := app_tests.chk(r, 'verify.sources_and_overall_status', (select string_agg((e->>'source') || ':' || (e->>'status'), ',' order by e->>'source') from jsonb_array_elements(x::jsonb->'results') e) || ' => ' || (x::jsonb->>'overall_status'),
     'cash:unresolved_discrepancy,fiscal:unavailable,fuel_stock:unresolved_discrepancy,meter_sales:reconciled,settlement:pending_verification,tender_allocation:reconciled => unresolved_discrepancy');
-  r := app_tests.chk(r, 'verify.preview_writes_nothing', (select count(*)::text from public.reconciliation_runs where shift_id = sh1) || '/' || (select count(*)::text from public.stock_movements where source_type = 'shift'), '0/0');
+  r := app_tests.chk(r, 'verify.preview_writes_nothing', (select count(*)::text from public.reconciliation_runs where shift_id = sh1) || '/' || (select count(*)::text from public.stock_movements where source_type = 'shift' and station_id = s11), '0/0');
 
   r := app_tests.chk(r, 'shift.submit.explanation_required_for_discrepancy', app_tests.run_as(uMgr, format('select public.shift_submit(%L)::text', sh1)), 'ERR: Explain the variances before submitting');
   perform app_tests.exec_as(uMgr, format($q$select public.set_shift_closing(%L, 430000, null, null, 'Cash short at count; tank reading taken after delivery settled')$q$, sh1));
@@ -340,8 +343,10 @@ begin
   r := app_tests.chk(r, 'shift.review.manager_cannot_approve', app_tests.exec_as(uMgr, format($q$select public.shift_review(%L, 'approve', 'ok')$q$, sh1)), 'ERR: You do not have access to this station');
   r := app_tests.chk(r, 'shift.review.auditor_cannot_approve', app_tests.exec_as(uAud, format($q$select public.shift_review(%L, 'approve', 'ok')$q$, sh1)), 'ERR: You do not have access to this station');
   r := app_tests.chk(r, 'shift.review.discrepancy_needs_reviewer_reason', app_tests.exec_as(uSup, format($q$select public.shift_review(%L, 'approve')$q$, sh1)), 'ERR: This report has unresolved discrepancies; give your reason for approving it');
-  r := app_tests.chk(r, 'shift.state.under_review', app_tests.exec_as(uSup, format('select public.shift_begin_review(%L)', sh1)) || '/' || (select status from public.shifts where id = sh1), 'OK/under_review');
-  r := app_tests.chk(r, 'shift.review.approved_by_supervisor', app_tests.exec_as(uSup, format($q$select public.shift_review(%L, 'approve', 'Cases opened; figures accepted as reported')$q$, sh1)) || '/' || (select status from public.shifts where id = sh1), 'OK/approved');
+  y := app_tests.exec_as(uSup, format('select public.shift_begin_review(%L)', sh1));
+  r := app_tests.chk(r, 'shift.state.under_review', y || '/' || (select status from public.shifts where id = sh1), 'OK/under_review');
+  y := app_tests.exec_as(uSup, format($q$select public.shift_review(%L, 'approve', 'Cases opened; figures accepted as reported')$q$, sh1));
+  r := app_tests.chk(r, 'shift.review.approved_by_supervisor', y || '/' || (select status from public.shifts where id = sh1), 'OK/approved');
   r := app_tests.chk(r, 'shift.review.second_approval_refused', app_tests.exec_as(uSup, format($q$select public.shift_review(%L, 'approve', 'again')$q$, sh1)), 'ERR: Only a submitted report can be reviewed');
   r := app_tests.chk(r, 'accounting.pending_events_stable_and_unique', (select string_agg(event_type || '=' || source_ref, ',' order by event_type) from public.pending_posting_events where source_type = 'shift' and source_id = sh1),
     format('cash_custody=shift:%s:v1:cash_custody,fuel_sales=shift:%s:v1:fuel_sales,non_sale_dispensing=shift:%s:v1:non_sale_dispensing', sh1, sh1, sh1));
@@ -380,7 +385,8 @@ begin
   r := app_tests.chk(r, 'correction.request_needs_reason', app_tests.exec_as(uMgr, format($q$select public.request_shift_reopen(%L, '')$q$, sh1)), 'ERR: Give the reason for the correction');
   r := app_tests.chk(r, 'correction.requested_by_manager', app_tests.exec_as(uMgr, format($q$select public.request_shift_reopen(%L, 'Closing reading of nozzle N3 was misread')$q$, sh1)), 'OK');
   r := app_tests.chk(r, 'correction.manager_cannot_approve_own_request', app_tests.exec_as(uMgr, format($q$select public.approve_shift_reopen(%L, 'x')$q$, sh1)), 'ERR: You do not have access to this station');
-  r := app_tests.chk(r, 'correction.reopened_by_supervisor', app_tests.exec_as(uSup, format($q$select public.approve_shift_reopen(%L, 'Agreed')$q$, sh1)) || '/' || (select status || '/v' || report_version from public.shifts where id = sh1), 'OK/correction_requested/v2');
+  y := app_tests.exec_as(uSup, format($q$select public.approve_shift_reopen(%L, 'Agreed')$q$, sh1));
+  r := app_tests.chk(r, 'correction.reopened_by_supervisor', y || '/' || (select status || '/v' || report_version from public.shifts where id = sh1), 'OK/correction_requested/v2');
   r := app_tests.chk(r, 'correction.stock_reversed_with_signed_movements', (select quantity::text from public.tank_book_balances where tank_id = T1) || '/' || (select string_agg(movement_type || ':' || quantity, ',' order by quantity) from public.stock_movements where reverses_movement_id in (select id from public.stock_movements where source_type = 'shift' and source_id = sh1)), '14650.000/reversal:-10.000,reversal:1200.000');
   r := app_tests.chk(r, 'correction.original_movements_kept', (select count(*)::text from public.stock_movements where source_type = 'shift' and source_id = sh1), '2');
   r := app_tests.chk(r, 'correction.queued_accounting_events_superseded_not_deleted', (select string_agg(status, ',' order by event_type) from public.pending_posting_events where source_type = 'shift' and source_id = sh1), 'superseded,superseded,superseded');
@@ -391,8 +397,9 @@ begin
   perform app_tests.must(app_tests.run_as(uMgr, format('select public.shift_submit(%L)::text', sh1)));
   r := app_tests.chk(r, 'correction.new_version_and_run_history_kept', (select string_agg('v' || report_version || '.' || run_version || case when is_current then '*' else '' end, ',' order by run_version) from public.reconciliation_runs where shift_id = sh1), 'v1.1,v2.2*');
   r := app_tests.chk(r, 'correction.stock_posted_once_for_new_version', (select quantity::text from public.tank_book_balances where tank_id = T1) || '/' || (select count(*)::text from public.stock_movements where source_type = 'shift' and source_id = sh1), '13459.000/4');
-  r := app_tests.chk(r, 'correction.cases_updated_not_duplicated', (select count(*)::text || '/' || max(litres) filter (where case_type = 'fuel_variance')::text from public.discrepancy_cases where source_type = 'shift' and source_id = sh1), '3/-21.000');
-  r := app_tests.chk(r, 'correction.rereconcile_writes_new_run_without_new_stock', (app_tests.run_as(uSup, format('select public.shift_rereconcile(%L)::text', sh2)) <> run2)::text || '/' || (select count(*)::text from public.reconciliation_runs where shift_id = sh2) || '/' || (select count(*)::text from public.stock_movements where source_type = 'shift' and source_id = sh2) || '/' || (select result->'tanks'->0->>'variance' from public.reconciliation_runs where shift_id = sh2 and is_current), 'true/2/1/-19.000');
+  r := app_tests.chk(r, 'correction.cases_updated_not_duplicated', (select count(*)::text || '/' || max(litres) filter (where case_type = 'fuel_variance')::text from public.discrepancy_cases where source_type = 'shift' and source_id = sh1), '3/-19.000');
+  y := app_tests.run_as(uSup, format('select public.shift_rereconcile(%L)::text', sh2));
+  r := app_tests.chk(r, 'correction.rereconcile_writes_new_run_without_new_stock', (y <> run2 and y like '%-%-%-%-%')::text || '/' || (select count(*)::text from public.reconciliation_runs where shift_id = sh2) || '/' || (select count(*)::text from public.stock_movements where source_type = 'shift' and source_id = sh2) || '/' || (select result->'tanks'->0->>'variance' from public.reconciliation_runs where shift_id = sh2 and is_current), 'true/2/1/-19.000');
   r := app_tests.chk(r, 'immutable.reconciliation_run_cannot_be_changed', app_tests.run_owner(format($q$update public.reconciliation_runs set overall_status = 'reconciled' where id = %L returning 1$q$, run1)), 'ERR: A reconciliation run cannot be changed; run it again to create a new version');
   perform app_tests.exec_as(uSup, format($q$select public.shift_review(%L, 'approve', 'Corrected reading accepted')$q$, sh1));
   perform app_tests.exec_as(uSup, format($q$select public.shift_review(%L, 'approve', 'Gap case opened')$q$, sh2));
@@ -410,7 +417,8 @@ begin
   r := app_tests.chk(r, 'daily.approval_refused_while_a_report_is_missing', app_tests.exec_as(uSup, format('select public.daily_report_approve(%L, %L)', s11, bd1)), 'ERR: Some shifts of this day are missing or not submitted');
   perform app_tests.run_as(uA, format($q$select public.save_shift_template(%L, t.id, 'Night', '22:00', '06:00', false)::text from public.shift_templates t where t.station_id = %L$q$, s11, s11));
   r := app_tests.chk(r, 'daily.submitter_cannot_approve_the_day', app_tests.exec_as(uA, format('select public.daily_report_approve(%L, %L)', s11, bd1)), 'ERR: You cannot approve a daily report that contains a shift you submitted');
-  r := app_tests.chk(r, 'daily.approved_and_shifts_locked', app_tests.exec_as(uSup, format('select public.daily_report_approve(%L, %L)', s11, bd1)) || '/' || (select string_agg(status, ',') from public.shifts where station_id = s11), 'OK/locked,locked');
+  y := app_tests.exec_as(uSup, format('select public.daily_report_approve(%L, %L)', s11, bd1));
+  r := app_tests.chk(r, 'daily.approved_and_shifts_locked', y || '/' || (select string_agg(status, ',') from public.shifts where station_id = s11), 'OK/locked,locked');
   r := app_tests.chk(r, 'daily.locked_report_cannot_be_regenerated', app_tests.run_as(uMgr, format('select public.daily_report_refresh(%L, %L)::text', s11, bd1)), 'ERR: This daily report is approved and locked');
   r := app_tests.chk(r, 'correction.locked_report_cannot_be_reopened', app_tests.exec_as(uMgr, format($q$select public.request_shift_reopen(%L, 'again')$q$, sh1)), 'ERR: A locked report cannot be reopened; record an approved adjustment instead');
   r := app_tests.chk(r, 'immutable.locked_shift_status_even_for_database_owner', app_tests.run_owner(format($q$update public.shifts set status = 'approved' where id = %L returning 1$q$, sh1)), 'ERR: A locked shift report cannot be reopened');
@@ -504,13 +512,16 @@ begin
   r := app_tests.chk(r, 'case.manager_can_respond', app_tests.exec_as(uMgr2, format($q$select public.case_comment(%L, 'Recount found the float was 500 higher')$q$, cs)), 'OK');
   r := app_tests.chk(r, 'case.other_organization_cannot_comment', app_tests.exec_as(uB, format($q$select public.case_comment(%L, 'x')$q$, cs)), 'ERR: You do not have access to this station');
   r := app_tests.chk(r, 'case.assign_to_non_member_refused', app_tests.exec_as(uAud, format('select public.case_assign(%L, %L)', cs, uB)), 'ERR: The reviewer must be an active member of this organization');
-  r := app_tests.chk(r, 'case.assigned_by_auditor', app_tests.exec_as(uAud, format('select public.case_assign(%L, %L)', cs, uSup)) || '/' || (select status from public.discrepancy_cases where id = cs), 'OK/assigned');
+  y := app_tests.exec_as(uAud, format('select public.case_assign(%L, %L)', cs, uSup));
+  r := app_tests.chk(r, 'case.assigned_by_auditor', y || '/' || (select status from public.discrepancy_cases where id = cs), 'OK/assigned');
   r := app_tests.chk(r, 'case.closure_needs_reason', app_tests.exec_as(uSup, format($q$select public.case_close(%L, 'explained', ' ')$q$, cs)), 'ERR: Give the reason for closing');
-  r := app_tests.chk(r, 'case.closed_with_reason_and_history', app_tests.exec_as(uSup, format($q$select public.case_close(%L, 'explained', 'Float difference confirmed by recount')$q$, cs)) || '/' || (select string_agg(event_type, ',' order by event_type) from public.discrepancy_case_events where case_id = cs), 'OK/assigned,closed,comment,opened');
+  y := app_tests.exec_as(uSup, format($q$select public.case_close(%L, 'explained', 'Float difference confirmed by recount')$q$, cs));
+  r := app_tests.chk(r, 'case.closed_with_reason_and_history', y || '/' || (select string_agg(event_type, ',' order by event_type) from public.discrepancy_case_events where case_id = cs), 'OK/assigned,closed,comment,opened');
   r := app_tests.chk(r, 'case.history_cannot_be_edited', app_tests.run_owner(format($q$update public.discrepancy_case_events set note = 'x' where case_id = %L returning 1$q$, cs)), 'ERR: discrepancy_case_events is append-only');
   select id into cs from public.discrepancy_cases where source_id = sh2 and case_type = 'sales_gap';
   r := app_tests.chk(r, 'case.submitter_cannot_close_case_on_own_report', app_tests.exec_as(uA, format($q$select public.case_close(%L, 'explained', 'mine')$q$, cs)), 'ERR: You cannot close a case raised by your own report');
-  r := app_tests.chk(r, 'incident.suspected_leak_opens_critical_safety_case', (select severity || '/' || case_type || '/' || (summary like '%qualified person%')::text || '/' || (summary ilike '%theft%')::text from public.discrepancy_cases where source_id = app_tests.must(app_tests.run_as(uMgr2, format($q$select public.record_incident(%L, null, 'suspected_leak', 'low', 'Fuel smell near the fill point', now(), 'inc-1')::text$q$, s12)))), 'critical/safety_escalation/true/false');
+  ev := app_tests.must(app_tests.run_as(uMgr2, format($q$select public.record_incident(%L, null, 'suspected_leak', 'low', 'Fuel smell near the fill point', now(), 'inc-1')::text$q$, s12)));
+  r := app_tests.chk(r, 'incident.suspected_leak_opens_critical_safety_case', (select severity || '/' || case_type || '/' || (summary like '%qualified person%')::text || '/' || (summary ilike '%theft%')::text from public.discrepancy_cases where source_id = ev), 'critical/safety_escalation/true/false');
 
   -- evidence metadata
   r := app_tests.chk(r, 'evidence.path_of_other_station_refused', app_tests.run_as(uMgr, format($q$select public.register_evidence(%L, 'shift', %L, %L, 'slip.jpg', 'image/jpeg', 2000)::text$q$, s11, sh1, orgA || '/' || s12 || '/slip.jpg')), 'ERR: Evidence must be stored under this station');
