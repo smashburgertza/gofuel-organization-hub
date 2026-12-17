@@ -72,7 +72,7 @@ function DashboardPage() {
   const range = { from, to };
   const asOf = { to };
   const monthly = o.monthly.map((m) => ({ ...m, label: monthLabel(m.month, true) }));
-  const stationBars = o.stations.map((s) => ({ name: s.name, revenue: s.revenue, profit: s.revenue - s.cost_of_sales - s.expenses }));
+  const stationBars = [...o.stations].sort((a, b) => a.code.localeCompare(b.code)).map((s) => ({ name: s.name, revenue: s.revenue, profit: s.revenue - s.cost_of_sales - s.expenses }));
   const daily = o.daily.map((p) => ({ day: p.day.slice(8), revenue: p.revenue }));
   const topExpenses = o.expenses.slice(0, 8);
 
@@ -121,7 +121,7 @@ function DashboardPage() {
                 <XAxis dataKey="day" tick={axis} tickLine={false} axisLine={false} />
                 <YAxis tick={axis} tickLine={false} axisLine={false} tickFormatter={compactTick} width={48} />
                 <Tooltip formatter={(v: number) => formatMoney(v, cur)} labelFormatter={(l) => `Day ${l}`} />
-                <Area type="monotone" dataKey="revenue" name="Revenue" stroke="var(--gold-deep)" strokeWidth={2} fill="url(#rev)" />
+                <Area isAnimationActive={false} type="monotone" dataKey="revenue" name="Revenue" stroke="var(--gold-deep)" strokeWidth={2} fill="url(#rev)" />
               </AreaChart>
             </ResponsiveContainer>
           </div>
@@ -135,7 +135,7 @@ function DashboardPage() {
                 <XAxis dataKey="label" tick={axis} tickLine={false} axisLine={false} />
                 <YAxis tick={axis} tickLine={false} axisLine={false} tickFormatter={compactTick} width={48} />
                 <Tooltip formatter={(v: number) => formatMoney(v, cur)} cursor={{ fill: "var(--accent)" }} />
-                <Bar dataKey="net_profit" name="Net profit" fill="var(--chart-1)" radius={[4, 4, 0, 0]} />
+                <Bar isAnimationActive={false} dataKey="net_profit" name="Net profit" fill="var(--chart-1)" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -149,8 +149,8 @@ function DashboardPage() {
                 <XAxis dataKey="name" tick={axis} tickLine={false} axisLine={false} />
                 <YAxis tick={axis} tickLine={false} axisLine={false} tickFormatter={compactTick} width={48} />
                 <Tooltip formatter={(v: number) => formatMoney(v, cur)} cursor={{ fill: "var(--accent)" }} />
-                <Bar dataKey="revenue" name="Revenue" fill="var(--chart-1)" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="profit" name="Station profit" fill="var(--chart-2)" radius={[4, 4, 0, 0]} />
+                <Bar isAnimationActive={false} dataKey="revenue" name="Revenue" fill="var(--chart-1)" radius={[4, 4, 0, 0]} />
+                <Bar isAnimationActive={false} dataKey="profit" name="Station profit" fill="var(--chart-2)" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -160,7 +160,7 @@ function DashboardPage() {
           <div className="grid h-60 grid-cols-2 items-center gap-2">
             <ResponsiveContainer>
               <PieChart>
-                <Pie data={o.products} dataKey="revenue" nameKey="name" innerRadius={52} outerRadius={84} paddingAngle={2} stroke="none">
+                <Pie isAnimationActive={false} data={o.products} dataKey="revenue" nameKey="name" innerRadius={52} outerRadius={84} paddingAngle={2} stroke="none">
                   {o.products.map((p, i) => <Cell key={p.id} fill={PIE_COLORS[i % PIE_COLORS.length] ?? "var(--chart-1)"} />)}
                 </Pie>
                 <Tooltip formatter={(v: number) => formatMoney(v, cur)} />

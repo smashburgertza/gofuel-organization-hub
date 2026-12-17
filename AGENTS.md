@@ -28,3 +28,13 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+
+- Authoritative money and quantity calculations live in Postgres functions using NUMERIC; client code only formats. Why: the specification forbids frontend calculations as the financial engine.
+- Posted ledger rows are created only by `post_journal` and never updated or deleted; corrections are reversals. Why: financial integrity and auditability.
+- Authorization is enforced by row-level security and checked RPCs; `src/lib/access.ts` only hides controls. Why: hidden buttons are not a control.
+- Every tenant table carries `organization_id` with composite foreign keys to its parent. Why: prevents cross-tenant references.
+- Every screen of the specification is registered in `src/lib/nav.ts` with its phase; an unbuilt screen routes to the planned page, never to simulated functionality. Why: no dead buttons or fake modules.
+- Seed and demo data exist only in the demo organization and are posted through `post_journal`. Why: dashboard totals must come from the ledger.
+- Update `docs/IMPLEMENTATION_STATUS.md` at the end of each phase and do not start the next phase before its gate passes. Why: phases are gated by the owner.

@@ -58,7 +58,7 @@ function FinancePage() {
   const range = { from, to };
   const change = pctChange(d.netProfit, d.previousNetProfit);
   const monthly = o.monthly.map((m) => ({ label: monthLabel(m.month, true), net_profit: m.net_profit }));
-  const rows = o.stations.map((s) => {
+  const rows = [...o.stations].sort((a, b) => a.code.localeCompare(b.code)).map((s) => {
     const gross = s.revenue - s.cost_of_sales;
     const operating = gross - s.expenses;
     return { ...s, gross, operating, margin: s.revenue ? (operating / s.revenue) * 100 : null };
@@ -70,13 +70,13 @@ function FinancePage() {
       {header}
       <OverviewMeta overview={o} stationName={stationName} />
 
-      <div className="grid gap-3 xl:grid-cols-[minmax(0,1.5fr)_repeat(4,minmax(0,1fr))]">
-        <div className="relative overflow-hidden rounded-xl bg-primary p-5 text-primary-foreground shadow-card md:col-span-2 xl:col-span-1">
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-6">
+        <div className="relative overflow-hidden rounded-xl bg-primary p-5 text-primary-foreground shadow-card col-span-2">
           <div className="flex items-center gap-3">
             <span className="inline-flex size-11 items-center justify-center rounded-full bg-ink text-primary"><Coins className="size-5" /></span>
             <span className="text-sm font-semibold">Consolidated net profit</span>
           </div>
-          <div className="mt-3 text-3xl font-bold tabular-nums tracking-tight">{formatMoney(d.netProfit, cur)}</div>
+          <div className="mt-3 text-2xl font-bold tabular-nums tracking-tight 2xl:text-3xl">{formatMoney(d.netProfit, cur)}</div>
           <div className="mt-2 text-sm">
             {change === null ? "No earlier period to compare" : (
               <><b className="tabular-nums">{change >= 0 ? "▲" : "▼"} {Math.abs(change).toFixed(1)}%</b> compared with the previous period of the same length</>
@@ -109,7 +109,7 @@ function FinancePage() {
                 <XAxis dataKey="label" tick={axis} tickLine={false} axisLine={false} />
                 <YAxis tick={axis} tickLine={false} axisLine={false} tickFormatter={(v: number) => formatCompact(v, "").trim()} width={48} />
                 <Tooltip formatter={(v: number) => formatMoney(v, cur)} cursor={{ fill: "var(--accent)" }} />
-                <Bar dataKey="net_profit" name="Net profit" fill="var(--chart-1)" radius={[4, 4, 0, 0]}>
+                <Bar isAnimationActive={false} dataKey="net_profit" name="Net profit" fill="var(--chart-1)" radius={[4, 4, 0, 0]}>
                   <LabelList dataKey="net_profit" position="top" formatter={(v: number) => formatCompact(v, "").trim()} style={{ fontSize: 11, fontWeight: 600, fill: "var(--foreground)" }} />
                 </Bar>
               </BarChart>
