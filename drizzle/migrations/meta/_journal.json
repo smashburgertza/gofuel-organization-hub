@@ -29,6 +29,13 @@
       "when": 1797534791062,
       "tag": "0003_ledger_totals",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797536838935,
+      "tag": "0004_phase1_hardening_scope_finance_integrity",
+      "breakpoints": true
     }
   ]
 }

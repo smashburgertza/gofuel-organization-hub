@@ -132,6 +132,7 @@ export type Database = {
           name: string
           normal_balance: string
           organization_id: string
+          pl_section: string | null
           subtype: string
         }
         ComputedFields: never
@@ -146,6 +147,7 @@ export type Database = {
           name: string
           normal_balance: string
           organization_id: string
+          pl_section?: string | null
           subtype?: string
         }
         Update: {
@@ -159,6 +161,7 @@ export type Database = {
           name?: string
           normal_balance?: string
           organization_id?: string
+          pl_section?: string | null
           subtype?: string
         }
         Relationships: [
@@ -315,6 +318,13 @@ export type Database = {
             referencedRelation: "roles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "invitations_station_in_entity_fkey"
+            columns: ["organization_id", "legal_entity_id", "station_id"]
+            isOneToOne: false
+            referencedRelation: "stations"
+            referencedColumns: ["organization_id", "legal_entity_id", "id"]
+          },
         ]
       }
       journal_entries: {
@@ -374,6 +384,20 @@ export type Database = {
           total_amount?: number
         }
         Relationships: [
+          {
+            foreignKeyName: "journal_entries_entity_period_fkey"
+            columns: ["legal_entity_id", "period_id"]
+            isOneToOne: false
+            referencedRelation: "accounting_periods"
+            referencedColumns: ["legal_entity_id", "id"]
+          },
+          {
+            foreignKeyName: "journal_entries_entity_reverses_fkey"
+            columns: ["legal_entity_id", "reverses_entry_id"]
+            isOneToOne: false
+            referencedRelation: "journal_entries"
+            referencedColumns: ["legal_entity_id", "id"]
+          },
           {
             foreignKeyName: "journal_entries_organization_id_fkey"
             columns: ["organization_id"]
@@ -460,6 +484,13 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "journal_lines_entity_station_fkey"
+            columns: ["legal_entity_id", "station_id"]
+            isOneToOne: false
+            referencedRelation: "stations"
+            referencedColumns: ["legal_entity_id", "id"]
+          },
+          {
             foreignKeyName: "journal_lines_legal_entity_id_account_id_fkey"
             columns: ["legal_entity_id", "account_id"]
             isOneToOne: false
@@ -472,6 +503,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "journal_entries"
             referencedColumns: ["legal_entity_id", "id"]
+          },
+          {
+            foreignKeyName: "journal_lines_org_entity_fkey"
+            columns: ["organization_id", "legal_entity_id"]
+            isOneToOne: false
+            referencedRelation: "legal_entities"
+            referencedColumns: ["organization_id", "id"]
           },
           {
             foreignKeyName: "journal_lines_organization_id_fkey"
@@ -608,6 +646,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "roles"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "member_roles_station_in_entity_fkey"
+            columns: ["organization_id", "legal_entity_id", "station_id"]
+            isOneToOne: false
+            referencedRelation: "stations"
+            referencedColumns: ["organization_id", "legal_entity_id", "id"]
           },
         ]
       }
@@ -787,6 +832,13 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "posting_events_entity_entry_fkey"
+            columns: ["legal_entity_id", "journal_entry_id"]
+            isOneToOne: false
+            referencedRelation: "journal_entries"
+            referencedColumns: ["legal_entity_id", "id"]
+          },
+          {
             foreignKeyName: "posting_events_journal_entry_id_fkey"
             columns: ["journal_entry_id"]
             isOneToOne: false
@@ -813,6 +865,7 @@ export type Database = {
         Row: {
           created_at: string
           email: string
+          email_verified: boolean
           full_name: string
           id: string
           is_suspended: boolean
@@ -824,6 +877,7 @@ export type Database = {
         Insert: {
           created_at?: string
           email: string
+          email_verified?: boolean
           full_name?: string
           id: string
           is_suspended?: boolean
@@ -834,6 +888,7 @@ export type Database = {
         Update: {
           created_at?: string
           email?: string
+          email_verified?: boolean
           full_name?: string
           id?: string
           is_suspended?: boolean
@@ -1172,6 +1227,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "journal_lines_entity_station_fkey"
+            columns: ["legal_entity_id", "station_id"]
+            isOneToOne: false
+            referencedRelation: "stations"
+            referencedColumns: ["legal_entity_id", "id"]
+          },
+          {
             foreignKeyName: "journal_lines_legal_entity_id_account_id_fkey"
             columns: ["legal_entity_id", "account_id"]
             isOneToOne: false
@@ -1184,6 +1246,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "journal_entries"
             referencedColumns: ["legal_entity_id", "id"]
+          },
+          {
+            foreignKeyName: "journal_lines_org_entity_fkey"
+            columns: ["organization_id", "legal_entity_id"]
+            isOneToOne: false
+            referencedRelation: "legal_entities"
+            referencedColumns: ["organization_id", "id"]
           },
           {
             foreignKeyName: "journal_lines_organization_id_fkey"
@@ -1219,6 +1288,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string[]
       }
+      assert_scope: {
+        Args: { _entity: string; _org: string; _station: string }
+        Returns: undefined
+      }
       assign_member_role: {
         Args: {
           _entity?: string
@@ -1227,6 +1300,10 @@ export type Database = {
           _station?: string
         }
         Returns: string
+      }
+      comparison_period: {
+        Args: { _from: string; _to: string }
+        Returns: Record<string, unknown>
       }
       create_invitation: {
         Args: {
@@ -1243,9 +1320,16 @@ export type Database = {
         Returns: string
       }
       dashboard_overview: {
-        Args: { _from: string; _org: string; _station?: string; _to: string }
+        Args: {
+          _entity?: string
+          _from: string
+          _org: string
+          _station?: string
+          _to: string
+        }
         Returns: Json
       }
+      dec2: { Args: { _v: number }; Returns: string }
       demo_litres: {
         Args: { _base: number; _d: string; _idx: number; _prod: number }
         Returns: number
@@ -1253,6 +1337,38 @@ export type Database = {
       ensure_periods: {
         Args: { _entity: string; _from: string; _to: string }
         Returns: undefined
+      }
+      finance_lines: {
+        Args: {
+          _entity_ids: string[]
+          _org: string
+          _org_wide: boolean
+          _station_ids: string[]
+        }
+        Returns: {
+          account_code: string
+          account_name: string
+          account_type: string
+          credit: number
+          debit: number
+          entry_date: string
+          journal_entry_id: string
+          pl_section: string
+          posted_at: string
+          product_id: string
+          quantity: number
+          station_id: string
+          subtype: string
+        }[]
+      }
+      finance_scope: {
+        Args: {
+          _entity?: string
+          _org: string
+          _perm: string
+          _station?: string
+        }
+        Returns: Record<string, unknown>
       }
       get_invitation: {
         Args: { _token: string }
@@ -1274,22 +1390,62 @@ export type Database = {
       }
       is_platform_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       join_demo: { Args: Record<PropertyKey, never>; Returns: string }
-      ledger_totals: {
+      ledger_lines: {
         Args: {
+          _entity?: string
           _from?: string
+          _limit?: number
+          _offset?: number
           _org: string
+          _sections?: string[]
           _station?: string
           _subtypes?: string[]
           _to?: string
           _types?: string[]
         }
         Returns: {
+          account_code: string
+          account_name: string
+          account_type: string
+          credit: string
+          currency_code: string
+          debit: string
+          description: string
+          entry_date: string
+          entry_number: number
+          id: string
+          is_reversal: boolean
+          is_reversed: boolean
+          journal_entry_id: string
+          legal_entity_name: string
+          memo: string
+          pl_section: string
+          product_name: string
+          quantity: string
+          station_name: string
+        }[]
+      }
+      ledger_totals: {
+        Args: {
+          _entity?: string
+          _from?: string
+          _org: string
+          _sections?: string[]
+          _station?: string
+          _subtypes?: string[]
+          _to?: string
+          _types?: string[]
+        }
+        Returns: {
+          currency_code: string
           line_count: number
-          total_credit: number
-          total_debit: number
+          net_debit: string
+          total_credit: string
+          total_debit: string
         }[]
       }
       my_access: { Args: { _org: string }; Returns: Json }
+      pct_change: { Args: { _cur: number; _prev: number }; Returns: string }
       perm_entity_ids: { Args: { _perm: string }; Returns: string[] }
       perm_org_ids: { Args: { _perm: string }; Returns: string[] }
       perm_station_ids: { Args: { _perm: string }; Returns: string[] }
@@ -1334,6 +1490,10 @@ export type Database = {
         }
         Returns: string
       }
+      ratio_text: {
+        Args: { _den: number; _factor: number; _num: number; _scale: number }
+        Returns: string
+      }
       remove_member_role: { Args: { _id: string }; Returns: undefined }
       reverse_journal: {
         Args: { _date?: string; _entry: string; _reason: string }
@@ -1344,6 +1504,11 @@ export type Database = {
         Args: { _org: string; _role: string }
         Returns: boolean
       }
+      scope_currency: {
+        Args: { _entities: string[]; _org: string }
+        Returns: string
+      }
+      seed_chart_additions: { Args: { _entity: string }; Returns: undefined }
       seed_default_chart: { Args: { _entity: string }; Returns: undefined }
       seed_demo_organization: {
         Args: Record<PropertyKey, never>
@@ -1355,6 +1520,15 @@ export type Database = {
       }
       set_period_status: {
         Args: { _period: string; _status: string }
+        Returns: undefined
+      }
+      sync_profile: {
+        Args: {
+          _email: string
+          _full_name: string
+          _id: string
+          _verified: boolean
+        }
         Returns: undefined
       }
       user_org_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
