@@ -11,17 +11,20 @@
 - [x] I Screens live; other modules still planned
 - [x] J Tests: database 286 of 286, Phase 1 regression 225 of 225, unit 26 of 26, browser 24 of 24
 - [x] K Documents updated
-- [ ] Simultaneous two-session shift submission, transfer receipt and ledger race tests — not run
-- [ ] Browser checks of transfers, evidence upload, meter rollover/reset, in-shift price change, incidents — not run
+- [x] Simultaneous shift submission, transfer receipt and ledger posting race tests — run in the hardening round (period close against posting still not run)
+- [ ] Browser checks of transfers, meter rollover/reset, in-shift price change, incidents — not run (evidence upload run in the hardening round)
 - [ ] Swahili for the manager flow — not built
 - [ ] Time to close under 15 minutes — needs a pilot
 - [ ] Phase 1 owner gates (live administrator sign-in, email delivery, accountant review, multi-factor sign-in) — wait on the owner
 - [ ] Independent review and owner go-ahead before Phase 3
 
-## Phase 2 hardening (authorized 18 December 2026) — in progress, nothing applied
-- [x] Read rules, migrations, tests; compared live functions with the repository (122 functions, no differences)
-- [x] Confirmed finding 4 on live data: cash case e0027196 shows -10,000 while its current reconciliation shows 0.00
-- [x] Found: `docs/test-results/` was never saved in the repository
-- [ ] Findings 1, 3, 4, 5, 6, 7: draft SQL in `db/phase2/drafts/` — not applied, not tested
-- [ ] Finding 2: per-tank stock gap analysis and dashboard — not written
-- [ ] Backfill of the stale case, test harness, screens, concurrency tests, screenshots, documents — not started
+## Phase 2 hardening (authorized 18 December 2026) — done, gate open for independent review
+- [x] Findings 1–7 fixed by migrations 0018–0023 with matching screens (`docs/PHASE2_HARDENING.md`)
+- [x] Stale cash case corrected: original −10,000 kept, now 0, awaiting independent closure
+- [x] Database suite 400 of 400, Phase 1 regression 225 of 225, concurrency 13 of 13, browser 21 of 21, unit 26 of 26, production build
+- [x] Raw results and screenshots saved in `docs/test-results/`
+- [ ] Reviewer notification when a case reopens — no notification channel exists yet
+- [ ] Controlled late-correction workflow for a closed day; segmented supply change during a shift — not built, both refused
+- [ ] Checks not written: shared-tank overlap, backdated supply change, unavailable source, assistant manager / accountant / finance manager / external auditor identities
+- [ ] Owner decisions 1–7 in `docs/PHASE2_HARDENING.md`
+- [ ] Independent review and owner go-ahead before Phase 3

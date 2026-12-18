@@ -162,6 +162,13 @@
       "when": 1797629726509,
       "tag": "0022_phase2_hardening_one_case_per_tank",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797629752774,
+      "tag": "0023_app_tests_phase2_harness_revision_5_hardening",
+      "breakpoints": true
     }
   ]
 }

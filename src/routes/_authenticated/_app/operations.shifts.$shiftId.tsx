@@ -6,18 +6,19 @@ import { toast } from "sonner";
 
 import { useWorkspace } from "@/lib/workspace";
 import {
-  db, DECIMAL, EVENT_TYPE, fuelOverviewQuery, list, MONEY_CATEGORY, newKey, NON_SALE_KIND, nowLocal, rpc, toIso, type OverviewNozzle, type ShiftCalc,
+  attachEvidence, db, DECIMAL, EVENT_TYPE, EVIDENCE_SUBJECT, evidenceUrl, fuelOverviewQuery, list, MONEY_CATEGORY, newKey, NON_SALE_KIND, nowLocal, rpc, toIso, type OverviewNozzle, type ShiftCalc,
 } from "@/lib/ops";
 import { formatAmount, formatDate, formatDateTime, formatMoney, formatQuantity } from "@/lib/format";
 import { pageHead } from "@/lib/head";
 import { EmptyState, PageHeader, Panel, StatusPill } from "@/components/app/page";
 import { CalcView } from "@/components/app/calc-view";
-import { Connectivity, DataTable, FormDialog, Loadable, Notice, ReconStatus, ShiftStatus, useAct, usePeople, type Field } from "@/components/app/ops";
+import { Connectivity, DataTable, DecideButtons, FormDialog, Loadable, Notice, ReconStatus, ShiftStatus, useAct, usePeople, type Field } from "@/components/app/ops";
 import { TankInput } from "@/components/app/tank-input";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 
@@ -29,17 +30,23 @@ export const Route = createFileRoute("/_authenticated/_app/operations/shifts/$sh
 interface Shift {
   id: string; organization_id: string; legal_entity_id: string; station_id: string; business_date: string; name: string; status: string;
   opened_at: string; opened_by: string; submitted_at: string | null; submitted_by: string | null; reviewed_by: string | null; approved_at: string | null;
-  opening_float: string; float_note: string | null; counted_cash: string | null; fiscal_total: string | null; fiscal_reference: string | null;
-  variance_explanation: string | null; opening_notes: string | null; report_version: number; needs_rereconciliation: boolean; is_late: boolean;
+  opening_notes: string | null; report_version: number; needs_rereconciliation: boolean; is_late: boolean;
+}
+/** Cash and sales fields of a shift, and its reconciliation runs, as the server allows this person to see them. */
+interface ShiftViewData {
+  can: { sales: boolean; cash: boolean };
+  money: { opening_float?: string; float_note?: string | null; counted_cash?: string | null; fiscal_total?: string | null; fiscal_reference?: string | null; variance_explanation?: string | null };
+  runs: Run[];
 }
 interface Reading { id: string; nozzle_id: string; kind: string; reading: string; taken_at: string; fuel_price_id: string | null; carried_from: string | null }
 interface TankReading { id: string; tank_id: string; kind: string; method: string; dip_mm: string | null; volume_litres: string; taken_at: string }
-interface Money { id: string; category: string; amount: string; counterparty: string | null; reference: string | null; note: string | null; authorized_by_name: string | null; verification: string; recorded_at: string; voided_at: string | null; void_reason: string | null }
+interface Money { id: string; category: string; amount: string; counterparty: string | null; reference: string | null; note: string | null; authorized_by_name: string | null; verification: string; recorded_at: string; recorded_by: string | null; voided_at: string | null; void_reason: string | null; decision: string | null; decided_by: string | null; decision_reason: string | null }
 interface NonSale { id: string; nozzle_id: string; kind: string; litres: string; reason: string; authorized_by_name: string; occurred_at: string; voided_at: string | null }
 interface History { id: string; from_status: string | null; to_status: string; report_version: number; actor_id: string | null; reason: string | null; created_at: string }
 interface Approval { id: string; action: string; actor_id: string; reason: string | null; created_at: string }
 interface Run { id: string; report_version: number; run_version: number; computed_at: string; overall_status: string; is_current: boolean; result: ShiftCalc }
-interface Evidence { id: string; storage_path: string; file_name: string; mime_type: string; size_bytes: number; uploaded_at: string; uploaded_by: string; note: string | null }
+interface Evidence { id: string; subject_type: string; subject_id: string; storage_path: string; file_name: string; mime_type: string; size_bytes: number; uploaded_at: string; uploaded_by: string; note: string | null }
+const NEEDS_DECISION = ["sale_discount", "cash_expense", "cash_refund"];
 interface Price { id: string; product_id: string; price_per_litre: string; effective_from: string }
 interface CaseRow { id: string; case_type: string; severity: string; status: string; title: string }
 
@@ -47,26 +54,28 @@ const shiftQuery = (id: string) => ({
   queryKey: ["ops", "shift", id] as const,
   queryFn: async () => {
     const { data: shift, error } = await db.from("shifts")
-      .select("id, organization_id, legal_entity_id, station_id, business_date, name, status, opened_at, opened_by, submitted_at, submitted_by, reviewed_by, approved_at, opening_float::text, float_note, counted_cash::text, fiscal_total::text, fiscal_reference, variance_explanation, opening_notes, report_version, needs_rereconciliation, is_late")
+      .select("id, organization_id, legal_entity_id, station_id, business_date, name, status, opened_at, opened_by, submitted_at, submitted_by, reviewed_by, approved_at, opening_notes, report_version, needs_rereconciliation, is_late")
       .eq("id", id).maybeSingle();
     if (error) throw new Error(error.message);
     if (!shift) return null;
     const s = shift as Shift;
-    const [nozzleIds, readings, tankReadings, money, nonSale, history, approvals, runs, evidence, staff, prices, cases] = await Promise.all([
+    const [nozzleIds, readings, tankReadings, money, nonSale, history, approvals, view, staff, prices, cases] = await Promise.all([
       list<{ nozzle_id: string }>(db.from("shift_nozzles").select("nozzle_id").eq("shift_id", id)),
       list<Reading>(db.from("pump_readings").select("id, nozzle_id, kind, reading::text, taken_at, fuel_price_id, carried_from").eq("shift_id", id).order("taken_at")),
       list<TankReading>(db.from("tank_readings").select("id, tank_id, kind, method, dip_mm::text, volume_litres::text, taken_at").eq("shift_id", id).order("taken_at")),
-      list<Money>(db.from("shift_money_records").select("id, category, amount::text, counterparty, reference, note, authorized_by_name, verification, recorded_at, voided_at, void_reason").eq("shift_id", id).order("recorded_at")),
+      list<Money>(db.from("shift_money_records").select("id, category, amount::text, counterparty, reference, note, authorized_by_name, verification, recorded_at, recorded_by, voided_at, void_reason, decision, decided_by, decision_reason").eq("shift_id", id).order("recorded_at")),
       list<NonSale>(db.from("non_sale_dispensing").select("id, nozzle_id, kind, litres::text, reason, authorized_by_name, occurred_at, voided_at").eq("shift_id", id).order("occurred_at")),
       list<History>(db.from("shift_status_history").select("id, from_status, to_status, report_version, actor_id, reason, created_at").eq("shift_id", id).order("created_at")),
       list<Approval>(db.from("approvals").select("id, action, actor_id, reason, created_at").eq("subject_type", "shift").eq("subject_id", id).order("created_at")),
-      list<Run>(db.from("reconciliation_runs").select("id, report_version, run_version, computed_at, overall_status, is_current, result").eq("shift_id", id).order("run_version", { ascending: false })),
-      list<Evidence>(db.from("evidence_files").select("id, storage_path, file_name, mime_type, size_bytes, uploaded_at, uploaded_by, note").eq("subject_type", "shift").eq("subject_id", id).order("uploaded_at")),
+      rpc<ShiftViewData>("shift_view", { _shift: id }),
       list<{ id: string; person_name: string; duty: string }>(db.from("shift_assignments").select("id, person_name, duty").eq("shift_id", id)),
       list<Price>(db.from("fuel_prices").select("id, product_id, price_per_litre::text, effective_from").eq("station_id", s.station_id).gt("effective_from", s.opened_at).order("effective_from")),
       list<CaseRow>(db.from("discrepancy_cases").select("id, case_type, severity, status, title").eq("source_type", "shift").eq("source_id", id)),
     ]);
-    return { shift: s, nozzleIds: nozzleIds.map((n) => n.nozzle_id), readings, tankReadings, money, nonSale, history, approvals, runs, evidence, staff, prices, cases };
+    // evidence is linked to one record each: the shift itself, a reading, a money entry, the cash count or the fiscal report
+    const subjects = [id, ...readings.map((r) => r.id), ...tankReadings.map((r) => r.id), ...money.map((r) => r.id)];
+    const evidence = await list<Evidence>(db.from("evidence_files").select("id, subject_type, subject_id, storage_path, file_name, mime_type, size_bytes, uploaded_at, uploaded_by, note").eq("station_id", s.station_id).in("subject_id", subjects).order("uploaded_at"));
+    return { shift: s, view, nozzleIds: nozzleIds.map((n) => n.nozzle_id), readings, tankReadings, money, nonSale, history, approvals, runs: view.runs, evidence, staff, prices, cases };
   },
 });
 type Bundle = NonNullable<Awaited<ReturnType<ReturnType<typeof shiftQuery>["queryFn"]>>>;
@@ -92,7 +101,7 @@ function ShiftView({ b }: { b: Bundle }) {
   const scope = { entityId: shift.legal_entity_id, stationId: shift.station_id };
   const editable = ["open", "closing", "correction_requested"].includes(shift.status);
   const canRecord = editable && (ws.can("operations.update", scope) || ws.can("operations.create", scope));
-  const canMoney = editable && (canRecord || ws.can("cash.create", scope) || ws.can("sales.create", scope));
+  const canMoney = editable && (ws.can("cash.create", scope) || ws.can("sales.create", scope));
   const current = b.runs.find((r) => r.is_current);
   const fuel = useQuery(fuelOverviewQuery(ws.org.id, null, shift.station_id));
   const nozzles = (fuel.data?.nozzles ?? []).filter((n) => b.nozzleIds.includes(n.id));
@@ -124,6 +133,7 @@ function ShiftView({ b }: { b: Bundle }) {
           {current ? (
             <div className="space-y-3">
               <p className="text-xs text-muted-foreground">Run {current.run_version} of report version {current.report_version}, calculated {formatDateTime(current.computed_at, ws.org.timezone)}. Earlier runs are kept: {b.runs.length} in total.</p>
+              {current.result.formula_version !== "gofuel-verify-2" && <Notice>This run was calculated with the earlier formula ({current.result.formula_version}), before evidence was linked to single records and before the gap at opening was shown. It is kept as it was.</Notice>}
               <CalcView calc={current.result} currency={ws.org.currency} />
             </div>
           ) : <EmptyState title="Not reconciled yet" description="The reconciliation is calculated when the report is submitted. Use the Closing tab to see the calculation so far." />}
@@ -151,17 +161,30 @@ function Records({ b, canRecord, canMoney, nozzles, nozzleName, tanks }: { b: Bu
   const checkpoint = useAct((v: Record<string, string>) => rpc("record_pump_reading", { _shift: id, _nozzle: v["nozzle"], _kind: "checkpoint", _reading: v["reading"],
     _taken_at: toIso(v["taken_at"] ?? ""), _fuel_price_id: v["price"] && v["price"] !== "none" ? v["price"] : null }), "Checkpoint reading recorded", done);
   const voidRecord = useAct((a: { kind: string; id: string; reason: string }) => rpc("void_shift_record", { _kind: a.kind, _id: a.id, _reason: a.reason }), "Entry removed");
+  const decide = useAct((a: { id: string; approve: boolean; reason: string }) => rpc("decide_shift_money", { _record: a.id, _approve: a.approve, _reason: a.reason }), "Decision recorded");
+  const who = usePeople();
+  const scope = { entityId: b.shift.legal_entity_id, stationId: b.shift.station_id };
+  const editable = ["open", "closing", "correction_requested"].includes(b.shift.status);
+  const canSales = ws.can("sales.create", scope);
+  const canCash = ws.can("cash.create", scope);
+  const mayRemove = (category: string) => canMoney && (category.startsWith("sale_") ? canSales : canCash);
+  const mayDecide = (r: Money) => editable && !r.voided_at && r.decision === null && NEEDS_DECISION.includes(r.category) && r.recorded_by !== ws.user.id
+    && (r.category === "sale_discount" ? ws.can("sales.approve", scope) : r.category === "cash_expense" ? ws.can("cash.approve", scope) || ws.can("expenses.approve", scope) : ws.can("cash.approve", scope));
+  const decisionText = (r: Money) => (!NEEDS_DECISION.includes(r.category) ? null
+    : r.decision === "approved" ? `Approved by ${who(r.decided_by)}`
+    : r.decision === "rejected" ? `Rejected by ${who(r.decided_by)}: ${r.decision_reason ?? ""} — left out of the figures`
+    : "Declared, not yet approved");
   const [voiding, setVoiding] = useState<{ kind: string; id: string } | null>(null);
   const nozzleOptions = nozzles.map((n) => ({ value: n.id, label: `${n.pump_code} / ${n.code} — ${n.product_name}` }));
   const needs = (keys: string[]) => (v: Record<string, string>) => keys.includes(v["category"] ?? "");
   const moneyFields: Field[] = [
-    { name: "category", label: "What is it", type: "select", required: true, options: Object.entries(MONEY_CATEGORY).map(([value, label]) => ({ value, label })) },
+    { name: "category", label: "What is it", type: "select", required: true, options: Object.entries(MONEY_CATEGORY).filter(([value]) => (value.startsWith("sale_") ? canSales : canCash)).map(([value, label]) => ({ value, label })) },
     { name: "amount", label: "Amount", unit: ws.org.currency, type: "decimal", required: true },
     { name: "counterparty", label: "Customer", required: true, show: needs(["sale_credit", "debtor_collection_cash", "debtor_collection_electronic", "prepayment_cash", "prepayment_electronic"]) },
     { name: "reference", label: "Slip, batch or transfer reference", required: true, show: needs(["cash_deposit", "cash_transfer_in", "cash_transfer_out"]) },
     { name: "reference", label: "Provider or batch reference", show: needs(["sale_mobile_money", "sale_card", "sale_bank_transfer", "debtor_collection_electronic", "prepayment_electronic"]) },
     { name: "note", label: "Description", required: true, show: needs(["cash_expense", "cash_refund", "sale_discount"]) },
-    { name: "authorized_by_name", label: "Approved by (name)", required: true, show: needs(["cash_expense", "cash_refund", "sale_discount"]) },
+    { name: "authorized_by_name", label: "Who authorised it (name, as told to you)", required: true, hint: "A name typed here is a declaration. The entry counts as approved only when a second signed-in person with the approval right approves it.", show: needs(["cash_expense", "cash_refund", "sale_discount"]) },
   ];
   const checkpoints = b.readings.filter((r) => r.kind === "checkpoint");
 
@@ -174,17 +197,27 @@ function Records({ b, canRecord, canMoney, nozzles, nozzleName, tanks }: { b: Bu
           {canRecord && <Button className="h-12" variant="outline" onClick={() => setDialog("checkpoint")}><Plus /> Meter checkpoint</Button>}
         </div>
       )}
+      {!canMoney && canRecord && <Notice>Your role records meter readings, tank readings and non-sale dispensing. Cash, sales by payment type, deposits and expenses are entered by a cashier or manager.</Notice>}
       <Notice>Deliveries and transfers are recorded under Fuel Inventory, and incidents under Daily Operations; they are tied to this shift by their time. Credit sales are declarations with a named customer; credit limits and invoicing arrive with customer accounts in Phase 4.</Notice>
-      <Panel title="Money entries" description="Sales by payment type are declarations compared with meter sales. Collections, deposits, expenses and transfers move cash and are never counted as sales.">
-        <DataTable rows={b.money} rowKey={(r) => r.id} empty="No money entries yet." minWidth={760}
+      {!b.view.can.sales && !b.view.can.cash ? (
+        <Panel title="Money entries"><p className="py-4 text-sm text-muted-foreground">Sales, cash, deposits, expenses and credit are not part of your role, so the money entries of this shift are not shown. Meter and tank readings are below and on the Closing tab.</p></Panel>
+      ) : (
+      <Panel title="Money entries" description={`Sales by payment type are declarations compared with meter sales. Collections, deposits, expenses and transfers move cash and are never counted as sales.${b.view.can.sales && b.view.can.cash ? "" : b.view.can.cash ? " Your role shows the cash entries only." : " Your role shows the sales entries only."}`}>
+        <DataTable rows={b.money} rowKey={(r) => r.id} empty="No money entries yet." minWidth={900}
           columns={[
             { header: "Entry", cell: (r) => <span className={r.voided_at ? "text-muted-foreground line-through" : "font-medium"}>{MONEY_CATEGORY[r.category] ?? r.category}</span> },
             { header: "Amount", align: "right", cell: (r) => formatAmount(r.amount) },
-            { header: "Details", cell: (r) => [r.counterparty, r.reference, r.note, r.authorized_by_name ? `approved by ${r.authorized_by_name}` : null].filter(Boolean).join(" · ") || "—" },
-            { header: "Verification", cell: (r) => (r.voided_at ? `Removed: ${r.void_reason}` : r.verification === "awaiting_verification" ? "Awaiting independent verification" : "Manager reported") },
-            { header: "", align: "right", cell: (r) => (canMoney && !r.voided_at ? <Button size="sm" variant="ghost" onClick={() => setVoiding({ kind: "money", id: r.id })}>Remove</Button> : null) },
+            { header: "Details", cell: (r) => [r.counterparty, r.reference, r.note, r.authorized_by_name ? `authoriser named: ${r.authorized_by_name}` : null].filter(Boolean).join(" · ") || "—" },
+            { header: "Approval", cell: (r) => { const t = decisionText(r); return r.voided_at || !t ? "—" : <StatusPill tone={r.decision === "approved" ? "success" : r.decision === "rejected" ? "danger" : "warning"}>{t}</StatusPill>; } },
+            { header: "Verification", cell: (r) => (r.voided_at ? `Removed: ${r.void_reason}` : b.evidence.some((e) => e.subject_type === "money_record" && e.subject_id === r.id) ? "Evidence attached to this entry" : r.verification === "awaiting_verification" ? "Awaiting independent verification" : "Manager reported") },
+            { header: "", align: "right", cell: (r) => (
+              <div className="flex flex-col items-end gap-1">
+                {mayDecide(r) && <DecideButtons pending={decide.isPending} onDecide={(approve, reason) => decide.mutate({ id: r.id, approve, reason })} />}
+                {mayRemove(r.category) && !r.voided_at && r.decision === null ? <Button size="sm" variant="ghost" onClick={() => setVoiding({ kind: "money", id: r.id })}>Remove</Button> : null}
+              </div>) },
           ]} />
       </Panel>
+      )}
       <Panel title="Non-sale dispensing" description="Litres that passed the meter without being sold. Only a test returned to the tank goes back into book stock.">
         <DataTable rows={b.nonSale} rowKey={(r) => r.id} empty="No non-sale dispensing recorded." minWidth={720}
           columns={[
@@ -244,10 +277,12 @@ function Closing({ b, canRecord, canMoney, editable, nozzles, tanks }: { b: Bund
   const shiftTanks = tanks.filter((t) => tankIds.includes(t.id));
   const tankValue = (id: string) => { const r = b.tankReadings.find((t) => t.tank_id === id && t.kind === "closing"); return r ? (r.method === "dip" ? (r.dip_mm ?? "") : r.volume_litres) : ""; };
   const [dips, setDips] = useState<Record<string, string>>(() => Object.fromEntries(tankIds.map((id) => [id, tankValue(id)])));
-  const [cash, setCash] = useState(shift.counted_cash ?? "");
-  const [fiscal, setFiscal] = useState(shift.fiscal_total ?? "");
-  const [fiscalRef, setFiscalRef] = useState(shift.fiscal_reference ?? "");
-  const [explanation, setExplanation] = useState(shift.variance_explanation ?? "");
+  const m = b.view.money;
+  const [cash, setCash] = useState(m.counted_cash ?? "");
+  const [fiscal, setFiscal] = useState(m.fiscal_total ?? "");
+  const [fiscalRef, setFiscalRef] = useState(m.fiscal_reference ?? "");
+  const [explanation, setExplanation] = useState(m.variance_explanation ?? "");
+  const seesMoney = b.view.can.cash || b.view.can.sales;
   const [confirmed, setConfirmed] = useState(false);
 
   const saveMeters = useAct(async () => {
@@ -296,12 +331,13 @@ function Closing({ b, canRecord, canMoney, editable, nozzles, tanks }: { b: Bund
         </div>
         {canRecord && <Button className="mt-4 h-12" disabled={saveTanks.isPending} onClick={() => saveTanks.mutate(undefined)}>{saveTanks.isPending ? "Saving…" : "Save tank readings"}</Button>}
       </Panel>
+      {seesMoney ? (
       <Panel title="3. Cash count, fiscal total and explanation" description="Record sales by payment type, deposits and expenses on the During the shift tab first.">
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1">
             <Label htmlFor="cc">Cash counted at closing ({ws.org.currency})</Label>
             <Input id="cc" className="h-14 text-xl font-bold tabular-nums" inputMode="decimal" autoComplete="off" disabled={!canMoney} value={cash} onChange={(e) => setCash(e.target.value)} />
-            <p className="text-xs text-muted-foreground">Opening float {formatMoney(shift.opening_float, ws.org.currency)}.</p>
+            <p className="text-xs text-muted-foreground">Opening float {formatMoney(m.opening_float, ws.org.currency)}{m.float_note ? ` — ${m.float_note}` : ""}.</p>
           </div>
           <div className="space-y-1">
             <Label htmlFor="ft">Fiscal sales total — leave empty if not available</Label>
@@ -315,6 +351,7 @@ function Closing({ b, canRecord, canMoney, editable, nozzles, tanks }: { b: Bund
         </div>
         {canMoney && <Button className="mt-4 h-12" disabled={saveCash.isPending} onClick={() => saveCash.mutate(undefined)}>{saveCash.isPending ? "Saving…" : "Save cash count and explanation"}</Button>}
       </Panel>
+      ) : <Panel title="3. Cash count, fiscal total and explanation"><p className="py-2 text-sm text-muted-foreground">The cash count and fiscal total are entered by a cashier or manager; they are not part of your role and are not shown to you. Your meter and tank readings above are saved.</p></Panel>}
       <Panel title="4. Review and submit" description="The calculation below is made by the database from what has been saved.">
         <Loadable query={preview}>
           {(calc) => (calc.ok ? (
@@ -368,20 +405,21 @@ function Review({ b }: { b: Bundle }) {
           {reviewable && canApprove && !mine && shift.status === "submitted" && <Button variant="outline" disabled={begin.isPending} onClick={() => begin.mutate(undefined)}>Start review</Button>}
           {reviewable && canApprove && !mine && <Button onClick={() => setDialog("approve")}>Approve</Button>}
           {reviewable && canApprove && !mine && <Button variant="outline" onClick={() => setDialog("correct")}>Request correction</Button>}
-          {shift.needs_rereconciliation && (canApprove || canSubmit) && <Button variant="outline" disabled={rerun.isPending} onClick={() => rerun.mutate(undefined)}>Reconcile again</Button>}
+          {shift.needs_rereconciliation && reviewable && (canApprove || canSubmit) && <Button variant="outline" disabled={rerun.isPending} onClick={() => rerun.mutate(undefined)}>Reconcile again</Button>}
           {shift.status === "approved" && (canSubmit || canApprove) && !pendingReopen && <Button variant="outline" onClick={() => setDialog("reopen")}>Request reopening for correction</Button>}
           {pendingReopen && canApprove && <Button onClick={() => setDialog("approve_reopen")}>Approve reopening</Button>}
         </div>
         {reviewable && mine && canApprove && <p className="mt-3 text-sm text-muted-foreground">You submitted this report, so someone else must review it.</p>}
         {pendingReopen && <p className="mt-3 text-sm text-muted-foreground">A reopening has been requested and waits for approval by a different person.</p>}
-        {shift.status === "locked" && <p className="mt-3 text-sm text-muted-foreground">The daily report is approved, so this shift is locked. A later correction is made with an approved adjustment, not by editing.</p>}
+        {shift.status === "locked" && <p className="mt-3 text-sm text-muted-foreground">The daily report is approved, so this shift is locked: it cannot be changed, reopened or reconciled again. A late correction needs a separately authorised correction with a new version and a new approval, which is not available yet.</p>}
+        {shift.status === "approved" && <p className="mt-3 text-sm text-muted-foreground">An approved report is not recalculated in place. To change it, request a reopening: its queued accounting events are withdrawn (kept as superseded), it is corrected, reconciled and approved again, and later reports of the station are reconciled again.</p>}
       </Panel>
       <Panel title="Opening details">
         <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-sm">
           <dt className="text-muted-foreground">On duty</dt><dd>{b.staff.map((s) => `${s.person_name} (${s.duty})`).join(", ") || "—"}</dd>
-          <dt className="text-muted-foreground">Opening float</dt><dd className="tabular-nums">{formatMoney(shift.opening_float, ws.org.currency)}{shift.float_note ? ` — ${shift.float_note}` : ""}</dd>
+          {b.view.can.cash && <><dt className="text-muted-foreground">Opening float</dt><dd className="tabular-nums">{formatMoney(b.view.money.opening_float, ws.org.currency)}{b.view.money.float_note ? ` — ${b.view.money.float_note}` : ""}</dd></>}
           <dt className="text-muted-foreground">Notes</dt><dd>{shift.opening_notes ?? "—"}</dd>
-          <dt className="text-muted-foreground">Explanation</dt><dd>{shift.variance_explanation ?? "—"}</dd>
+          {(b.view.can.cash || b.view.can.sales) && <><dt className="text-muted-foreground">Explanation</dt><dd>{b.view.money.variance_explanation ?? "—"}</dd></>}
         </dl>
       </Panel>
       <Panel title="History" description="Every change of status, with who and when. History cannot be edited.">
@@ -424,34 +462,63 @@ function EvidencePanel({ b }: { b: Bundle }) {
   const who = usePeople();
   const { shift } = b;
   const scope = { entityId: shift.legal_entity_id, stationId: shift.station_id };
-  const canUpload = ws.can("operations.update", scope) || ws.can("cash.create", scope) || ws.can("assurance.update", scope);
+  const can = (p: string) => ws.can(p, scope);
+  const fuel = useQuery(fuelOverviewQuery(ws.org.id, null, shift.station_id));
+  const nozzle = (id: string) => { const n = fuel.data?.nozzles.find((x) => x.id === id); return n ? `${n.pump_code}/${n.code}` : "nozzle"; };
+  const tank = (id: string) => fuel.data?.tanks.find((x) => x.id === id)?.code ?? "tank";
+  // what a file can be linked to, limited to what this person may attach evidence to
+  const targets: { value: string; type: string; id: string; label: string }[] = [
+    ...(can("operations.create") || can("operations.update") ? [
+      { value: `shift:${shift.id}`, type: "shift", id: shift.id, label: "Shift report in general (does not raise any single source)" },
+      ...b.readings.filter((r) => r.kind !== "opening").map((r) => ({ value: `pump_reading:${r.id}`, type: "pump_reading", id: r.id, label: `Meter ${r.kind} reading — ${nozzle(r.nozzle_id)} at ${formatQuantity(r.reading)}` })),
+    ] : []),
+    ...(can("operations.create") || can("operations.update") || can("inventory.create") ? b.tankReadings.map((r) => ({ value: `tank_reading:${r.id}`, type: "tank_reading", id: r.id, label: `Tank ${r.kind} reading — ${tank(r.tank_id)} at ${formatQuantity(r.volume_litres)} L` })) : []),
+    ...(can("cash.create") ? [{ value: `cash_count:${shift.id}`, type: "cash_count", id: shift.id, label: "Cash count at closing" }] : []),
+    ...(can("cash.create") || can("sales.create") ? [{ value: `fiscal_report:${shift.id}`, type: "fiscal_report", id: shift.id, label: "Fiscal report" }] : []),
+    ...b.money.filter((r) => !r.voided_at && (r.category.startsWith("sale_") ? can("sales.create") : can("cash.create")))
+      .map((r) => ({ value: `money_record:${r.id}`, type: "money_record", id: r.id, label: `${MONEY_CATEGORY[r.category] ?? r.category} — ${formatAmount(r.amount)}${r.reference ? ` (${r.reference})` : ""}` })),
+  ];
+  const [target, setTarget] = useState("");
+  const chosen = targets.find((t) => t.value === target);
   const upload = useAct(async (file: File) => {
-    if (!["image/jpeg", "image/png", "image/webp", "application/pdf"].includes(file.type)) throw new Error("Only JPEG, PNG, WebP or PDF files are accepted");
-    if (file.size > 10 * 1024 * 1024) throw new Error("Files must be 10 MB or smaller");
-    const path = `${shift.organization_id}/${shift.station_id}/${crypto.randomUUID()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-80)}`;
-    const { error } = await db.storage.from("evidence").upload(path, file, { contentType: file.type, upsert: false });
-    if (error) throw new Error(error.message);
-    await rpc("register_evidence", { _station: shift.station_id, _subject_type: "shift", _subject_id: shift.id, _storage_path: path, _file_name: file.name, _mime_type: file.type, _size_bytes: file.size });
+    if (!chosen) throw new Error("Choose what this file documents first");
+    await attachEvidence({ orgId: shift.organization_id, stationId: shift.station_id, userId: ws.user.id, subjectType: chosen.type, subjectId: chosen.id, file });
   }, "Evidence attached");
   async function openFile(path: string) {
-    const { data, error } = await db.storage.from("evidence").createSignedUrl(path, 120);
-    if (error || !data) { toast.error(error?.message ?? "The file could not be opened"); return; }
-    window.open(data.signedUrl, "_blank", "noopener");
+    try { window.open(await evidenceUrl(path), "_blank", "noopener"); } catch (e) { toast.error(e instanceof Error ? e.message : "The file could not be opened"); }
   }
+  const supports = (e: Evidence) => {
+    const base = EVIDENCE_SUBJECT[e.subject_type] ?? e.subject_type;
+    if (e.subject_type === "pump_reading") { const r = b.readings.find((x) => x.id === e.subject_id); return r ? `${base}: ${nozzle(r.nozzle_id)} ${r.kind}` : base; }
+    if (e.subject_type === "tank_reading") { const r = b.tankReadings.find((x) => x.id === e.subject_id); return r ? `${base}: ${tank(r.tank_id)} ${r.kind}` : base; }
+    if (e.subject_type === "money_record") { const r = b.money.find((x) => x.id === e.subject_id); return r ? `${base}: ${MONEY_CATEGORY[r.category] ?? r.category} ${formatAmount(r.amount)}` : base; }
+    return base;
+  };
   return (
     <div className="space-y-4">
       <Notice tone="warning">Attach documents from a safe place: deposit slips, fiscal reports, delivery notes. Do not use an ordinary phone camera on the forecourt or near fill points.</Notice>
-      <Panel title="Evidence" description="Files are private. Each link opens for two minutes and only for people who can see this station. Files cannot be replaced or deleted."
-        action={canUpload ? (
-          <label className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground">
-            <FileUp className="size-4" /> {upload.isPending ? "Uploading…" : "Attach file"}
-            <input type="file" className="sr-only" accept="image/jpeg,image/png,image/webp,application/pdf" disabled={upload.isPending}
-              onChange={(e) => { const f = e.target.files?.[0]; if (f) upload.mutate(f); e.target.value = ""; }} />
-          </label>
-        ) : undefined}>
-        <DataTable rows={b.evidence} rowKey={(r) => r.id} empty="No evidence attached to this shift." minWidth={560}
+      <Notice>A file is linked to one record and marks only that record as "evidence attached". It supports what the station reported; it is not proof of payment and it is not independent verification. Bank, mobile money, fiscal device and tank gauge connections do not exist yet, so nothing here is independently verified.</Notice>
+      <Panel title="Evidence" description="Files are private. Each link opens for two minutes and only for people who may see the record it belongs to. Files cannot be replaced or deleted.">
+        {targets.length > 0 && (
+          <div className="mb-4 grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+            <div className="space-y-1">
+              <Label htmlFor="ev-target">What does the file document?</Label>
+              <Select value={target} onValueChange={setTarget}>
+                <SelectTrigger id="ev-target" className="h-11"><SelectValue placeholder="Choose a record…" /></SelectTrigger>
+                <SelectContent>{targets.map((t) => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
+            <label className={`inline-flex h-11 items-center justify-center gap-2 rounded-md px-4 text-sm font-medium ${chosen ? "cursor-pointer bg-primary text-primary-foreground" : "cursor-not-allowed bg-muted text-muted-foreground"}`}>
+              <FileUp className="size-4" /> {upload.isPending ? "Uploading…" : "Attach file"}
+              <input type="file" className="sr-only" accept="image/jpeg,image/png,image/webp,application/pdf" disabled={upload.isPending || !chosen}
+                onChange={(e) => { const f = e.target.files?.[0]; if (f) upload.mutate(f); e.target.value = ""; }} />
+            </label>
+          </div>
+        )}
+        <DataTable rows={b.evidence} rowKey={(r) => r.id} empty="No evidence attached to this shift or its records." minWidth={680}
           columns={[
             { header: "File", cell: (r) => <button type="button" className="font-medium text-gold-deep underline-offset-2 hover:underline" onClick={() => void openFile(r.storage_path)}>{r.file_name}</button> },
+            { header: "Documents", cell: (r) => supports(r) },
             { header: "Type", cell: (r) => r.mime_type.split("/")[1]?.toUpperCase() ?? r.mime_type },
             { header: "Attached", cell: (r) => `${formatDateTime(r.uploaded_at, ws.org.timezone)} by ${who(r.uploaded_by)}` },
           ]} />

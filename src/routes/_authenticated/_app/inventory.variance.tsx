@@ -1,62 +1,74 @@
+import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 
 import { useWorkspace } from "@/lib/workspace";
-import { rpc } from "@/lib/ops";
-import { businessToday, isIsoDate } from "@/lib/dates";
-import { formatDate, formatPct, formatQuantity, isNegative } from "@/lib/format";
+import { gapAnalysisQuery, resolveRange, validateRange, type GapTank } from "@/lib/ops";
+import { formatDate, formatQuantity } from "@/lib/format";
 import { pageHead } from "@/lib/head";
-import { cn } from "@/lib/utils";
 import { PageHeader, Panel } from "@/components/app/page";
-import { DataTable, Loadable, Notice } from "@/components/app/ops";
-import { Input } from "@/components/ui/input";
+import { DataTable, Loadable, Notice, RangeInputs } from "@/components/app/ops";
+import { GapSeries, GapStats, GapTankTable } from "@/components/app/stock-gap";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 export const Route = createFileRoute("/_authenticated/_app/inventory/variance")({
-  validateSearch: (s: Record<string, unknown>): { date?: string } => (isIsoDate(s["date"]) ? { date: s["date"] } : {}),
-  head: () => pageHead("Variance Analysis", "Tank variance now and its change over one, seven and thirty days against throughput."),
+  validateSearch: validateRange,
+  head: () => pageHead("Variance Analysis", "Fuel stock gap per tank: outstanding gap, gap at the start, net change and the readings behind them."),
   component: Variance,
 });
-
-interface Window { days: number; change_litres: string | null; baseline: string; throughput_litres: string; pct_of_throughput: string | null }
-interface Row { tank_id: string; code: string; station_code: string; product_code: string; gap_now: string | null; gap_date: string | null; windows: Window[] }
 
 function Variance() {
   const ws = useWorkspace();
   const navigate = Route.useNavigate();
-  const date = Route.useSearch().date ?? businessToday(new Date(), ws.org.timezone);
-  const query = useQuery({
-    queryKey: ["ops", "variance", ws.org.id, date, ws.entityId, ws.stationId],
-    queryFn: () => rpc<Row[]>("tank_variance_analysis", { _org: ws.org.id, _as_of: date, ...(ws.entityId && !ws.stationId ? { _entity: ws.entityId } : {}), ...(ws.stationId ? { _station: ws.stationId } : {}) }),
-  });
-  const win = (r: Row, days: number) => r.windows.find((w) => w.days === days);
-  const cell = (r: Row, days: number) => { const w = win(r, days); return <span className={cn(isNegative(w?.change_litres) && "text-destructive")}>{w?.change_litres != null ? formatQuantity(w.change_litres) : "—"}</span>; };
-  const pct = (r: Row, days: number) => { const w = win(r, days); return w?.pct_of_throughput != null ? formatPct(w.pct_of_throughput) : "—"; };
+  const { from, to } = resolveRange(Route.useSearch());
+  const query = useQuery(gapAnalysisQuery(ws.org.id, from, to, ws.entityId, ws.stationId));
+  const [open, setOpen] = useState<GapTank | null>(null);
   return (
     <div>
-      <PageHeader section="Fuel Inventory" title="Variance Analysis" description="Physical closing stock minus book stock. A negative figure is a shortage, a positive figure an excess."
-        actions={<Input type="date" value={date} aria-label="As of date" className="h-9 w-[160px] bg-card" onChange={(e) => e.target.value && void navigate({ search: { date: e.target.value } })} />} />
-      <div className="space-y-3">
-        <Notice>The gap is the difference at the latest reconciled closing reading on or before the date. The change over a period is that gap minus the gap the same number of days earlier, or the whole gap when there is no earlier reading. The percentage divides the change by the gross litres dispensed from the tank in the same period. A variance is a difference to explain, not a conclusion about its cause; a suspected leak must be reported as an incident so the site's emergency procedure and a qualified inspection follow.</Notice>
-        <Panel>
-          <Loadable query={query}>
-            {(rows) => (
-              <DataTable rows={rows} rowKey={(r) => r.tank_id} empty="No tanks in the stations you can see." minWidth={1040}
-                columns={[
-                  { header: "Tank", cell: (r) => <span className="font-medium">{r.station_code} {r.code} <span className="text-muted-foreground">{r.product_code}</span></span> },
-                  { header: "Gap now L", align: "right", cell: (r) => <span className={cn(isNegative(r.gap_now) && "text-destructive")}>{r.gap_now != null ? formatQuantity(r.gap_now) : "No reconciliation"}</span> },
-                  { header: "As at", cell: (r) => (r.gap_date ? formatDate(r.gap_date) : "—") },
-                  { header: "1-day change L", align: "right", cell: (r) => cell(r, 1) },
-                  { header: "7-day change L", align: "right", cell: (r) => cell(r, 7) },
-                  { header: "7-day throughput L", align: "right", cell: (r) => formatQuantity(win(r, 7)?.throughput_litres) },
-                  { header: "7-day %", align: "right", cell: (r) => pct(r, 7) },
-                  { header: "30-day change L", align: "right", cell: (r) => cell(r, 30) },
-                  { header: "30-day throughput L", align: "right", cell: (r) => formatQuantity(win(r, 30)?.throughput_litres) },
-                  { header: "30-day %", align: "right", cell: (r) => pct(r, 30) },
-                ]} />
-            )}
-          </Loadable>
-        </Panel>
-      </div>
+      <PageHeader section="Fuel Inventory" title="Variance Analysis" description="Physical stock minus book stock, per tank, in litres. A negative figure is a shortage, a positive figure a surplus."
+        actions={<RangeInputs from={from} to={to} onChange={(f, t) => void navigate({ search: { from: f, to: t } })} />} />
+      <Loadable query={query} height="h-96">
+        {(g) => (
+          <div className="space-y-4">
+            <Notice>{g.basis}</Notice>
+            <GapStats g={g.totals} timeZone={ws.org.timezone} />
+            <Panel title="By tank" description={`${formatDate(g.scope.from)} to ${formatDate(g.scope.to)}. Choose a tank to see every reading behind its figures.`}>
+              <GapTankTable tanks={g.tanks} onOpen={setOpen} />
+            </Panel>
+            <div className="grid gap-4 lg:grid-cols-2">
+              <Panel title="By product" description="Tanks are worked out one by one first, then added. Shortages and surpluses are never netted.">
+                <DataTable rows={g.by_product} rowKey={(r) => r.product_id ?? ""} empty="No tanks." minWidth={520}
+                  columns={[
+                    { header: "Product", cell: (r) => <span className="font-medium">{r.product_name}</span> },
+                    { header: "Short now L", align: "right", cell: (r) => formatQuantity(r.outstanding_shortage_litres) },
+                    { header: "Over now L", align: "right", cell: (r) => formatQuantity(r.outstanding_surplus_litres) },
+                    { header: "Worse / better L", align: "right", cell: (r) => `${formatQuantity(r.net_change_worse_litres)} / ${formatQuantity(r.net_change_better_litres)}` },
+                    { header: "Dispensed L", align: "right", cell: (r) => formatQuantity(r.throughput_litres) },
+                  ]} />
+              </Panel>
+              <Panel title="By station">
+                <DataTable rows={g.by_station} rowKey={(r) => r.station_id ?? ""} empty="No tanks." minWidth={520}
+                  columns={[
+                    { header: "Station", cell: (r) => <span className="font-medium">{r.station_code}</span> },
+                    { header: "Short now L", align: "right", cell: (r) => formatQuantity(r.outstanding_shortage_litres) },
+                    { header: "Over now L", align: "right", cell: (r) => formatQuantity(r.outstanding_surplus_litres) },
+                    { header: "Worse / better L", align: "right", cell: (r) => `${formatQuantity(r.net_change_worse_litres)} / ${formatQuantity(r.net_change_better_litres)}` },
+                    { header: "Tanks not compared", align: "right", cell: (r) => r.tanks_unknown },
+                  ]} />
+              </Panel>
+            </div>
+          </div>
+        )}
+      </Loadable>
+      <Dialog open={open !== null} onOpenChange={(o) => !o && setOpen(null)}>
+        <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-4xl">
+          <DialogHeader>
+            <DialogTitle>{open ? `${open.station_code} ${open.code} — ${open.product_name}` : ""}</DialogTitle>
+            <DialogDescription>Every comparison of physical and book stock in the period, oldest first. A reading that is not comparable is shown struck through with the reason and is left out of the figures.</DialogDescription>
+          </DialogHeader>
+          {open && <div className="p-4"><GapSeries t={open} timeZone={ws.org.timezone} /></div>}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

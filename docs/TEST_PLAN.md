@@ -47,6 +47,22 @@ Fuel operation tests (meter difference, rollover, replacement, mid-shift price c
 | Unit tests | `src/test/` | `bunx vitest run` | 26 passed |
 | Browser walk-through | `db/tests/browser/` (`setup_org.py`, `setup_station.py`, `shift_flow.py`, `extras.py`) | Python Playwright against the development server with three signed-in test users; the scripts keep their progress in `state.json` and need fresh test users and a new organization for a new run | 24 passed |
 
-Raw results: `docs/test-results/phase2_operations_db.json`, `phase1_regression_after_phase2_db.json`, `phase2_browser.txt`.
+Raw results of the 17 December run (`phase2_operations_db.json`, `phase1_regression_after_phase2_db.json`, `phase2_browser.txt`) were named here but were never saved in the repository; this was found in the hardening review. The results of the hardening round are saved and listed below.
 
 Not covered, and why: see "Skipped, blocked or not verified" in `IMPLEMENTATION_STATUS.md`.
+
+## Phase 2 hardening (18 December 2026)
+| Suite | Where | How to run | Result | Raw output |
+| --- | --- | --- | --- | --- |
+| Phase 2 database suite, extended with 103 hardening checks (`h1.`–`h7.`) and 11 more evidence checks | `db/tests/phase2_harness.sql`, installed by migration 0023 | `select app_tests.phase2_operations();` as the database owner; always rolled back | 400 passed, 0 failed, 0 skipped | `docs/test-results/phase2_hardening_db.json` |
+| Phase 1 regression | `db/tests/phase1_hardening_harness.sql` | `select app_tests.phase1_hardening();` | 225 passed, 0 failed, 0 skipped | `docs/test-results/phase1_regression_after_hardening_db.json` |
+| Concurrency, independent database sessions | `db/tests/concurrency/run.py` | Three temporary signed-in test users (owner, director, pump attendant); each call is its own HTTPS request and database transaction, pairs released together by a barrier; an isolated test organization is created by the script | 13 passed, 0 failed, 0 skipped | `docs/test-results/phase2_hardening_concurrency.txt`, `.json` |
+| Browser, desktop 1280×1800 and phone 390×844 | `db/tests/browser/hardening_check.py` | Python Playwright against the development server with the same three users | 21 passed, 0 failed | `docs/test-results/phase2_hardening_browser.txt`, 19 screenshots in `docs/test-results/screenshots/` |
+| Unit tests | `src/test/` | `bunx vitest run` | 26 passed, 0 failed | — |
+| Type check and production build | — | `oj typecheck -b --noEmit`; `bun run build` | no errors; build exit 0 | — |
+
+People in the database suite (each check runs as the `authenticated` role with that person's claims): owner of organization A, station manager S11, station manager S12, regional manager of legal entity A1, cashier S11, internal auditor, pump attendant S12, inventory officer S12, viewer, owner of organization B, a confirmed account with no membership. Anonymous access is checked through the catalogue and by real unauthenticated requests in the concurrency script.
+
+The fixture no longer depends on the time of day: the business day of the fixture stations is set so that the scenario's shifts fall on known days.
+
+**Not covered in this round** (see `docs/PHASE2_HARDENING.md` for the full list): dedicated checks for assistant station manager, accountant, finance manager and external auditor; overlapping shifts on a shared tank; a backdated supply change into a handed-in report; an unavailable source on a case; the estimated-share label; lint; a formal accessibility audit; Swahili.

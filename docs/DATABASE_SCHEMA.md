@@ -55,7 +55,7 @@ The remaining tables from section 35 of `PRODUCT_SPEC.md` are created in the pha
 | Inventory | `stock_movements` (append only), `tank_book_balances`, `tank_readings`, `stock_adjustments`, `fuel_deliveries`, `stock_transfers`, `stock_transfer_receipts` |
 | Reconciliation | `reconciliation_runs`, `reconciliation_results`, `daily_station_reports`, `discrepancy_cases`, `discrepancy_case_events` |
 | Shared | `approvals`, `evidence_files`, `pending_posting_events` |
-| Storage | private bucket `evidence`, path `<organization>/<station>/<file>` |
+| Storage | private bucket `evidence`, path `<organization>/<station>/<uploader id>/<file>` (hardening; earlier files keep `<organization>/<station>/<file>`) |
 
 `fuel_products` gained `updated_at` and `row_version`; no Phase 1 table was otherwise altered.
 
@@ -73,3 +73,14 @@ Shifts: `open_shift`, `record_pump_reading`, `record_shift_tank_reading`, `recor
 Cases: `case_assign`, `case_comment`, `case_close`, `case_reopen`.
 Read models: `fuel_overview`, `ops_dashboard`, `tank_variance_analysis`.
 Internal (not callable by application users): `ops_actor`, `ops_station`, `ops_scope`, `ops_move`, `ops_reverse_source`, `ops_tank_reading`, `ops_open_case`, `ops_outbox`, `ops_write_run`, `ops_reopen`, `shift_calc`, `chart_volume`, `seed_demo_operations`.
+
+## Phase 2 hardening (migrations 0018–0023, 18 December 2026)
+Sources: `db/phase2/07_hardening_access_evidence.sql` (0018), `08_hardening_engine.sql` (0019), `09_hardening_stock_gap.sql` (0020), `10_hardening_fixes.sql` (0021), `11_hardening_one_case_per_tank.sql` (0022), `db/tests/phase2_harness.sql` (0023). Each migration is a byte copy of its source file.
+
+- **New table `shift_nozzle_tanks`** (58 public tables in total): the tank supply of each nozzle as it was when the shift opened; read only, immutable, row-level security by station.
+- **New columns.** `shift_money_records`: `decision`, `decided_by`, `decided_at`, `decision_reason`. `discrepancy_cases`: `original_amount`, `original_litres`, `original_severity`, `current_state`, `current_run_id`, `current_verification`, `current_checked_at`, `reopened_count`, `last_reopened_at`; status `awaiting_closure`; resolution `corrected_at_source`. `discrepancy_case_events`: types `recalculated`, `awaiting_closure`, `carried`, `stale`. `daily_station_reports`: `source_runs`. `evidence_files`: `storage_etag`; subject types `pump_reading`, `tank_reading`, `cash_count`, `fiscal_report`, `daily_report`.
+- **Column grants** on `shifts`, `reconciliation_runs`, `daily_station_reports` (no direct read of money columns, run results or report totals).
+- **Triggers.** `ops_day_lock_guard` (stock movements, tank readings, meter events, prices), `fuel_price_time_guard`, `non_sale_time_guard`, `daily_report_guard`, `discrepancy_case_guard`, `ops_provenance_guard`, snapshot immutability.
+- **New functions.** Callable: `decide_shift_money`, `shift_view`, `shift_list`, `daily_report_list`, `station_business_day`, `tank_gap_analysis`. Internal: `ops_lock_station`, `ops_can`, `ops_require`, `user_can`, `money_category_perm`, `case_view_perms`, `ops_redact_calc`, `ops_has_evidence`, `ops_case_sync`, `ops_cases_stale`, `ops_tank_observations`, `ops_tank_gaps`, `ops_gap_totals`.
+- **Replaced functions.** `open_shift`, `set_nozzle_tanks`, `shift_calc` (formula `gofuel-verify-2`), `ops_write_run`, `ops_open_case`, `ops_reopen`, `shift_submit`, `shift_review`, `approve_shift_reopen`, `shift_rereconcile`, `shift_preview`, `record_shift_money`, `void_shift_record`, `set_shift_closing`, `register_evidence`, `case_assign`, `case_comment`, `case_close`, `case_reopen`, `daily_report_refresh`, `daily_report_approve`, `ops_dashboard`, `tank_variance_analysis`.
+- **Data changed by migration:** `shift_nozzle_tanks` filled for the 4 existing shifts (13 rows) from the supply in effect when each opened; original figures written on the 5 existing cases; 4 history lines added (3 `recalculated`, 1 `awaiting_closure`). No row deleted; no journal, movement, run or event rewritten.

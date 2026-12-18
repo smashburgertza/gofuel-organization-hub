@@ -5,7 +5,7 @@ import { ChevronLeft, FileUp } from "lucide-react";
 import { toast } from "sonner";
 
 import { useWorkspace } from "@/lib/workspace";
-import { CASE_TYPE, db, list, rpc, toIso } from "@/lib/ops";
+import { attachEvidence, CASE_STATE, CASE_STATUS, CASE_TYPE, db, evidenceUrl, list, rpc, toIso, VERIFICATION } from "@/lib/ops";
 import { formatDateTime, formatMoney, formatQuantity } from "@/lib/format";
 import { pageHead } from "@/lib/head";
 import { EmptyState, PageHeader, Panel, StatusPill } from "@/components/app/page";
@@ -20,7 +20,9 @@ export const Route = createFileRoute("/_authenticated/_app/assurance/cases/$case
 interface CaseRow {
   id: string; organization_id: string; station_id: string; legal_entity_id: string; case_type: string; severity: string; source_type: string; source_id: string; title: string; summary: string; amount: string | null; litres: string | null;
   status: string; assigned_to: string | null; response_due_at: string | null; opened_by: string | null; opened_at: string; closed_by: string | null; closed_at: string | null; closure_reason: string | null; resolution: string | null;
+  original_amount: string | null; original_litres: string | null; original_severity: string | null; current_state: string; current_verification: string | null; current_checked_at: string | null; reopened_count: number; last_reopened_at: string | null;
 }
+const EVENT_LABEL: Record<string, string> = { opened: "Opened", recalculated: "Recalculated", awaiting_closure: "Awaiting independent closure", carried: "Gap carried forward", stale: "Figures not current", reopened: "Reopened", closed: "Closed", comment: "Comment", assigned: "Assigned", evidence: "Evidence", updated: "Updated" };
 interface Event { id: string; event_type: string; actor_id: string | null; note: string | null; created_at: string }
 interface Evidence { id: string; storage_path: string; file_name: string; uploaded_at: string; uploaded_by: string }
 
@@ -33,7 +35,7 @@ function CasePage() {
   const query = useQuery({
     queryKey: ["ops", "case", caseId],
     queryFn: async () => {
-      const c = (await list<CaseRow>(db.from("discrepancy_cases").select("id, organization_id, station_id, legal_entity_id, case_type, severity, source_type, source_id, title, summary, amount::text, litres::text, status, assigned_to, response_due_at, opened_by, opened_at, closed_by, closed_at, closure_reason, resolution").eq("id", caseId)))[0];
+      const c = (await list<CaseRow>(db.from("discrepancy_cases").select("id, organization_id, station_id, legal_entity_id, case_type, severity, source_type, source_id, title, summary, amount::text, litres::text, status, assigned_to, response_due_at, opened_by, opened_at, closed_by, closed_at, closure_reason, resolution, original_amount::text, original_litres::text, original_severity, current_state, current_verification, current_checked_at, reopened_count, last_reopened_at").eq("id", caseId)))[0];
       if (!c) return null;
       const [events, evidence] = await Promise.all([
         list<Event>(db.from("discrepancy_case_events").select("id, event_type, actor_id, note, created_at").eq("case_id", caseId).order("created_at")),
@@ -59,17 +61,10 @@ function CasePage() {
   const upload = useAct(async (file: File) => {
     const c = query.data?.c;
     if (!c) return;
-    if (!["image/jpeg", "image/png", "image/webp", "application/pdf"].includes(file.type)) throw new Error("Only JPEG, PNG, WebP or PDF files are accepted");
-    if (file.size > 10 * 1024 * 1024) throw new Error("Files must be 10 MB or smaller");
-    const path = `${c.organization_id}/${c.station_id}/${crypto.randomUUID()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-80)}`;
-    const { error } = await db.storage.from("evidence").upload(path, file, { contentType: file.type, upsert: false });
-    if (error) throw new Error(error.message);
-    await rpc("register_evidence", { _station: c.station_id, _subject_type: "case", _subject_id: c.id, _storage_path: path, _file_name: file.name, _mime_type: file.type, _size_bytes: file.size });
+    await attachEvidence({ orgId: c.organization_id, stationId: c.station_id, userId: ws.user.id, subjectType: "case", subjectId: c.id, file });
   }, "Evidence attached");
   async function openFile(path: string) {
-    const { data, error } = await db.storage.from("evidence").createSignedUrl(path, 120);
-    if (error || !data) { toast.error(error?.message ?? "The file could not be opened"); return; }
-    window.open(data.signedUrl, "_blank", "noopener");
+    try { window.open(await evidenceUrl(path), "_blank", "noopener"); } catch (e) { toast.error(e instanceof Error ? e.message : "The file could not be opened"); }
   }
 
   return (
@@ -83,15 +78,22 @@ function CasePage() {
           const canDecide = ws.can("assurance.update", scope) || ws.can("operations.approve", scope);
           const canComment = canDecide || ws.can("operations.update", scope) || ws.can("inventory.update", scope);
           const st = ws.stations.find((s) => s.id === c.station_id);
+          const fig = (amount: string | null, litres: string | null) => (amount != null ? formatMoney(amount, ws.org.currency) : litres != null ? `${formatQuantity(litres)} L` : "—");
           return (
             <div className="space-y-4">
               <PageHeader section="Audit & Assurance" title={c.title} description={`${CASE_TYPE[c.case_type] ?? c.case_type} · ${st ? `${st.code} – ${st.name}` : "Station"} · opened ${formatDateTime(c.opened_at, ws.org.timezone)}`}
-                actions={<><StatusPill tone={c.severity === "critical" ? "danger" : c.severity === "high" ? "warning" : "neutral"}>{c.severity}</StatusPill><StatusPill tone={c.status === "closed" ? "success" : "warning"}>{c.status}</StatusPill></>} />
+                actions={<><StatusPill tone={c.severity === "critical" ? "danger" : c.severity === "high" ? "warning" : "neutral"}>{c.severity}</StatusPill><StatusPill tone={CASE_STATUS[c.status]?.tone ?? "neutral"}>{CASE_STATUS[c.status]?.label ?? c.status}</StatusPill></>} />
+              {c.status === "awaiting_closure" && <Notice tone="warning"><b>Corrected, awaiting independent closure.</b> The latest calculation no longer shows a difference beyond tolerance. That is a corrected or changed record, not recovered money or fuel. Someone who did not raise the case must review it and close it.</Notice>}
+              {c.current_state === "stale" && <Notice tone="warning">The report this case comes from is being corrected or must be reconciled again, so the figure shown as "now" is the last known one and is not current. Nothing is resolved by that.</Notice>}
+              {c.current_state === "source_unavailable" && <Notice tone="warning">At the last calculation the source of this comparison was not available. The case keeps its last known figure; nothing is resolved by that.</Notice>}
+              {c.reopened_count > 0 && c.status !== "closed" && <Notice tone="danger">This case was closed and has been reopened {c.reopened_count} {c.reopened_count === 1 ? "time" : "times"}, last on {formatDateTime(c.last_reopened_at, ws.org.timezone)}, because a difference beyond tolerance came back. The earlier closure is kept in the history.</Notice>}
               {c.case_type === "safety_escalation" && <Notice tone="danger"><b>Safety first.</b> Follow the site emergency procedure and arrange inspection by a qualified person. GoFuel AI records the report; it does not conclude that there is a leak.</Notice>}
               <Panel title="What was found">
                 <p className="text-sm leading-relaxed">{c.summary}</p>
                 <dl className="mt-4 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-sm">
-                  <dt className="text-muted-foreground">Difference</dt><dd className="font-medium tabular-nums">{c.amount != null ? formatMoney(c.amount, ws.org.currency) : c.litres != null ? `${formatQuantity(c.litres)} L` : "—"}</dd>
+                  <dt className="text-muted-foreground">Original difference</dt><dd className="font-medium tabular-nums">{fig(c.original_amount, c.original_litres)} <span className="font-normal text-muted-foreground">when the case was opened{c.original_severity ? `, ${c.original_severity}` : ""}</span></dd>
+                  <dt className="text-muted-foreground">Difference now</dt><dd className="font-medium tabular-nums">{fig(c.amount, c.litres)} <span className="font-normal text-muted-foreground">— {CASE_STATE[c.current_state] ?? c.current_state}{c.current_checked_at ? `, checked ${formatDateTime(c.current_checked_at, ws.org.timezone)}` : ""}</span></dd>
+                  <dt className="text-muted-foreground">Verification</dt><dd>{c.current_verification ? (VERIFICATION[c.current_verification] ?? c.current_verification) : "—"}</dd>
                   <dt className="text-muted-foreground">Source</dt><dd>{c.source_type === "shift" ? <Link to="/operations/shifts/$shiftId" params={{ shiftId: c.source_id }} className="font-semibold text-gold-deep hover:underline">Shift report</Link> : c.source_type.replace(/_/g, " ")}</dd>
                   <dt className="text-muted-foreground">Reviewer</dt><dd>{c.assigned_to ? who(c.assigned_to) : "Unassigned"}</dd>
                   <dt className="text-muted-foreground">Respond by</dt><dd>{c.response_due_at ? formatDateTime(c.response_due_at, ws.org.timezone) : "—"}</dd>
@@ -105,7 +107,7 @@ function CasePage() {
                 </div>
                 {canDecide && c.status !== "closed" && c.opened_by === ws.user.id && <p className="mt-3 text-sm text-muted-foreground">This case was raised by your own report, so someone else must close it.</p>}
               </Panel>
-              <Panel title="Evidence" description="Private files; each link opens for two minutes. Attach only documents photographed or scanned in a safe place."
+              <Panel title="Evidence" description="Private files linked to this case only; each link opens for two minutes. Attach only documents photographed or scanned in a safe place. Evidence supports a claim; it is not proof of payment."
                 action={canComment ? (
                   <label className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground">
                     <FileUp className="size-4" /> {upload.isPending ? "Uploading…" : "Attach file"}
@@ -122,7 +124,7 @@ function CasePage() {
                 <DataTable rows={b.events} rowKey={(r) => r.id} empty="No history." minWidth={520}
                   columns={[
                     { header: "When", cell: (r) => formatDateTime(r.created_at, ws.org.timezone) },
-                    { header: "Event", cell: (r) => r.event_type.replace(/^./, (ch) => ch.toUpperCase()) },
+                    { header: "Event", cell: (r) => (EVENT_LABEL[r.event_type] ?? r.event_type.replace(/^./, (ch) => ch.toUpperCase())) },
                     { header: "By", cell: (r) => (r.actor_id ? who(r.actor_id) : "System rule") },
                     { header: "Note", cell: (r) => r.note ?? "—" },
                   ]} />
@@ -133,14 +135,14 @@ function CasePage() {
       </Loadable>
       <FormDialog open={dialog === "comment"} onOpenChange={(o) => !o && setDialog(null)} title="Add comment" description="Comments are kept in the case history." pending={comment.isPending} submitLabel="Add"
         fields={[{ name: "note", label: "Comment", type: "textarea", required: true }]} onSubmit={(v) => comment.mutate(v)} />
-      <FormDialog open={dialog === "assign"} onOpenChange={(o) => !o && setDialog(null)} title="Assign reviewer" description="The reviewer must be an active member of the organization." pending={assign.isPending} submitLabel="Assign"
+      <FormDialog open={dialog === "assign"} onOpenChange={(o) => !o && setDialog(null)} title="Assign reviewer" description="The reviewer must be an active member who may review this kind of case at this station." pending={assign.isPending} submitLabel="Assign"
         fields={[
           { name: "assignee", label: "Reviewer", type: "select", required: true, options: members.data ?? [] },
           { name: "due", label: "Respond by", type: "datetime", hint: "Leave empty to keep the station's standard response time." },
         ]} onSubmit={(v) => assign.mutate(v)} />
       <FormDialog open={dialog === "close"} onOpenChange={(o) => !o && setDialog(null)} title="Close case" description="Closing records how the difference was resolved. It does not change any figure; a stock correction is made with an approved adjustment." pending={close.isPending} submitLabel="Close case"
         fields={[
-          { name: "resolution", label: "Resolution", type: "select", required: true, options: [{ value: "explained", label: "Explained" }, { value: "approved_adjustment", label: "Resolved by an approved adjustment" }, { value: "no_action_needed", label: "No action needed" }, { value: "escalated", label: "Escalated outside GoFuel AI" }] },
+          { name: "resolution", label: "Resolution", type: "select", required: true, options: [...(query.data?.c.current_state === "within_tolerance" ? [{ value: "corrected_at_source", label: "Corrected at source: the record now agrees" }] : []), { value: "explained", label: "Explained" }, { value: "approved_adjustment", label: "Resolved by an approved adjustment" }, { value: "no_action_needed", label: "No action needed" }, { value: "escalated", label: "Escalated outside GoFuel AI" }] },
           { name: "reason", label: "Reason", type: "textarea", required: true },
         ]} onSubmit={(v) => close.mutate(v)} />
       <FormDialog open={dialog === "reopen"} onOpenChange={(o) => !o && setDialog(null)} title="Reopen case" description="The earlier closure stays in the history." pending={reopen.isPending} submitLabel="Reopen"

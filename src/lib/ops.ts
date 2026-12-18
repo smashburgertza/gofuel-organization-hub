@@ -105,7 +105,7 @@ export const MONEY_CATEGORY: Record<string, string> = {
   sale_bank_transfer: "Bank transfer sales",
   sale_credit: "Credit sales",
   sale_other: "Other approved sales",
-  sale_discount: "Approved discount",
+  sale_discount: "Discount",
   debtor_collection_cash: "Debt collected in cash",
   prepayment_cash: "Customer prepayment in cash",
   cash_transfer_in: "Cash received from head office or another till",
@@ -178,48 +178,109 @@ export interface FuelOverview {
   valuation: string;
 }
 
+/** Stock gap totals: balances per tank, with shortages and surpluses kept apart. */
+export interface GapTotals {
+  unit: string; tanks: number;
+  outstanding_shortage_litres: Dec; outstanding_surplus_litres: Dec; tanks_short: number; tanks_over: number; tanks_unknown: number; tanks_stale: number;
+  net_change_worse_litres: Dec; net_change_better_litres: Dec; tanks_change_unknown: number;
+  adverse_movement_litres: Dec; recovery_litres: Dec; throughput_litres: Dec;
+  readings_usable: number; readings_approximate: number; readings_not_comparable: number; readings_with_evidence: number;
+  tank_days_without_reading: number; last_reading_at: string | null;
+  station_id?: string; station_code?: string; product_id?: string; product_code?: string; product_name?: string;
+}
+export interface GapPoint { gap: Dec; at: string; business_date: string; kind: string; shift_id: string | null; validity: string; verification: string; physical?: Dec; book?: Dec }
+export interface GapTank {
+  tank_id: string; code: string; station_id: string; station_code: string; station_name: string; product_code: string; product_name: string;
+  baseline: GapPoint | null; baseline_basis: string; first_in_period: GapPoint | null; ending: GapPoint | null;
+  outstanding_gap: Dec | null; outstanding_state: "current" | "stale" | "unknown"; days_since_reading: number | null;
+  net_change: Dec | null; change_since_first_reading: Dec | null; adverse_movement: Dec; recovery: Dec;
+  throughput_litres: Dec; net_change_pct_of_throughput: Dec | null; book_adjustments_litres: Dec;
+  observations: { usable: number; approximate: number; not_comparable: number; with_evidence: number }; days_without_reading: number;
+  series: { at: string; business_date: string; kind: string; reading_id: string; shift_id: string | null; physical: Dec; book: Dec; gap: Dec; change: Dec | null; validity: string; usable: boolean; verification: string }[];
+}
+export interface GapAnalysis { scope: { from: string; to: string; unit: string }; tanks: GapTank[]; totals: GapTotals; by_station: GapTotals[]; by_product: GapTotals[]; basis: string }
+
+export const GAP_VALIDITY: Record<string, string> = {
+  valid: "Comparable",
+  estimated_allocation: "Estimated share of a nozzle with several tanks",
+  cutoff_misaligned: "Tank and meter read more than 30 minutes apart",
+  overlapping_shift: "Not comparable: another shift was drawing from this tank",
+  shift_in_progress: "Not comparable: a shift was drawing from this tank",
+  delivery_awaiting_decision: "Not comparable: a delivery is waiting for a decision",
+  stale_reconciliation: "Not comparable: the report must be reconciled again",
+  no_book_balance: "Not comparable: the tank has no book stock yet",
+};
+export const GAP_READING_KIND: Record<string, string> = { shift_closing: "Shift closing", shift_opening: "Shift opening", spot: "Spot reading" };
+
+export const CASE_STATUS: Record<string, { label: string; tone: "success" | "warning" | "neutral" | "danger" | "gold" }> = {
+  open: { label: "Open", tone: "warning" },
+  assigned: { label: "Assigned", tone: "warning" },
+  awaiting_closure: { label: "Corrected, awaiting independent closure", tone: "gold" },
+  closed: { label: "Closed", tone: "success" },
+};
+export const CASE_STATE: Record<string, string> = {
+  outstanding: "Difference still beyond tolerance",
+  within_tolerance: "Now zero or within tolerance",
+  source_unavailable: "Source not available at the last calculation",
+  stale: "Figures not current: the report is being corrected or must be reconciled again",
+};
+export const EVIDENCE_SUBJECT: Record<string, string> = {
+  shift: "Shift report in general", cash_count: "Cash count", fiscal_report: "Fiscal report", pump_reading: "Meter reading", tank_reading: "Tank reading",
+  money_record: "Money entry", delivery: "Delivery", transfer: "Transfer", adjustment: "Stock adjustment", meter_event: "Meter event",
+  calibration_chart: "Calibration chart", incident: "Incident", case: "Discrepancy case", daily_report: "Daily report",
+};
+
 export interface OpsDashboard {
   scope: { from: string; to: string; station_count: number };
+  can: { operations: boolean; sales: boolean; cash: boolean; sales_hidden_stations: number; cash_hidden_stations: number };
   totals: {
-    gross_litres: Dec; non_sale_litres: Dec; saleable_litres: Dec; expected_sales: Dec; declared_sales: Dec; sales_gap: Dec;
-    cash_variance: Dec; fuel_variance_litres: Dec; reports_in_figures: number; last_submitted_at: string | null;
+    gross_litres: Dec | null; non_sale_litres: Dec | null; saleable_litres: Dec | null; expected_sales: Dec | null; declared_sales: Dec | null; sales_gap: Dec | null;
+    sales_gap_under: Dec | null; sales_gap_over: Dec | null; cash_variance: Dec | null; cash_shortage: Dec | null; cash_surplus: Dec | null;
+    reports_in_figures: number; last_submitted_at: string | null;
   };
+  stock_gap: GapTotals | null; stock_gap_basis: string | null;
   shifts: { total: number; open: number; correction_requested: number; submitted: number; approved: number; late: number; needs_rereconciliation: number };
   statuses: Record<string, number>;
-  cases: { open: number; critical: number; overdue: number };
+  cases: { open: number; critical: number; overdue: number; awaiting_closure: number; reopened: number; figures_not_current: number };
   awaiting_accounting: number;
   tenders: Record<string, Dec>;
-  fiscal: { reports_with_fiscal: number; reports_without_fiscal: number; fiscal_total: Dec | null; expected_for_those: Dec | null; gap: Dec | null };
-  products: { product_id: string; code: string; name: string; gross_litres: Dec; saleable_litres: Dec; non_sale_litres: Dec; expected_sales: Dec }[];
-  nozzles: { nozzle_id: string; code: string; pump_code: string; product_code: string; station_code: string; gross_litres: Dec; saleable_litres: Dec; expected_sales: Dec; reports: number }[];
+  fiscal: { reports_with_fiscal: number; reports_without_fiscal: number; fiscal_total: Dec | null; expected_for_those: Dec | null; gap: Dec | null } | null;
+  products: { product_id: string; code: string; name: string; gross_litres: Dec; saleable_litres: Dec; non_sale_litres: Dec; expected_sales: Dec | null }[];
+  nozzles: { nozzle_id: string; code: string; pump_code: string; product_code: string; station_code: string; gross_litres: Dec; saleable_litres: Dec; expected_sales: Dec | null; reports: number }[];
   stations: {
-    station_id: string; code: string; name: string; saleable_litres: Dec; expected_sales: Dec; declared_sales: Dec; sales_gap: Dec; cash_variance: Dec;
-    fuel_variance_litres: Dec; reports: number; last_submitted_at: string | null; open_shifts: number; awaiting_review: number; open_cases: number;
+    station_id: string; code: string; name: string; can: { operations: boolean; sales: boolean; cash: boolean };
+    saleable_litres: Dec | null; expected_sales: Dec | null; declared_sales: Dec | null; sales_gap: Dec | null; cash_variance: Dec | null;
+    stock_gap: GapTotals | null; reports: number; last_submitted_at: string | null; open_shifts: number; awaiting_review: number; open_cases: number;
   }[];
-  daily: { date: string; saleable_litres: Dec; expected_sales: Dec; reports: number }[];
+  daily: { date: string; saleable_litres: Dec | null; expected_sales: Dec | null; reports: number }[];
   basis: string;
 }
 
 export interface CalcSegment {
   from_reading: Dec; to_reading: Dec; from_at: string; to_at: string; to_kind: string; meter_event: string | null;
-  gross_litres: Dec; non_sale_litres: Dec; saleable_litres: Dec; price: Dec; value: Dec;
+  gross_litres: Dec; non_sale_litres: Dec; saleable_litres: Dec; price: Dec; value?: Dec;
 }
 export interface CalcResult {
   source: string; tank_id?: string; verification: string; status: string; unit: string;
   expected: Dec | null; actual: Dec | null; variance: Dec | null; tolerance: Dec | null; denominator: Dec | null; variance_pct: Dec | null; note: string;
+  opening_gap?: Dec | null; change_in_shift?: Dec | null; comparison?: string;
 }
 export interface ShiftCalc {
   ok: boolean; problem?: string; formula_version: string;
-  nozzles: { nozzle_id: string; code: string; pump_code: string; product_code: string; gross_litres: Dec; non_sale_litres: Dec; saleable_litres: Dec; expected_sales: Dec; segments: CalcSegment[] }[];
+  nozzles: { nozzle_id: string; code: string; pump_code: string; product_code: string; gross_litres: Dec; non_sale_litres: Dec; saleable_litres: Dec; expected_sales?: Dec; segments: CalcSegment[] }[];
   products: { product_id: string; code: string; name: string; gross_litres: Dec; non_sale_litres: Dec; saleable_litres: Dec; expected_sales: Dec }[];
   tanks: {
     tank_id: string; code: string; opening_book: Dec; received: Dec; transfer_in: Dec; transfer_out: Dec; adjustments: Dec; other_movements: Dec;
     gross_dispensed: Dec; returned_to_tank: Dec; expected_book: Dec; physical: Dec; variance: Dec; tolerance: Dec; variance_pct: Dec | null; status: string; above_safe_capacity: boolean;
+    opening_gap?: Dec | null; change_in_shift?: Dec | null; comparison?: string; book_negative?: boolean;
   }[];
   money: Record<string, Dec | null>;
-  totals: Record<string, Dec>;
+  totals: Record<string, Dec | undefined>;
   results: CalcResult[];
   overall_status: string; has_discrepancy: boolean;
+  /** Present when parts were left out because the reader may not see sales or cash figures. */
+  redacted?: { sales: boolean; cash: boolean };
+  declarations?: { undecided: number; approved: number; rejected: number; note: string };
 }
 
 export const fuelOverviewQuery = (orgId: string, entityId: string | null, stationId: string | null) => ({
@@ -231,6 +292,34 @@ export const opsDashboardQuery = (orgId: string, from: string, to: string, entit
   queryKey: ["ops", "dashboard", orgId, from, to, entityId, stationId] as const,
   queryFn: () => rpc<OpsDashboard>("ops_dashboard", { _org: orgId, _from: from, _to: to, ...(entityId && !stationId ? { _entity: entityId } : {}), ...(stationId ? { _station: stationId } : {}) }),
 });
+
+const scopeArgs = (entityId: string | null, stationId: string | null) => ({ ...(entityId && !stationId ? { _entity: entityId } : {}), ...(stationId ? { _station: stationId } : {}) });
+
+export const gapAnalysisQuery = (orgId: string, from: string, to: string, entityId: string | null, stationId: string | null) => ({
+  queryKey: ["ops", "gap-analysis", orgId, from, to, entityId, stationId] as const,
+  queryFn: () => rpc<GapAnalysis>("tank_gap_analysis", { _org: orgId, _from: from, _to: to, ...scopeArgs(entityId, stationId) }),
+});
+
+/** Where an evidence file must be stored: organization / station / the uploader's own folder. The server refuses any other place. */
+export function evidencePath(orgId: string, stationId: string, userId: string, fileName: string): string {
+  return `${orgId}/${stationId}/${userId}/${crypto.randomUUID()}-${fileName.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-80)}`;
+}
+export const EVIDENCE_TYPES = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
+
+/** Uploads one file to private storage and links it to exactly one record. The server checks the stored file, not what the browser says. */
+export async function attachEvidence(a: { orgId: string; stationId: string; userId: string; subjectType: string; subjectId: string; file: File }): Promise<void> {
+  if (!EVIDENCE_TYPES.includes(a.file.type)) throw new Error("Only JPEG, PNG, WebP or PDF files are accepted");
+  if (a.file.size > 10 * 1024 * 1024) throw new Error("Files must be 10 MB or smaller");
+  const path = evidencePath(a.orgId, a.stationId, a.userId, a.file.name);
+  const { error } = await db.storage.from("evidence").upload(path, a.file, { contentType: a.file.type, upsert: false });
+  if (error) throw new Error(error.message);
+  await rpc("register_evidence", { _station: a.stationId, _subject_type: a.subjectType, _subject_id: a.subjectId, _storage_path: path, _file_name: a.file.name, _mime_type: a.file.type, _size_bytes: a.file.size });
+}
+export async function evidenceUrl(path: string): Promise<string> {
+  const { data, error } = await db.storage.from("evidence").createSignedUrl(path, 120);
+  if (error || !data) throw new Error(error?.message ?? "The file could not be opened");
+  return data.signedUrl;
+}
 
 /** The instant a business date starts in the organization's time zone, for filtering timestamps by date. */
 export function dayStartIso(isoDate: string, timeZone: string): string {

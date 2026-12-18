@@ -1,8 +1,21 @@
 # Implementation status
 
-Last updated: 17 December 2026 (Phase 2 — fuel operations)
+Last updated: 18 December 2026 (Phase 2 hardening after the independent review)
 
-**Gate: Phase 2 is built and tested for internal development and awaits independent review and the owner's go-ahead. It is not approved, not published and not production ready. Phase 3 has not been started.** Phase 1 carries a conditional owner approval for internal Phase 2 development only; its pre-commercial gates are listed below and remain open.
+**Gate: OPEN. Phase 2 and its hardening round are built and tested for internal development and await independent review and the owner's go-ahead. Not approved, not published, not production ready. Phase 3 has not been started.** Phase 1 carries a conditional owner approval for internal Phase 2 development only; its pre-commercial gates are listed below and remain open.
+
+## Phase 2 hardening (18 December 2026)
+Seven findings of the independent Phase 2 review were reproduced on commit `d02de2a` and fixed by migrations 0018–0023 with matching screen changes. Full report with before and after, role matrix, tests, data counts, what is not verified and the owner decisions: **`docs/PHASE2_HARDENING.md`**.
+
+| Suite | Result |
+| --- | --- |
+| Phase 2 database suite | 400 passed, 0 failed |
+| Phase 1 regression | 225 passed, 0 failed |
+| Concurrency, independent sessions | 13 passed, 0 failed |
+| Browser, desktop and phone | 21 passed, 0 failed |
+| Unit tests; type check; production build | 26 passed; clean; exit 0 |
+
+Statements below this section describe the 17 December state. Where the hardening changed a rule, the hardening report and the rule documents are authoritative. In particular: the raw result files named below were never saved in the repository; a corrected case now waits for independent closure instead of staying open with its old figure; evidence upload and download, shift submission, transfer receipt and ledger posting races have now been exercised.
 
 ## Phase 1 gates carried forward
 | Gate | Status | Evidence |

@@ -44,3 +44,7 @@ use the editor.
 - Operations RPCs resolve the station from the record and check it with `ops_station` / `ops_scope`; application users only read operations tables. Why: one write path with separation of duties.
 - Operational approval never posts to the ledger; it writes `pending_posting_events` with a stable versioned reference for the accounting phase to consume once. Why: no revenue or cost is recognised from unvalidated operations.
 - Book stock changes only through `ops_move` (append-only movements, reversals for corrections); physical readings never overwrite it. Why: variance must stay visible.
+- Records that mix operations with money (`shifts`, `reconciliation_runs`, `daily_station_reports`) are read through the redacting RPCs (`shift_view`, `shift_list`, `daily_report_list`, `ops_dashboard`), never by direct select of their money columns or JSON. Why: least privilege must hold inside embedded results.
+- A stock gap is a balance per tank: aggregate with `ops_tank_gaps` (outstanding, baseline, net change), never by summing shift variances; a missing baseline is unknown. Why: summing repeats the same shortage.
+- An approved report is never recalculated in place and an approved day is never changed: reopen with a new version, supersede events, reapprove. Why: approval, run and accounting events must describe the same figures.
+- Evidence is linked to one record under `<org>/<station>/<uploader>/` and raises only that record's source. Why: a generic attachment must not upgrade unrelated sources.

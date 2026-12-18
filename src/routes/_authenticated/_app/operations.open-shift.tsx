@@ -4,8 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Check, ChevronLeft, ChevronRight, Plus, Trash2 } from "lucide-react";
 
 import { useWorkspace, type StationRow } from "@/lib/workspace";
-import { addDays, db, DECIMAL, fuelOverviewQuery, list, newKey, rpc, type OverviewNozzle } from "@/lib/ops";
-import { businessToday } from "@/lib/dates";
+import { db, DECIMAL, fuelOverviewQuery, list, newKey, rpc, type OverviewNozzle } from "@/lib/ops";
 import { formatDate, formatMoney, formatQuantity } from "@/lib/format";
 import { pageHead } from "@/lib/head";
 import { cn } from "@/lib/utils";
@@ -25,7 +24,7 @@ export const Route = createFileRoute("/_authenticated/_app/operations/open-shift
 });
 
 interface Draft {
-  key: string; step: number; businessDate: string; templateId: string; name: string;
+  key: string; step: number; templateId: string; name: string;
   staff: { person_name: string; duty: string }[]; excluded: string[]; metersConfirmed: boolean;
   tanks: Record<string, string>; float: string; floatNote: string; notes: string; confirmed: boolean;
 }
@@ -39,7 +38,26 @@ function OpenShiftPage() {
   if (!ws.can("operations.create", { entityId: station.legal_entity_id, stationId: station.id })) {
     return <div><PageHeader section="Fuel Operations" title="Open Shift" description="Guided opening of a shift." /><EmptyState title="Opening shifts is not part of your role at this station" description="A station manager or supervisor opens shifts." /></div>;
   }
-  return <Wizard key={station.id} station={station} />;
+  return <Gate key={station.id} station={station} />;
+}
+
+interface BusinessDay { business_date: string; day_start: string; locked: boolean }
+
+/** The business day is worked out by the server from the station's day start and the organization's time zone; it is never chosen here. */
+function Gate({ station }: { station: StationRow }) {
+  const day = useQuery({ queryKey: ["ops", "business-day", station.id], queryFn: () => rpc<BusinessDay>("station_business_day", { _station: station.id }), refetchOnWindowFocus: true });
+  const head = <PageHeader section="Fuel Operations" title="Open Shift" description={`${station.code} – ${station.name}`} actions={<Connectivity />} />;
+  return (
+    <div className="mx-auto max-w-3xl">
+      {head}
+      <Loadable query={day}>
+        {(d) => (d.locked ? (
+          <EmptyState title={`The business day ${formatDate(d.business_date)} is closed`}
+            description={`Its daily report is approved and locked, so no shift can be added to it. The next business day starts at ${d.day_start.slice(0, 5)}. A late entry for a closed day needs a separately authorised correction, which is not available yet.`} />
+        ) : <Wizard station={station} day={d} />)}
+      </Loadable>
+    </div>
+  );
 }
 
 function nozzleProblem(n: OverviewNozzle): string | null {
@@ -51,10 +69,10 @@ function nozzleProblem(n: OverviewNozzle): string | null {
   return null;
 }
 
-function Wizard({ station }: { station: StationRow }) {
+function Wizard({ station, day }: { station: StationRow; day: BusinessDay }) {
   const ws = useWorkspace();
   const navigate = useNavigate();
-  const today = businessToday(new Date(), ws.org.timezone);
+  const canCash = ws.can("cash.create", { entityId: station.legal_entity_id, stationId: station.id });
   const fuel = useQuery(fuelOverviewQuery(ws.org.id, null, station.id));
   const config = useQuery({
     queryKey: ["ops", "open-config", station.id],
@@ -67,16 +85,16 @@ function Wizard({ station }: { station: StationRow }) {
     },
   });
   const [draft, setDraft] = useState<Draft>(() => {
-    const blank: Draft = { key: newKey(), step: 0, businessDate: today, templateId: "", name: "", staff: [{ person_name: "", duty: "supervisor" }], excluded: [], metersConfirmed: false, tanks: {}, float: "", floatNote: "", notes: "", confirmed: false };
+    const blank: Draft = { key: newKey(), step: 0, templateId: "", name: "", staff: [{ person_name: "", duty: "supervisor" }], excluded: [], metersConfirmed: false, tanks: {}, float: "", floatNote: "", notes: "", confirmed: false };
     try {
       const saved = window.localStorage.getItem(draftKey(station.id));
-      if (saved) { const d = JSON.parse(saved) as Draft; if (d.businessDate >= addDays(today, -1)) return { ...blank, ...d, confirmed: false }; }
+      if (saved) { const d = JSON.parse(saved) as Draft & { day?: string }; if (d.day === day.business_date) return { ...blank, ...d, confirmed: false }; }
     } catch { /* an unreadable draft is ignored */ }
     return blank;
   });
   const [resumed] = useState(() => window.localStorage.getItem(draftKey(station.id)) !== null);
   const [error, setError] = useState<string | null>(null);
-  useEffect(() => { window.localStorage.setItem(draftKey(station.id), JSON.stringify(draft)); }, [draft, station.id]);
+  useEffect(() => { window.localStorage.setItem(draftKey(station.id), JSON.stringify({ ...draft, day: day.business_date })); }, [draft, station.id, day.business_date]);
   const set = (patch: Partial<Draft>) => { setDraft((d) => ({ ...d, ...patch })); setError(null); };
 
   const nozzles = useMemo(() => fuel.data?.nozzles ?? [], [fuel.data]);
@@ -88,10 +106,10 @@ function Wizard({ station }: { station: StationRow }) {
   const standardFloat = config.data?.standardFloat ?? "0.00";
 
   const open = useAct(() => rpc<string>("open_shift", {
-    _station: station.id, _business_date: draft.businessDate, _name: draft.name.trim(), _template: draft.templateId || null,
+    _station: station.id, _business_date: day.business_date, _name: draft.name.trim(), _template: draft.templateId || null,
     _nozzles: chosen.map((n) => ({ nozzle_id: n.id, reading: n.current_reading })),
     _tanks: tanks.map((t) => (t.measurement_method === "manual_dip" ? { tank_id: t.id, dip_mm: draft.tanks[t.id] } : { tank_id: t.id, volume_litres: draft.tanks[t.id] })),
-    _float: draft.float, _float_note: draft.floatNote, _staff: staff, _notes: draft.notes, _idempotency_key: draft.key,
+    _float: canCash ? draft.float : null, _float_note: canCash ? draft.floatNote : null, _staff: staff, _notes: draft.notes, _idempotency_key: draft.key,
   }).then((id) => { window.localStorage.removeItem(draftKey(station.id)); void navigate({ to: "/operations/shifts/$shiftId", params: { shiftId: id } }); }), "Shift opened");
 
   function check(step: number): string | null {
@@ -100,14 +118,13 @@ function Wizard({ station }: { station: StationRow }) {
     if (step === 2 && chosen.length === 0) return "Choose at least one nozzle.";
     if (step === 2 && !draft.metersConfirmed) return "Confirm that the carried-forward readings match the meters.";
     if (step === 3) { const missing = tanks.find((t) => !DECIMAL.test((draft.tanks[t.id] ?? "").trim())); if (missing) return `Enter the opening reading for tank ${missing.code}.`; }
-    if (step === 4 && !DECIMAL.test(draft.float.trim())) return "Enter the opening cash float (0 if there is none).";
+    if (step === 4 && canCash && !DECIMAL.test(draft.float.trim())) return "Enter the opening cash float (0 if there is none).";
     return null;
   }
   function next() { const e = check(draft.step); if (e) setError(e); else set({ step: draft.step + 1 }); }
 
   return (
-    <div className="mx-auto max-w-3xl">
-      <PageHeader section="Fuel Operations" title="Open Shift" description={`${station.code} – ${station.name}`} actions={<Connectivity />} />
+    <div>
       <ol className="mb-4 flex gap-1" aria-label="Steps">
         {STEPS.map((s, i) => (
           <li key={s} className={cn("h-1.5 flex-1 rounded-full", i <= draft.step ? "bg-primary" : "bg-border")} aria-current={i === draft.step ? "step" : undefined}><span className="sr-only">{s}</span></li>
@@ -123,15 +140,10 @@ function Wizard({ station }: { station: StationRow }) {
 
             {draft.step === 0 && (
               <div className="space-y-4">
-                <div className="space-y-1">
-                  <Label htmlFor="bd">Business date</Label>
-                  <Select value={draft.businessDate} onValueChange={(v) => set({ businessDate: v })}>
-                    <SelectTrigger id="bd" className="h-12"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value={today}>Today — {formatDate(today)}</SelectItem>
-                      <SelectItem value={addDays(today, -1)}>Yesterday — {formatDate(addDays(today, -1))} (a shift that runs past midnight)</SelectItem>
-                    </SelectContent>
-                  </Select>
+                <div className="rounded-lg border bg-accent/60 px-3 py-2 text-sm">
+                  <div className="text-xs font-medium text-muted-foreground">Business date</div>
+                  <div className="font-semibold">{formatDate(day.business_date)}</div>
+                  <p className="mt-0.5 text-xs text-muted-foreground">Set by the station's day start ({day.day_start.slice(0, 5)}). It cannot be chosen: a shift always belongs to the business day in which it opens.</p>
                 </div>
                 {(config.data?.templates.length ?? 0) > 0 && (
                   <div className="space-y-1">
@@ -208,15 +220,19 @@ function Wizard({ station }: { station: StationRow }) {
 
             {draft.step === 4 && (
               <div className="space-y-4">
-                <div className="space-y-1">
-                  <Label htmlFor="fl">Opening cash float ({ws.org.currency})</Label>
-                  <Input id="fl" className="h-14 text-xl font-bold tabular-nums" inputMode="decimal" value={draft.float} onChange={(e) => set({ float: e.target.value })} placeholder="0" />
-                  <p className="text-xs text-muted-foreground">Standard float for this station: {formatMoney(standardFloat, ws.org.currency)}.</p>
-                </div>
-                <div className="space-y-1">
-                  <Label htmlFor="fn">Explanation — required when the float differs from the standard float</Label>
-                  <Textarea id="fn" rows={2} value={draft.floatNote} onChange={(e) => set({ floatNote: e.target.value })} />
-                </div>
+                {canCash ? (
+                  <>
+                    <div className="space-y-1">
+                      <Label htmlFor="fl">Opening cash float ({ws.org.currency})</Label>
+                      <Input id="fl" className="h-14 text-xl font-bold tabular-nums" inputMode="decimal" value={draft.float} onChange={(e) => set({ float: e.target.value })} placeholder="0" />
+                      <p className="text-xs text-muted-foreground">Standard float for this station: {formatMoney(standardFloat, ws.org.currency)}.</p>
+                    </div>
+                    <div className="space-y-1">
+                      <Label htmlFor="fn">Explanation — required when the float differs from the standard float</Label>
+                      <Textarea id="fn" rows={2} value={draft.floatNote} onChange={(e) => set({ floatNote: e.target.value })} />
+                    </div>
+                  </>
+                ) : <Notice>Recording cash is not part of your role, so you do not declare a float. The station's standard float is carried and marked as not confirmed until a cashier or manager counts it.</Notice>}
                 <div className="space-y-1">
                   <Label htmlFor="nt">Opening notes or issues — optional</Label>
                   <Textarea id="nt" rows={2} value={draft.notes} onChange={(e) => set({ notes: e.target.value })} />
@@ -227,11 +243,11 @@ function Wizard({ station }: { station: StationRow }) {
             {draft.step === 5 && (
               <div className="space-y-3 text-sm">
                 <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2">
-                  <dt className="text-muted-foreground">Shift</dt><dd className="font-medium">{draft.name} — business date {formatDate(draft.businessDate)}</dd>
+                  <dt className="text-muted-foreground">Shift</dt><dd className="font-medium">{draft.name} — business date {formatDate(day.business_date)}</dd>
                   <dt className="text-muted-foreground">On duty</dt><dd>{staff.map((s) => `${s.person_name} (${s.duty})`).join(", ")}</dd>
                   <dt className="text-muted-foreground">Nozzles</dt><dd className="tabular-nums">{chosen.map((n) => `${n.code} ${formatQuantity(n.current_reading)}`).join(" · ")}</dd>
                   <dt className="text-muted-foreground">Tanks</dt><dd className="tabular-nums">{tanks.map((t) => `${t.code} ${formatQuantity(draft.tanks[t.id])} ${t.measurement_method === "manual_dip" ? "mm" : "L"}`).join(" · ")}</dd>
-                  <dt className="text-muted-foreground">Float</dt><dd className="tabular-nums">{formatMoney(draft.float, ws.org.currency)}{draft.floatNote ? ` — ${draft.floatNote}` : ""}</dd>
+                  <dt className="text-muted-foreground">Float</dt><dd className="tabular-nums">{canCash ? <>{formatMoney(draft.float, ws.org.currency)}{draft.floatNote ? ` — ${draft.floatNote}` : ""}</> : "Standard float, not confirmed"}</dd>
                 </dl>
                 <label className="flex items-start gap-3 rounded-lg border p-3">
                   <Checkbox className="mt-0.5 size-5" checked={draft.confirmed} onCheckedChange={(c) => set({ confirmed: c === true })} />
