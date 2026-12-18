@@ -127,6 +127,34 @@
       "when": 1797541716255,
       "tag": "0017_app_tests_phase2_harness_revision_4",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797628536967,
+      "tag": "0018_phase2_hardening_access_and_evidence",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797628551783,
+      "tag": "0019_phase2_hardening_engine",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797628554918,
+      "tag": "0020_phase2_hardening_stock_gap_and_case_correction",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797628652648,
+      "tag": "0021_phase2_hardening_fixes",
+      "breakpoints": true
     }
   ]
 }
