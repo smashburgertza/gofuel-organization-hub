@@ -23,10 +23,10 @@ describe("navigation registry", () => {
     }
   });
 
-  it("screens marked as working belong to Phases 1 and 2 and planned screens name a later phase", () => {
+  it("screens marked as working belong to Phases 1 to 3 and planned screens name a later phase", () => {
     for (const item of NAV.flatMap((s) => s.items)) {
       expect(PHASE_NAMES[item.phase], item.title).toBeDefined();
-      if (item.live) expect(item.phase, item.title).toBeLessThanOrEqual(2);
+      if (item.live) expect(item.phase, item.title).toBeLessThanOrEqual(3);
       else expect(item.phase, item.title).toBeGreaterThan(2);
     }
   });
@@ -38,6 +38,18 @@ describe("navigation registry", () => {
       "Fuel Transfers", "Tank Calibration Charts", "Inventory Adjustments", "Fuel Variance Analysis", "All Pumps", "Nozzle Configuration",
       "Meter History", "Sales Dashboard", "Payment Breakdown", "Fuel Prices", "Open Cases", "Station Performance", "Station Configuration", "Products"]) {
       expect(live.has(title), title).toBe(true);
+    }
+  });
+
+  it("the Phase 3 posting, statement and valuation screens are working, and cash, bank and expenses stay planned", () => {
+    const items = NAV.flatMap((s) => s.items);
+    for (const title of ["Operational Postings", "Chart of Accounts", "Journal Entries", "Trial Balance", "Profit and Loss", "Balance Sheet",
+      "Financial Periods", "Accounting Settings", "Inventory Valuation"]) {
+      expect(items.find((i) => i.title === title)?.live, title).toBeDefined();
+    }
+    for (const title of ["Cash Flow Statement", "Accounts Receivable", "Accounts Payable", "Financial Closing", "Tax Management", "Bank Reconciliation",
+      "Bank Deposits", "Record Expense", "Expense Approvals", "Pending Approvals"]) {
+      expect(items.find((i) => i.title === title)?.live, title).toBeUndefined();
     }
   });
 

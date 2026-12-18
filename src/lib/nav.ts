@@ -21,6 +21,8 @@ export type LivePath =
   | "/dashboard"
   | "/finance"
   | "/finance/general-ledger"
+  | "/finance/postings" | "/finance/settings" | "/finance/journals" | "/finance/chart-of-accounts" | "/finance/trial-balance"
+  | "/finance/profit-and-loss" | "/finance/balance-sheet" | "/finance/periods" | "/inventory/valuation"
   | "/stations" | "/stations/overview" | "/stations/performance" | "/stations/configuration"
   | "/operations" | "/operations/daily" | "/operations/open-shift" | "/operations/close-shift" | "/operations/shifts"
   | "/operations/pump-readings" | "/operations/tank-readings" | "/operations/daily-closing" | "/operations/reconciliation"
@@ -113,7 +115,7 @@ export const NAV: NavSection[] = [
     { t: "Tank Calibration Charts", live: "/inventory/calibration" },
     { t: "Inventory Adjustments", live: "/inventory/adjustments" },
     { t: "Fuel Variance Analysis", live: "/inventory/variance" },
-    { t: "Stock Forecast", p: 6 }, { t: "Inventory Valuation", p: 3 },
+    { t: "Stock Forecast", p: 6 }, { t: "Inventory Valuation", p: 3, live: "/inventory/valuation", m: "finance" },
   ]),
   section("Pumps and Dispensers", Gauge, "pumps", 2, [
     { t: "All Pumps", live: "/pumps" },
@@ -146,12 +148,18 @@ export const NAV: NavSection[] = [
   ]),
   section("Finance and Accounting", Landmark, "finance", 3, [
     { t: "Finance Dashboard", p: 1, live: "/finance" },
-    { t: "Chart of Accounts", m: "ledger" },
+    { t: "Operational Postings", live: "/finance/postings", m: "ledger" },
+    { t: "Chart of Accounts", live: "/finance/chart-of-accounts", m: "ledger" },
     { t: "General Ledger", p: 1, live: "/finance/general-ledger", m: "ledger" },
-    { t: "Journal Entries", m: "ledger" },
-    "Accounts Receivable", "Accounts Payable", "Trial Balance", "Profit and Loss", "Balance Sheet",
+    { t: "Journal Entries", live: "/finance/journals", m: "ledger" },
+    "Accounts Receivable", "Accounts Payable",
+    { t: "Trial Balance", live: "/finance/trial-balance", m: "ledger" },
+    { t: "Profit and Loss", live: "/finance/profit-and-loss" },
+    { t: "Balance Sheet", live: "/finance/balance-sheet" },
     "Cash Flow Statement", { t: "Fixed Assets", p: 7 }, { t: "Depreciation", p: 7 }, "Tax Management",
-    "Financial Periods", "Financial Closing", "Consolidation", "Accounting Settings",
+    { t: "Financial Periods", live: "/finance/periods", m: "ledger" },
+    "Financial Closing", "Consolidation",
+    { t: "Accounting Settings", live: "/finance/settings", m: "ledger" },
   ]),
   section("Cash and Bank", Wallet, "cash", 3, [
     "Cash Overview", "Station Cash", "Petty Cash", "Cash Transfers", "Bank Accounts", "Bank Deposits",

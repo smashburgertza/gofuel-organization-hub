@@ -20,7 +20,15 @@ import { Route as InviteTokenRouteImport } from './routes/invite.$token'
 import { Route as AuthenticatedAppDashboardRouteImport } from './routes/_authenticated/_app/dashboard'
 import { Route as AuthenticatedAppAuditLogsRouteImport } from './routes/_authenticated/_app/audit.logs'
 import { Route as AuthenticatedAppFinanceIndexRouteImport } from './routes/_authenticated/_app/finance.index'
+import { Route as AuthenticatedAppFinanceBalanceSheetRouteImport } from './routes/_authenticated/_app/finance.balance-sheet'
+import { Route as AuthenticatedAppFinanceChartOfAccountsRouteImport } from './routes/_authenticated/_app/finance.chart-of-accounts'
 import { Route as AuthenticatedAppFinanceGeneralLedgerRouteImport } from './routes/_authenticated/_app/finance.general-ledger'
+import { Route as AuthenticatedAppFinanceJournalsRouteImport } from './routes/_authenticated/_app/finance.journals'
+import { Route as AuthenticatedAppFinancePeriodsRouteImport } from './routes/_authenticated/_app/finance.periods'
+import { Route as AuthenticatedAppFinancePostingsRouteImport } from './routes/_authenticated/_app/finance.postings'
+import { Route as AuthenticatedAppFinanceProfitAndLossRouteImport } from './routes/_authenticated/_app/finance.profit-and-loss'
+import { Route as AuthenticatedAppFinanceSettingsRouteImport } from './routes/_authenticated/_app/finance.settings'
+import { Route as AuthenticatedAppFinanceTrialBalanceRouteImport } from './routes/_authenticated/_app/finance.trial-balance'
 import { Route as AuthenticatedAppInventoryIndexRouteImport } from './routes/_authenticated/_app/inventory.index'
 import { Route as AuthenticatedAppInventoryAdjustmentsRouteImport } from './routes/_authenticated/_app/inventory.adjustments'
 import { Route as AuthenticatedAppInventoryCalibrationRouteImport } from './routes/_authenticated/_app/inventory.calibration'
@@ -28,6 +36,7 @@ import { Route as AuthenticatedAppInventoryDeliveriesRouteImport } from './route
 import { Route as AuthenticatedAppInventoryMovementsRouteImport } from './routes/_authenticated/_app/inventory.movements'
 import { Route as AuthenticatedAppInventoryTanksRouteImport } from './routes/_authenticated/_app/inventory.tanks'
 import { Route as AuthenticatedAppInventoryTransfersRouteImport } from './routes/_authenticated/_app/inventory.transfers'
+import { Route as AuthenticatedAppInventoryValuationRouteImport } from './routes/_authenticated/_app/inventory.valuation'
 import { Route as AuthenticatedAppInventoryVarianceRouteImport } from './routes/_authenticated/_app/inventory.variance'
 import { Route as AuthenticatedAppOperationsIndexRouteImport } from './routes/_authenticated/_app/operations.index'
 import { Route as AuthenticatedAppOperationsCloseShiftRouteImport } from './routes/_authenticated/_app/operations.close-shift'
@@ -115,10 +124,58 @@ const AuthenticatedAppFinanceIndexRoute =
     path: '/finance/',
     getParentRoute: () => AuthenticatedAppRouteRoute,
   } as any)
+const AuthenticatedAppFinanceBalanceSheetRoute =
+  AuthenticatedAppFinanceBalanceSheetRouteImport.update({
+    id: '/finance/balance-sheet',
+    path: '/finance/balance-sheet',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
+const AuthenticatedAppFinanceChartOfAccountsRoute =
+  AuthenticatedAppFinanceChartOfAccountsRouteImport.update({
+    id: '/finance/chart-of-accounts',
+    path: '/finance/chart-of-accounts',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
 const AuthenticatedAppFinanceGeneralLedgerRoute =
   AuthenticatedAppFinanceGeneralLedgerRouteImport.update({
     id: '/finance/general-ledger',
     path: '/finance/general-ledger',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
+const AuthenticatedAppFinanceJournalsRoute =
+  AuthenticatedAppFinanceJournalsRouteImport.update({
+    id: '/finance/journals',
+    path: '/finance/journals',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
+const AuthenticatedAppFinancePeriodsRoute =
+  AuthenticatedAppFinancePeriodsRouteImport.update({
+    id: '/finance/periods',
+    path: '/finance/periods',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
+const AuthenticatedAppFinancePostingsRoute =
+  AuthenticatedAppFinancePostingsRouteImport.update({
+    id: '/finance/postings',
+    path: '/finance/postings',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
+const AuthenticatedAppFinanceProfitAndLossRoute =
+  AuthenticatedAppFinanceProfitAndLossRouteImport.update({
+    id: '/finance/profit-and-loss',
+    path: '/finance/profit-and-loss',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
+const AuthenticatedAppFinanceSettingsRoute =
+  AuthenticatedAppFinanceSettingsRouteImport.update({
+    id: '/finance/settings',
+    path: '/finance/settings',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
+const AuthenticatedAppFinanceTrialBalanceRoute =
+  AuthenticatedAppFinanceTrialBalanceRouteImport.update({
+    id: '/finance/trial-balance',
+    path: '/finance/trial-balance',
     getParentRoute: () => AuthenticatedAppRouteRoute,
   } as any)
 const AuthenticatedAppInventoryIndexRoute =
@@ -161,6 +218,12 @@ const AuthenticatedAppInventoryTransfersRoute =
   AuthenticatedAppInventoryTransfersRouteImport.update({
     id: '/inventory/transfers',
     path: '/inventory/transfers',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
+const AuthenticatedAppInventoryValuationRoute =
+  AuthenticatedAppInventoryValuationRouteImport.update({
+    id: '/inventory/valuation',
+    path: '/inventory/valuation',
     getParentRoute: () => AuthenticatedAppRouteRoute,
   } as any)
 const AuthenticatedAppInventoryVarianceRoute =
@@ -353,13 +416,22 @@ export interface FileRoutesByFullPath {
   '/invite/$token': typeof InviteTokenRoute
   '/dashboard': typeof AuthenticatedAppDashboardRoute
   '/audit/logs': typeof AuthenticatedAppAuditLogsRoute
+  '/finance/balance-sheet': typeof AuthenticatedAppFinanceBalanceSheetRoute
+  '/finance/chart-of-accounts': typeof AuthenticatedAppFinanceChartOfAccountsRoute
   '/finance/general-ledger': typeof AuthenticatedAppFinanceGeneralLedgerRoute
+  '/finance/journals': typeof AuthenticatedAppFinanceJournalsRoute
+  '/finance/periods': typeof AuthenticatedAppFinancePeriodsRoute
+  '/finance/postings': typeof AuthenticatedAppFinancePostingsRoute
+  '/finance/profit-and-loss': typeof AuthenticatedAppFinanceProfitAndLossRoute
+  '/finance/settings': typeof AuthenticatedAppFinanceSettingsRoute
+  '/finance/trial-balance': typeof AuthenticatedAppFinanceTrialBalanceRoute
   '/inventory/adjustments': typeof AuthenticatedAppInventoryAdjustmentsRoute
   '/inventory/calibration': typeof AuthenticatedAppInventoryCalibrationRoute
   '/inventory/deliveries': typeof AuthenticatedAppInventoryDeliveriesRoute
   '/inventory/movements': typeof AuthenticatedAppInventoryMovementsRoute
   '/inventory/tanks': typeof AuthenticatedAppInventoryTanksRoute
   '/inventory/transfers': typeof AuthenticatedAppInventoryTransfersRoute
+  '/inventory/valuation': typeof AuthenticatedAppInventoryValuationRoute
   '/inventory/variance': typeof AuthenticatedAppInventoryVarianceRoute
   '/operations/close-shift': typeof AuthenticatedAppOperationsCloseShiftRoute
   '/operations/daily': typeof AuthenticatedAppOperationsDailyRoute
@@ -402,13 +474,22 @@ export interface FileRoutesByTo {
   '/invite/$token': typeof InviteTokenRoute
   '/dashboard': typeof AuthenticatedAppDashboardRoute
   '/audit/logs': typeof AuthenticatedAppAuditLogsRoute
+  '/finance/balance-sheet': typeof AuthenticatedAppFinanceBalanceSheetRoute
+  '/finance/chart-of-accounts': typeof AuthenticatedAppFinanceChartOfAccountsRoute
   '/finance/general-ledger': typeof AuthenticatedAppFinanceGeneralLedgerRoute
+  '/finance/journals': typeof AuthenticatedAppFinanceJournalsRoute
+  '/finance/periods': typeof AuthenticatedAppFinancePeriodsRoute
+  '/finance/postings': typeof AuthenticatedAppFinancePostingsRoute
+  '/finance/profit-and-loss': typeof AuthenticatedAppFinanceProfitAndLossRoute
+  '/finance/settings': typeof AuthenticatedAppFinanceSettingsRoute
+  '/finance/trial-balance': typeof AuthenticatedAppFinanceTrialBalanceRoute
   '/inventory/adjustments': typeof AuthenticatedAppInventoryAdjustmentsRoute
   '/inventory/calibration': typeof AuthenticatedAppInventoryCalibrationRoute
   '/inventory/deliveries': typeof AuthenticatedAppInventoryDeliveriesRoute
   '/inventory/movements': typeof AuthenticatedAppInventoryMovementsRoute
   '/inventory/tanks': typeof AuthenticatedAppInventoryTanksRoute
   '/inventory/transfers': typeof AuthenticatedAppInventoryTransfersRoute
+  '/inventory/valuation': typeof AuthenticatedAppInventoryValuationRoute
   '/inventory/variance': typeof AuthenticatedAppInventoryVarianceRoute
   '/operations/close-shift': typeof AuthenticatedAppOperationsCloseShiftRoute
   '/operations/daily': typeof AuthenticatedAppOperationsDailyRoute
@@ -454,13 +535,22 @@ export interface FileRoutesById {
   '/invite/$token': typeof InviteTokenRoute
   '/_authenticated/_app/dashboard': typeof AuthenticatedAppDashboardRoute
   '/_authenticated/_app/audit/logs': typeof AuthenticatedAppAuditLogsRoute
+  '/_authenticated/_app/finance/balance-sheet': typeof AuthenticatedAppFinanceBalanceSheetRoute
+  '/_authenticated/_app/finance/chart-of-accounts': typeof AuthenticatedAppFinanceChartOfAccountsRoute
   '/_authenticated/_app/finance/general-ledger': typeof AuthenticatedAppFinanceGeneralLedgerRoute
+  '/_authenticated/_app/finance/journals': typeof AuthenticatedAppFinanceJournalsRoute
+  '/_authenticated/_app/finance/periods': typeof AuthenticatedAppFinancePeriodsRoute
+  '/_authenticated/_app/finance/postings': typeof AuthenticatedAppFinancePostingsRoute
+  '/_authenticated/_app/finance/profit-and-loss': typeof AuthenticatedAppFinanceProfitAndLossRoute
+  '/_authenticated/_app/finance/settings': typeof AuthenticatedAppFinanceSettingsRoute
+  '/_authenticated/_app/finance/trial-balance': typeof AuthenticatedAppFinanceTrialBalanceRoute
   '/_authenticated/_app/inventory/adjustments': typeof AuthenticatedAppInventoryAdjustmentsRoute
   '/_authenticated/_app/inventory/calibration': typeof AuthenticatedAppInventoryCalibrationRoute
   '/_authenticated/_app/inventory/deliveries': typeof AuthenticatedAppInventoryDeliveriesRoute
   '/_authenticated/_app/inventory/movements': typeof AuthenticatedAppInventoryMovementsRoute
   '/_authenticated/_app/inventory/tanks': typeof AuthenticatedAppInventoryTanksRoute
   '/_authenticated/_app/inventory/transfers': typeof AuthenticatedAppInventoryTransfersRoute
+  '/_authenticated/_app/inventory/valuation': typeof AuthenticatedAppInventoryValuationRoute
   '/_authenticated/_app/inventory/variance': typeof AuthenticatedAppInventoryVarianceRoute
   '/_authenticated/_app/operations/close-shift': typeof AuthenticatedAppOperationsCloseShiftRoute
   '/_authenticated/_app/operations/daily': typeof AuthenticatedAppOperationsDailyRoute
@@ -505,13 +595,22 @@ export interface FileRouteTypes {
     | '/invite/$token'
     | '/dashboard'
     | '/audit/logs'
+    | '/finance/balance-sheet'
+    | '/finance/chart-of-accounts'
     | '/finance/general-ledger'
+    | '/finance/journals'
+    | '/finance/periods'
+    | '/finance/postings'
+    | '/finance/profit-and-loss'
+    | '/finance/settings'
+    | '/finance/trial-balance'
     | '/inventory/adjustments'
     | '/inventory/calibration'
     | '/inventory/deliveries'
     | '/inventory/movements'
     | '/inventory/tanks'
     | '/inventory/transfers'
+    | '/inventory/valuation'
     | '/inventory/variance'
     | '/operations/close-shift'
     | '/operations/daily'
@@ -554,13 +653,22 @@ export interface FileRouteTypes {
     | '/invite/$token'
     | '/dashboard'
     | '/audit/logs'
+    | '/finance/balance-sheet'
+    | '/finance/chart-of-accounts'
     | '/finance/general-ledger'
+    | '/finance/journals'
+    | '/finance/periods'
+    | '/finance/postings'
+    | '/finance/profit-and-loss'
+    | '/finance/settings'
+    | '/finance/trial-balance'
     | '/inventory/adjustments'
     | '/inventory/calibration'
     | '/inventory/deliveries'
     | '/inventory/movements'
     | '/inventory/tanks'
     | '/inventory/transfers'
+    | '/inventory/valuation'
     | '/inventory/variance'
     | '/operations/close-shift'
     | '/operations/daily'
@@ -605,13 +713,22 @@ export interface FileRouteTypes {
     | '/invite/$token'
     | '/_authenticated/_app/dashboard'
     | '/_authenticated/_app/audit/logs'
+    | '/_authenticated/_app/finance/balance-sheet'
+    | '/_authenticated/_app/finance/chart-of-accounts'
     | '/_authenticated/_app/finance/general-ledger'
+    | '/_authenticated/_app/finance/journals'
+    | '/_authenticated/_app/finance/periods'
+    | '/_authenticated/_app/finance/postings'
+    | '/_authenticated/_app/finance/profit-and-loss'
+    | '/_authenticated/_app/finance/settings'
+    | '/_authenticated/_app/finance/trial-balance'
     | '/_authenticated/_app/inventory/adjustments'
     | '/_authenticated/_app/inventory/calibration'
     | '/_authenticated/_app/inventory/deliveries'
     | '/_authenticated/_app/inventory/movements'
     | '/_authenticated/_app/inventory/tanks'
     | '/_authenticated/_app/inventory/transfers'
+    | '/_authenticated/_app/inventory/valuation'
     | '/_authenticated/_app/inventory/variance'
     | '/_authenticated/_app/operations/close-shift'
     | '/_authenticated/_app/operations/daily'
@@ -733,11 +850,67 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppFinanceIndexRouteImport
       parentRoute: typeof AuthenticatedAppRouteRoute
     }
+    '/_authenticated/_app/finance/balance-sheet': {
+      id: '/_authenticated/_app/finance/balance-sheet'
+      path: '/finance/balance-sheet'
+      fullPath: '/finance/balance-sheet'
+      preLoaderRoute: typeof AuthenticatedAppFinanceBalanceSheetRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/_app/finance/chart-of-accounts': {
+      id: '/_authenticated/_app/finance/chart-of-accounts'
+      path: '/finance/chart-of-accounts'
+      fullPath: '/finance/chart-of-accounts'
+      preLoaderRoute: typeof AuthenticatedAppFinanceChartOfAccountsRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
     '/_authenticated/_app/finance/general-ledger': {
       id: '/_authenticated/_app/finance/general-ledger'
       path: '/finance/general-ledger'
       fullPath: '/finance/general-ledger'
       preLoaderRoute: typeof AuthenticatedAppFinanceGeneralLedgerRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/_app/finance/journals': {
+      id: '/_authenticated/_app/finance/journals'
+      path: '/finance/journals'
+      fullPath: '/finance/journals'
+      preLoaderRoute: typeof AuthenticatedAppFinanceJournalsRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/_app/finance/periods': {
+      id: '/_authenticated/_app/finance/periods'
+      path: '/finance/periods'
+      fullPath: '/finance/periods'
+      preLoaderRoute: typeof AuthenticatedAppFinancePeriodsRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/_app/finance/postings': {
+      id: '/_authenticated/_app/finance/postings'
+      path: '/finance/postings'
+      fullPath: '/finance/postings'
+      preLoaderRoute: typeof AuthenticatedAppFinancePostingsRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/_app/finance/profit-and-loss': {
+      id: '/_authenticated/_app/finance/profit-and-loss'
+      path: '/finance/profit-and-loss'
+      fullPath: '/finance/profit-and-loss'
+      preLoaderRoute: typeof AuthenticatedAppFinanceProfitAndLossRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/_app/finance/settings': {
+      id: '/_authenticated/_app/finance/settings'
+      path: '/finance/settings'
+      fullPath: '/finance/settings'
+      preLoaderRoute: typeof AuthenticatedAppFinanceSettingsRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/_app/finance/trial-balance': {
+      id: '/_authenticated/_app/finance/trial-balance'
+      path: '/finance/trial-balance'
+      fullPath: '/finance/trial-balance'
+      preLoaderRoute: typeof AuthenticatedAppFinanceTrialBalanceRouteImport
       parentRoute: typeof AuthenticatedAppRouteRoute
     }
     '/_authenticated/_app/inventory/': {
@@ -787,6 +960,13 @@ declare module '@tanstack/react-router' {
       path: '/inventory/transfers'
       fullPath: '/inventory/transfers'
       preLoaderRoute: typeof AuthenticatedAppInventoryTransfersRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/_app/inventory/valuation': {
+      id: '/_authenticated/_app/inventory/valuation'
+      path: '/inventory/valuation'
+      fullPath: '/inventory/valuation'
+      preLoaderRoute: typeof AuthenticatedAppInventoryValuationRouteImport
       parentRoute: typeof AuthenticatedAppRouteRoute
     }
     '/_authenticated/_app/inventory/variance': {
@@ -1005,13 +1185,22 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedAppRouteRouteChildren {
   AuthenticatedAppDashboardRoute: typeof AuthenticatedAppDashboardRoute
   AuthenticatedAppAuditLogsRoute: typeof AuthenticatedAppAuditLogsRoute
+  AuthenticatedAppFinanceBalanceSheetRoute: typeof AuthenticatedAppFinanceBalanceSheetRoute
+  AuthenticatedAppFinanceChartOfAccountsRoute: typeof AuthenticatedAppFinanceChartOfAccountsRoute
   AuthenticatedAppFinanceGeneralLedgerRoute: typeof AuthenticatedAppFinanceGeneralLedgerRoute
+  AuthenticatedAppFinanceJournalsRoute: typeof AuthenticatedAppFinanceJournalsRoute
+  AuthenticatedAppFinancePeriodsRoute: typeof AuthenticatedAppFinancePeriodsRoute
+  AuthenticatedAppFinancePostingsRoute: typeof AuthenticatedAppFinancePostingsRoute
+  AuthenticatedAppFinanceProfitAndLossRoute: typeof AuthenticatedAppFinanceProfitAndLossRoute
+  AuthenticatedAppFinanceSettingsRoute: typeof AuthenticatedAppFinanceSettingsRoute
+  AuthenticatedAppFinanceTrialBalanceRoute: typeof AuthenticatedAppFinanceTrialBalanceRoute
   AuthenticatedAppInventoryAdjustmentsRoute: typeof AuthenticatedAppInventoryAdjustmentsRoute
   AuthenticatedAppInventoryCalibrationRoute: typeof AuthenticatedAppInventoryCalibrationRoute
   AuthenticatedAppInventoryDeliveriesRoute: typeof AuthenticatedAppInventoryDeliveriesRoute
   AuthenticatedAppInventoryMovementsRoute: typeof AuthenticatedAppInventoryMovementsRoute
   AuthenticatedAppInventoryTanksRoute: typeof AuthenticatedAppInventoryTanksRoute
   AuthenticatedAppInventoryTransfersRoute: typeof AuthenticatedAppInventoryTransfersRoute
+  AuthenticatedAppInventoryValuationRoute: typeof AuthenticatedAppInventoryValuationRoute
   AuthenticatedAppInventoryVarianceRoute: typeof AuthenticatedAppInventoryVarianceRoute
   AuthenticatedAppOperationsCloseShiftRoute: typeof AuthenticatedAppOperationsCloseShiftRoute
   AuthenticatedAppOperationsDailyRoute: typeof AuthenticatedAppOperationsDailyRoute
@@ -1049,8 +1238,20 @@ interface AuthenticatedAppRouteRouteChildren {
 const AuthenticatedAppRouteRouteChildren: AuthenticatedAppRouteRouteChildren = {
   AuthenticatedAppDashboardRoute: AuthenticatedAppDashboardRoute,
   AuthenticatedAppAuditLogsRoute: AuthenticatedAppAuditLogsRoute,
+  AuthenticatedAppFinanceBalanceSheetRoute:
+    AuthenticatedAppFinanceBalanceSheetRoute,
+  AuthenticatedAppFinanceChartOfAccountsRoute:
+    AuthenticatedAppFinanceChartOfAccountsRoute,
   AuthenticatedAppFinanceGeneralLedgerRoute:
     AuthenticatedAppFinanceGeneralLedgerRoute,
+  AuthenticatedAppFinanceJournalsRoute: AuthenticatedAppFinanceJournalsRoute,
+  AuthenticatedAppFinancePeriodsRoute: AuthenticatedAppFinancePeriodsRoute,
+  AuthenticatedAppFinancePostingsRoute: AuthenticatedAppFinancePostingsRoute,
+  AuthenticatedAppFinanceProfitAndLossRoute:
+    AuthenticatedAppFinanceProfitAndLossRoute,
+  AuthenticatedAppFinanceSettingsRoute: AuthenticatedAppFinanceSettingsRoute,
+  AuthenticatedAppFinanceTrialBalanceRoute:
+    AuthenticatedAppFinanceTrialBalanceRoute,
   AuthenticatedAppInventoryAdjustmentsRoute:
     AuthenticatedAppInventoryAdjustmentsRoute,
   AuthenticatedAppInventoryCalibrationRoute:
@@ -1062,6 +1263,8 @@ const AuthenticatedAppRouteRouteChildren: AuthenticatedAppRouteRouteChildren = {
   AuthenticatedAppInventoryTanksRoute: AuthenticatedAppInventoryTanksRoute,
   AuthenticatedAppInventoryTransfersRoute:
     AuthenticatedAppInventoryTransfersRoute,
+  AuthenticatedAppInventoryValuationRoute:
+    AuthenticatedAppInventoryValuationRoute,
   AuthenticatedAppInventoryVarianceRoute:
     AuthenticatedAppInventoryVarianceRoute,
   AuthenticatedAppOperationsCloseShiftRoute:
