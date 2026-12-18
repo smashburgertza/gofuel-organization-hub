@@ -263,6 +263,32 @@ begin
   r := app_tests.chk(r, 'correct.superseded_record_cannot_be_posted', app_tests.p3_post(uFin, eSales2), 'ERR: This record was replaced by a newer version and cannot be posted');
   r := app_tests.chk(r, 'correct.earlier_posted_report_untouched', (select status from public.shifts where id = sh1) || '/' || (select count(*)::text from public.pending_posting_events where source_id = sh1 and status = 'posted'), 'approved/3');
 
+  -- ================= remaining posting rules, on a report written directly into the queue =================
+  -- (discounts, refunds, cash expenses, prepayments, electronic collections, cash handovers and an over; tax included at 18 percent)
+  insert into public.pending_posting_events (organization_id, legal_entity_id, station_id, event_type, source_type, source_id, source_ref, business_date, payload)
+  values (orgA, ent, s2, 'fuel_sales', 'shift', gen_random_uuid(), 'fixture:rules:fuel_sales', today, jsonb_build_object(
+            'products', jsonb_build_array(jsonb_build_object('product_id', pA, 'saleable_litres', '10.000', 'expected_sales', '30000.00')),
+            'tenders', jsonb_build_object('sale_cash', '29000.00', 'discounts', '2000.00', 'sales_gap', '1000.00'), 'declarations', jsonb_build_object('undecided', 0)))
+  returning id into eSales2;
+  insert into public.pending_posting_events (organization_id, legal_entity_id, station_id, event_type, source_type, source_id, source_ref, business_date, payload)
+  values (orgA, ent, s2, 'cash_custody', 'shift', gen_random_uuid(), 'fixture:rules:cash_custody', today, jsonb_build_object('declarations', jsonb_build_object('undecided', 0),
+            'money', jsonb_build_object('debtor_collection_electronic', '7000.00', 'prepayment_cash', '5000.00', 'prepayment_electronic', '3000.00', 'cash_transfer_out', '4000.00',
+                                        'cash_transfer_in', '6000.00', 'cash_expense', '1500.00', 'cash_refund', '1180.00', 'cash_variance', '250.00')))
+  returning id into eCash2;
+  y := app_tests.p3_post(uAcc, eSales2);
+  r := app_tests.chk(r, 'rules.discount_tax_and_an_over', y || ' | ' || app_tests.p3_journal(eSales2),
+    'posted/true | 1010 D 29000.00, 4095 D 1694.92, 4010 C 25423.73, 5010 D 26000.00, 1310 C 26000.00, 2100 C 4271.19, 1250 C 1000.00');
+  y := app_tests.p3_post(uAcc, eCash2);
+  r := app_tests.chk(r, 'rules.collections_prepayments_handovers_expenses_refunds_and_cash_over', y || ' | ' || app_tests.p3_journal(eCash2),
+    'posted/true | 1180 D 7000.00, 1200 C 7000.00, 1010 D 5000.00, 2300 C 5000.00, 1180 D 3000.00, 2300 C 3000.00, 1030 D 4000.00, 1010 C 4000.00, 1010 D 6000.00, 1030 C 6000.00, 6180 D 1500.00, 1010 C 1500.00, 4095 D 1000.00, 2100 D 180.00, 1010 C 1180.00, 1250 C 250.00, 1010 D 250.00');
+  insert into public.pending_posting_events (organization_id, legal_entity_id, station_id, event_type, source_type, source_id, source_ref, business_date, payload)
+  values (orgA, ent, s2, 'fuel_sales', 'shift', gen_random_uuid(), 'fixture:rules:undecided', today, jsonb_build_object(
+            'products', jsonb_build_array(jsonb_build_object('product_id', pA, 'saleable_litres', '1.000', 'expected_sales', '3000.00')),
+            'tenders', jsonb_build_object('sale_cash', '3000.00', 'sales_gap', '0.00'), 'declarations', jsonb_build_object('undecided', 1)))
+  returning id into eNs;
+  r := app_tests.chk(r, 'rules.report_with_undecided_declarations_is_not_posted', app_tests.p3_post(uAcc, eNs), 'ERR: This report contains discounts, expenses or refunds that nobody has approved or rejected. Reopen it, decide them and approve it again');
+  r := app_tests.chk(r, 'rules.every_journal_still_balances', (select count(*)::text from (select journal_entry_id from public.journal_lines where organization_id = orgA group by 1 having sum(debit) <> sum(credit)) q), '0');
+
   -- ================= mapping change and chart of accounts =================
   acc := app_tests.must(app_tests.run_as(uFin, format($q$select public.save_account(%L, null, '6195', 'Fuel used by generators', 'expense', 'operating', 'operating_expense', true)::text$q$, ent)));
   r := app_tests.chk(r, 'chart.duplicate_code_refused', app_tests.run_as(uFin, format($q$select public.save_account(%L, null, '6195', 'Again', 'expense', 'operating', 'operating_expense', true)::text$q$, ent)), 'ERR: An account with this code already exists');
@@ -273,13 +299,13 @@ begin
   y := app_tests.exec_as(uFin, format($q$select public.set_account_mapping(%L, 'internal_fuel_use', null, %L)$q$, ent, acc));
   r := app_tests.chk(r, 'setup.changing_a_mapping_withdraws_the_confirmation', y || '/' || (select coalesce(mappings_confirmed_at::text, 'unconfirmed') from public.accounting_settings where legal_entity_id = ent), 'OK/unconfirmed');
   r := app_tests.chk(r, 'chart.list_shows_use_and_balance', app_tests.run_as(uView, format($q$select (a->>'balance') || '/' || (a->>'used_for') || '/' || (c->>'can_configure') from public.chart_list(%L, %L) c, jsonb_array_elements(c->'rows') a where a->>'code' = '6195'$q$, orgA, ent)), '0.00/Internal fuel use and testing/false');
-  r := app_tests.chk(r, 'period.list_counts', app_tests.run_as(uAcc, format($q$select string_agg((p->>'status') || ':' || (p->>'journal_count') || ':' || (p->>'unposted'), ',') from public.period_list(%L, %L) l, jsonb_array_elements(l->'rows') p where (p->>'journal_count')::int > 0$q$, orgA, ent)), '%open:%:0%');
+  r := app_tests.chk(r, 'period.list_counts', app_tests.run_as(uAcc, format($q$select string_agg((p->>'status') || ':' || (p->>'journal_count') || ':' || (p->>'unposted'), ',') from public.period_list(%L, %L) l, jsonb_array_elements(l->'rows') p where (p->>'journal_count')::int > 0$q$, orgA, ent)), '%open:%:1%');
 
   -- ================= manual journals still work and stay separate =================
   x := app_tests.post(uFin, ent, today, 'P3-M1', jsonb_build_array(app_tests.ln(ent, '1100', 400000, 0), app_tests.ln(ent, '1030', 0, 400000)));
   y := app_tests.p3_bal(ent, '1030');
   x := left(x, 4) || '/' || y || '/' || left(app_tests.run_as(uFin, format($q$select public.reverse_journal((select id from public.journal_entries where legal_entity_id = %L and source_type = 'manual' and source_id = 'P3-M1'), 'Deposit not yet on the statement')::text$q$, ent)), 4);
-  r := app_tests.chk(r, 'manual.journal_posted_and_reversed_as_before', (x not like '%ERR%')::text || '/' || split_part(x, '/', 2) || '/' || app_tests.p3_bal(ent, '1030'), 'true/0.00/400000.00');
+  r := app_tests.chk(r, 'manual.journal_posted_and_reversed_as_before', (x not like '%ERR%')::text || '/' || split_part(x, '/', 2) || '/' || app_tests.p3_bal(ent, '1030'), 'true/-2000.00/398000.00');
 
   -- ================= catalogue =================
   r := app_tests.chk(r, 'catalog.rls_enabled_on_every_table', (select count(*)::text from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and not c.relrowsecurity), '0');
@@ -295,7 +321,7 @@ begin
   r := app_tests.chk(r, 'catalog.no_floating_point_columns', (select count(*)::text from information_schema.columns where table_schema = 'public' and data_type in ('real', 'double precision')), '0');
 
   -- ================= other organizations untouched =================
-  r := app_tests.chk(r, 'baseline.only_fixture_journals_created', ((select count(*) from public.journal_entries) - j0)::text || '/' || (select count(*)::text from public.journal_entries where organization_id = orgA), '12/12');
+  r := app_tests.chk(r, 'baseline.only_fixture_journals_created', ((select count(*) from public.journal_entries) - j0)::text || '/' || (select count(*)::text from public.journal_entries where organization_id = orgA), '14/14');
   r := app_tests.chk(r, 'baseline.demo_journals', (select count(*)::text from public.journal_entries where organization_id = demo), '4223');
   r := app_tests.chk(r, 'baseline.demo_journals_balanced', (select count(*)::text from (select journal_entry_id from public.journal_lines where organization_id = demo group by 1 having sum(debit) <> sum(credit)) q), '0');
   r := app_tests.chk(r, 'baseline.demo_november_revenue', (select sum(l.credit - l.debit)::text from public.journal_lines l join public.chart_of_accounts a on a.id = l.account_id where l.organization_id = demo and a.account_type = 'revenue' and l.entry_date between '2026-11-01' and '2026-11-30'), '2438382710.00');
