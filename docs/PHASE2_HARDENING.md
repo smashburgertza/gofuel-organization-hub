@@ -2,7 +2,9 @@
 
 Date: 18 December 2026 (UTC). Baseline: commit `d02de2a7066095f1851147a752b204db91600d80`. Code state of this report: see "Commit" at the end.
 
-**Gate: OPEN.** The seven findings are fixed in the database and on the screens and the checks below pass. The gate stays open for independent review, for the items listed under "Not verified or not built", and for the owner decisions at the end. Nothing was published. Phase 3 was not started. GoFuel AI is not production ready.
+**Update, 19 December 2026: the owner closed the Phase 2 gate and authorised Phase 3. No independent review of this round is on record; the lists under "Not verified or not built" and the owner decisions below still stand.**
+
+Status when this report was written — **Gate: OPEN.** The seven findings are fixed in the database and on the screens and the checks below pass. The gate stays open for independent review, for the items listed under "Not verified or not built", and for the owner decisions at the end. Nothing was published. Phase 3 was not started. GoFuel AI is not production ready.
 
 ## 1. Findings: before and after
 | # | Finding | Before (reproduced on the baseline) | After | Evidence |

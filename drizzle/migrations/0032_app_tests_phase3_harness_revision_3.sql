@@ -335,4 +335,3 @@ begin
 end $fn$;
 
 revoke execute on all functions in schema app_tests from public, anon, authenticated;
-select app_tests.phase3_accounting();

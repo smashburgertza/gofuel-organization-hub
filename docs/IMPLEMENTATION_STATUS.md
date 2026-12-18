@@ -1,8 +1,22 @@
 # Implementation status
 
-Last updated: 18 December 2026 (Phase 2 hardening after the independent review)
+Last updated: 19 December 2026 (Phase 2 gate closed by the owner; Phase 3 stage 1)
 
-**Gate: OPEN. Phase 2 and its hardening round are built and tested for internal development and await independent review and the owner's go-ahead. Not approved, not published, not production ready. Phase 3 has not been started.** Phase 1 carries a conditional owner approval for internal Phase 2 development only; its pre-commercial gates are listed below and remain open.
+**Phase 2 gate: CLOSED by the owner on 19 December 2026. Phase 3 (Accounting and Financial Control) is IN PROGRESS: stage 1 is built and tested for internal development. Not published, not production ready, not reviewed by an accountant.** The owner's decision closed the Phase 2 gate; no independent review of the hardening round is on record and its open items stand (`docs/PHASE2_HARDENING.md`). Phase 1 carries a conditional owner approval for internal development only; its pre-commercial gates are listed below and remain open.
+
+## Phase 3, stage 1 (19 December 2026)
+Posting of approved operational records to the ledger, stock value at a moving weighted average, reversal, and the first financial statements. Full report with posting rules, migrations 0024–0032, tests, data counts, what is not built or verified and the owner decisions: **`docs/PHASE3_STAGE1.md`**.
+
+| Suite | Result |
+| --- | --- |
+| Phase 3 database suite | 109 passed, 0 failed |
+| Phase 2 regression | 400 passed, 0 failed |
+| Phase 1 regression | 225 passed, 0 failed |
+| Concurrency, independent sessions | 4 passed, 0 failed |
+| Browser, desktop and phone | 17 passed, 0 failed |
+| Unit tests | 27 passed |
+
+Live now: Operational Postings, Accounting Settings, Journal Entries, Chart of Accounts, Trial Balance, Profit and Loss, Balance Sheet, Financial Periods, Inventory Valuation. Still planned in Phase 3: cash flow statement, receivables and payables, cash and bank, expenses, tax management, financial closing, consolidation, exports.
 
 ## Phase 2 hardening (18 December 2026)
 Seven findings of the independent Phase 2 review were reproduced on commit `d02de2a` and fixed by migrations 0018–0023 with matching screen changes. Full report with before and after, role matrix, tests, data counts, what is not verified and the owner decisions: **`docs/PHASE2_HARDENING.md`**.

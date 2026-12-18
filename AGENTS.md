@@ -48,3 +48,7 @@ use the editor.
 - A stock gap is a balance per tank: aggregate with `ops_tank_gaps` (outstanding, baseline, net change), never by summing shift variances; a missing baseline is unknown. Why: summing repeats the same shortage.
 - An approved report is never recalculated in place and an approved day is never changed: reopen with a new version, supersede events, reapprove. Why: approval, run and accounting events must describe the same figures.
 - Evidence is linked to one record under `<org>/<station>/<uploader>/` and raises only that record's source. Why: a generic attachment must not upgrade unrelated sources.
+- Operational records reach the ledger only through `post_operational_event` (source `operational_event`, id `<event>:<attempt>`), in date order per station; corrections go through `reverse_operational_posting`, never `reverse_journal`. Why: journal and stock value must move together, once.
+- Stock value changes only through `cost_apply` inside a posting or reversal (moving weighted average per station and product). Why: quantity and value must never diverge from the ledger.
+- A posted record is never superseded and its report never leaves the approved state until the posting is reversed. Why: operations must not replace figures accounting has recognised.
+- Financial statements are Postgres functions over posted journal lines scoped by `finance_scope`; screens only format their decimal text. Why: statements must reconcile to the ledger.

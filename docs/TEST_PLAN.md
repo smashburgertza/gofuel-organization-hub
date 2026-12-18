@@ -66,3 +66,13 @@ People in the database suite (each check runs as the `authenticated` role with t
 The fixture no longer depends on the time of day: the business day of the fixture stations is set so that the scenario's shifts fall on known days.
 
 **Not covered in this round** (see `docs/PHASE2_HARDENING.md` for the full list): dedicated checks for assistant station manager, accountant, finance manager and external auditor; overlapping shifts on a shared tank; a backdated supply change into a handed-in report; an unavailable source on a case; the estimated-share label; lint; a formal accessibility audit; Swahili.
+
+## Phase 3, stage 1 (19 December 2026)
+| Suite | Where | Command | Result | Raw output |
+| --- | --- | --- | --- | --- |
+| Phase 3 database suite: real Phase 2 records in an isolated fixture, posted as real roles; always rolled back | `db/tests/phase3_harness.sql` (migration 0032) | `select app_tests.phase3_accounting();` as the database owner | 109 passed, 0 failed, 0 skipped | `docs/test-results/phase3/phase3_db.json` |
+| Phase 2 regression | `db/tests/phase2_harness.sql` (migration 0031) | `select app_tests.phase2_operations();` | 400 passed, 0 failed | `docs/test-results/phase3/phase2_regression_after_phase3_db.json` |
+| Phase 1 regression | `db/tests/phase1_hardening_harness.sql` | `select app_tests.phase1_hardening();` | 225 passed, 0 failed | `docs/test-results/phase3/phase1_regression_after_phase3_db.json` |
+| Concurrency: four reversals and six postings of one record at once | `db/tests/concurrency/phase3_run.py` | needs a signed-in owner of the test organization | 4 passed, 0 failed | `docs/test-results/phase3/phase3_concurrency.txt` |
+| Browser, desktop 1280 and phone 390 | `db/tests/browser/phase3_check.py` | needs two temporary test users | 17 passed, 0 failed | `docs/test-results/phase3/phase3_browser.txt` and screenshots |
+Not run: lint; a formal accessibility audit; period close racing a posting.
