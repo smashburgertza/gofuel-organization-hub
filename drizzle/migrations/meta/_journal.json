@@ -211,6 +211,13 @@
       "when": 1797633990912,
       "tag": "0029_phase3_posting_queue_amounts",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1797634014090,
+      "tag": "0030_app_tests_phase3_harness_revision_2",
+      "breakpoints": true
     }
   ]
 }

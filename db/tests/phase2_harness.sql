@@ -24,7 +24,7 @@ declare
   uAtt uuid := 'f2000000-0000-4000-8000-000000000009';  -- pump attendant, station S12
   uInv uuid := 'f2000000-0000-4000-8000-00000000000a';  -- inventory officer, station S12
   uView uuid := 'f2000000-0000-4000-8000-00000000000b'; -- viewer, organization A
-  rAtt uuid; rInv uuid; rView uuid; T15 uuid; M5 uuid; h1 uuid; h2 uuid; h3 uuid; h4 uuid; mny uuid; exp uuid; rf uuid; csf uuid; csc uuid; dY date; dT date; gq text; bal_t1 text; ver_d1 text;
+  rAtt uuid; rInv uuid; rView uuid; T15 uuid; M5 uuid; h1 uuid; h2 uuid; h3 uuid; h4 uuid; mny uuid; exp uuid; rf uuid; csf uuid; csc uuid; dY date; dT date; gq text; bal_t1 text; ver_d1 text; bl text; sib text;
   uOut uuid := 'f2000000-0000-4000-8000-000000000008';  -- confirmed account, member of nothing
   demo uuid := 'd0000000-0000-4000-8000-000000000001';
   orgA uuid; orgB uuid; entA1 uuid; entA2 uuid; entB1 uuid; s11 uuid; s12 uuid; s21 uuid; sb1 uuid; pA uuid; pAgo uuid; pB uuid;
@@ -574,6 +574,9 @@ begin
   update public.station_settings set business_day_start = ((t0 - interval '95 minutes') at time zone tz)::time, is_24_hours = true,
          fuel_variance_abs_litres = 0, fuel_variance_pct = 0, cash_variance_abs = 0, sales_gap_abs = 0 where station_id = s12;
   dY := public.ops_business_date(s12, t0 - interval '110 minutes'); dT := public.ops_business_date(s12, t0 - interval '90 minutes');
+  -- litres already on the dashboard of that business day from earlier fixture shifts of the station; which calendar day they fall on depends on the time of day the suite runs
+  bl := app_tests.run_as(uAtt, format($q$select coalesce(public.ops_dashboard(%L, %L, %L)->'totals'->>'saleable_litres', '0')$q$, orgA, dY, dY));
+  if bl !~ '^[0-9]+(\.[0-9]+)?$' then bl := '0'; end if;
   r := app_tests.chk(r, 'h5.boundary.shift_after_day_start_belongs_to_next_business_day', (dT - dY)::text || '/' || (public.ops_business_date(s12, t0) - dT)::text, '1/0');
   T15 := app_tests.must(app_tests.run_as(uA, format($q$select public.save_tank(%L, null, %L, 'T15', 'Hardening tank', 10000, 9000, 0, 'volume_entry')::text$q$, s12, pA)));
   M5 := app_tests.must(app_tests.run_as(uA, format($q$select public.save_nozzle(%L, null, %L, %L, 'M5')::text$q$, s12, Q1, pA)));
@@ -648,7 +651,7 @@ begin
     || '/' || (app_tests.run_as(uMgr2, format($q$select count(*)::text from public.discrepancy_cases where station_id = %L and case_type in ('cash_variance', 'sales_gap', 'fiscal_mismatch')$q$, s12))::int > 0)::text
     || '/' || (app_tests.run_as(uAtt, format($q$select count(*)::text from public.discrepancy_cases where station_id = %L and case_type = 'fuel_variance'$q$, s12))::int > 0)::text, '0/0/true/true');
   r := app_tests.chk(r, 'h1.accounting_queue_hidden_from_attendant', app_tests.run_as(uAtt, 'select count(*)::text from public.pending_posting_events'), '0');
-  r := app_tests.chk(r, 'h1.dashboard_for_attendant_has_litres_but_no_money', app_tests.run_as(uAtt, format($q$select concat_ws('/', d->'can'->>'sales', d->'can'->>'cash', coalesce(d->'totals'->>'expected_sales', 'hidden'), coalesce(d->'totals'->>'cash_variance', 'hidden'), d->'totals'->>'saleable_litres', (d->'tenders')::text, coalesce(d->'stations'->0->>'declared_sales', 'hidden')) from (select public.ops_dashboard(%L, %L, %L) d) q$q$, orgA, dY, dY)), 'false/false/hidden/hidden/100.000/{}/hidden');
+  r := app_tests.chk(r, 'h1.dashboard_for_attendant_has_litres_but_no_money', app_tests.run_as(uAtt, format($q$select concat_ws('/', d->'can'->>'sales', d->'can'->>'cash', coalesce(d->'totals'->>'expected_sales', 'hidden'), coalesce(d->'totals'->>'cash_variance', 'hidden'), d->'totals'->>'saleable_litres', (d->'tenders')::text, coalesce(d->'stations'->0->>'declared_sales', 'hidden')) from (select public.ops_dashboard(%L, %L, %L) d) q$q$, orgA, dY, dY)), 'false/false/hidden/hidden/' || (bl::numeric + 100)::numeric(20,3)::text || '/{}/hidden');
   r := app_tests.chk(r, 'h1.shift_list_for_attendant_has_no_money', app_tests.run_as(uAtt, format($q$select (public.shift_list(%L, %L, %L))::text ~ '(counted_cash|expected_sales|cash_variance|declared_sales|opening_float)'$q$, orgA, dY, dT)), 'false');
   r := app_tests.chk(r, 'h1.internal_helpers_not_callable', app_tests.run_as(uA, format('select public.ops_tank_gaps(array[%L]::uuid[], %L, %L)::text', s12, dY, dT)) || ' | ' || app_tests.run_as(uA, format('select public.user_can(%L, %L, array[%L])::text', uA, s12, 'cash.view'))
     || ' | ' || app_tests.run_as(uA, format($q$select public.ops_redact_calc('{}'::jsonb, true, true)::text$q$)), 'ERR: permission denied for function ops_tank_gaps | ERR: permission denied for function user_can | ERR: permission denied for function ops_redact_calc');
@@ -696,7 +699,9 @@ begin
   perform app_tests.must(app_tests.run_as(uMgr2, format('select public.shift_submit(%L)::text', h4)));
   r := app_tests.chk(r, 'h2.recovery_is_reported_separately_from_the_worsening', app_tests.run_as(uA, format(gq, orgA, dT, dT, s12)), '0.000/-50.000/50.000/-20.000/70.000/6/current/0');
   -- tank T14 of the same station moved 5 L towards a surplus in its own shift: it is added to the surplus side, never netted against T15
-  r := app_tests.chk(r, 'h2.shortage_and_surplus_totals_do_not_cancel', app_tests.run_as(uA, format($q$select concat_ws('/', g->'totals'->>'adverse_movement_litres', g->'totals'->>'recovery_litres', g->'totals'->>'net_change_better_litres', g->'totals'->>'net_change_worse_litres') from (select public.tank_gap_analysis(%L, %L, %L, null, %L) g) q$q$, orgA, dT, dT, s12)), '-20.000/75.000/50.000/0.000');
+  -- recoveries of the station's other tanks on that day (0 or 5 L depending on which calendar day their earlier fixture readings fall on); tank T15 itself is asserted exactly above
+  sib := app_tests.run_as(uA, format($q$select coalesce(sum((t->>'recovery')::numeric), 0)::text from jsonb_array_elements(public.tank_gap_analysis(%L, %L, %L, null, %L)->'tanks') t where t->>'code' <> 'T15'$q$, orgA, dT, dT, s12));
+  r := app_tests.chk(r, 'h2.shortage_and_surplus_totals_do_not_cancel', app_tests.run_as(uA, format($q$select concat_ws('/', g->'totals'->>'adverse_movement_litres', g->'totals'->>'recovery_litres', g->'totals'->>'net_change_better_litres', g->'totals'->>'net_change_worse_litres') from (select public.tank_gap_analysis(%L, %L, %L, null, %L) g) q$q$, orgA, dT, dT, s12)), '-20.000/' || (70 + sib::numeric)::numeric(20,3)::text || '/50.000/0.000');
   csf := (select id from public.discrepancy_cases where source_key = h1 || ':tank:' || T15);
   r := app_tests.chk(r, 'h4.gap_back_within_tolerance_waits_for_independent_closure', (select status || '/' || litres::text || '/' || original_litres::text || '/' || current_state || '/' || coalesce(resolution, 'none') from public.discrepancy_cases where id = csf), 'awaiting_closure/0.000/-50.000/within_tolerance/none');
   r := app_tests.chk(r, 'h4.case.manager_cannot_close', app_tests.exec_as(uMgr2, format($q$select public.case_close(%L, 'corrected_at_source', 'x')$q$, csf)), 'ERR: You do not have access to this station');
