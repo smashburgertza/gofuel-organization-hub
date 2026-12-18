@@ -14,6 +14,62 @@ export type Database = {
   }
   public: {
     Tables: {
+      account_mappings: {
+        Row: {
+          account_id: string
+          id: string
+          legal_entity_id: string
+          organization_id: string
+          product_id: string | null
+          role: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          account_id: string
+          id?: string
+          legal_entity_id: string
+          organization_id: string
+          product_id?: string | null
+          role: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          account_id?: string
+          id?: string
+          legal_entity_id?: string
+          organization_id?: string
+          product_id?: string | null
+          role?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "account_mappings_legal_entity_id_account_id_fkey"
+            columns: ["legal_entity_id", "account_id"]
+            isOneToOne: false
+            referencedRelation: "chart_of_accounts"
+            referencedColumns: ["legal_entity_id", "id"]
+          },
+          {
+            foreignKeyName: "account_mappings_organization_id_legal_entity_id_fkey"
+            columns: ["organization_id", "legal_entity_id"]
+            isOneToOne: false
+            referencedRelation: "legal_entities"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "account_mappings_organization_id_product_id_fkey"
+            columns: ["organization_id", "product_id"]
+            isOneToOne: false
+            referencedRelation: "fuel_products"
+            referencedColumns: ["organization_id", "id"]
+          },
+        ]
+      }
       accounting_periods: {
         Row: {
           closed_at: string | null
@@ -62,6 +118,54 @@ export type Database = {
           },
           {
             foreignKeyName: "accounting_periods_organization_id_legal_entity_id_fkey"
+            columns: ["organization_id", "legal_entity_id"]
+            isOneToOne: false
+            referencedRelation: "legal_entities"
+            referencedColumns: ["organization_id", "id"]
+          },
+        ]
+      }
+      accounting_settings: {
+        Row: {
+          costing_method: string
+          legal_entity_id: string
+          mappings_confirmed_at: string | null
+          mappings_confirmed_by: string | null
+          operational_posting_from: string | null
+          organization_id: string
+          sales_tax_policy: string
+          sales_tax_rate_pct: number | null
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          costing_method?: string
+          legal_entity_id: string
+          mappings_confirmed_at?: string | null
+          mappings_confirmed_by?: string | null
+          operational_posting_from?: string | null
+          organization_id: string
+          sales_tax_policy?: string
+          sales_tax_rate_pct?: number | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          costing_method?: string
+          legal_entity_id?: string
+          mappings_confirmed_at?: string | null
+          mappings_confirmed_by?: string | null
+          operational_posting_from?: string | null
+          organization_id?: string
+          sales_tax_policy?: string
+          sales_tax_rate_pct?: number | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "accounting_settings_organization_id_legal_entity_id_fkey"
             columns: ["organization_id", "legal_entity_id"]
             isOneToOne: false
             referencedRelation: "legal_entities"
@@ -815,6 +919,148 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "organizations"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      inventory_cost_balances: {
+        Row: {
+          last_movement_date: string | null
+          legal_entity_id: string
+          organization_id: string
+          product_id: string
+          quantity: number
+          station_id: string
+          updated_at: string
+          value: number
+        }
+        ComputedFields: never
+        Insert: {
+          last_movement_date?: string | null
+          legal_entity_id: string
+          organization_id: string
+          product_id: string
+          quantity?: number
+          station_id: string
+          updated_at?: string
+          value?: number
+        }
+        Update: {
+          last_movement_date?: string | null
+          legal_entity_id?: string
+          organization_id?: string
+          product_id?: string
+          quantity?: number
+          station_id?: string
+          updated_at?: string
+          value?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inventory_cost_balances_organization_id_legal_entity_id_st_fkey"
+            columns: ["organization_id", "legal_entity_id", "station_id"]
+            isOneToOne: false
+            referencedRelation: "stations"
+            referencedColumns: ["organization_id", "legal_entity_id", "id"]
+          },
+          {
+            foreignKeyName: "inventory_cost_balances_organization_id_product_id_fkey"
+            columns: ["organization_id", "product_id"]
+            isOneToOne: false
+            referencedRelation: "fuel_products"
+            referencedColumns: ["organization_id", "id"]
+          },
+        ]
+      }
+      inventory_cost_movements: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          event_id: string | null
+          id: string
+          journal_entry_id: string
+          kind: string
+          legal_entity_id: string
+          movement_date: string
+          organization_id: string
+          product_id: string
+          quantity: number
+          quantity_after: number
+          reverses_movement_id: string | null
+          seq: number
+          station_id: string
+          unit_cost: number | null
+          value: number
+          value_after: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          event_id?: string | null
+          id?: string
+          journal_entry_id: string
+          kind: string
+          legal_entity_id: string
+          movement_date: string
+          organization_id: string
+          product_id: string
+          quantity: number
+          quantity_after: number
+          reverses_movement_id?: string | null
+          seq?: never
+          station_id: string
+          unit_cost?: number | null
+          value: number
+          value_after: number
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          event_id?: string | null
+          id?: string
+          journal_entry_id?: string
+          kind?: string
+          legal_entity_id?: string
+          movement_date?: string
+          organization_id?: string
+          product_id?: string
+          quantity?: number
+          quantity_after?: number
+          reverses_movement_id?: string | null
+          seq?: never
+          station_id?: string
+          unit_cost?: number | null
+          value?: number
+          value_after?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inventory_cost_movements_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "pending_posting_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_cost_movements_journal_entry_id_fkey"
+            columns: ["journal_entry_id"]
+            isOneToOne: false
+            referencedRelation: "journal_entries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_cost_movements_reverses_movement_id_fkey"
+            columns: ["reverses_movement_id"]
+            isOneToOne: true
+            referencedRelation: "inventory_cost_movements"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_cost_movements_station_id_product_id_fkey"
+            columns: ["station_id", "product_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_cost_balances"
+            referencedColumns: ["station_id", "product_id"]
           },
         ]
       }
@@ -1692,9 +1938,20 @@ export type Database = {
           created_by: string | null
           event_type: string
           id: string
+          journal_entry_id: string | null
           legal_entity_id: string
           organization_id: string
           payload: NonNullable<Json>
+          posted_at: string | null
+          posted_by: string | null
+          posting_attempt: number
+          posting_input: Json | null
+          posting_note: string | null
+          queue_no: number
+          reversal_journal_entry_id: string | null
+          reversal_reason: string | null
+          reversed_at: string | null
+          reversed_by: string | null
           source_id: string
           source_ref: string
           source_type: string
@@ -1710,9 +1967,20 @@ export type Database = {
           created_by?: string | null
           event_type: string
           id?: string
+          journal_entry_id?: string | null
           legal_entity_id: string
           organization_id: string
           payload: NonNullable<Json>
+          posted_at?: string | null
+          posted_by?: string | null
+          posting_attempt?: number
+          posting_input?: Json | null
+          posting_note?: string | null
+          queue_no?: never
+          reversal_journal_entry_id?: string | null
+          reversal_reason?: string | null
+          reversed_at?: string | null
+          reversed_by?: string | null
           source_id: string
           source_ref: string
           source_type: string
@@ -1727,9 +1995,20 @@ export type Database = {
           created_by?: string | null
           event_type?: string
           id?: string
+          journal_entry_id?: string | null
           legal_entity_id?: string
           organization_id?: string
           payload?: NonNullable<Json>
+          posted_at?: string | null
+          posted_by?: string | null
+          posting_attempt?: number
+          posting_input?: Json | null
+          posting_note?: string | null
+          queue_no?: never
+          reversal_journal_entry_id?: string | null
+          reversal_reason?: string | null
+          reversed_at?: string | null
+          reversed_by?: string | null
           source_id?: string
           source_ref?: string
           source_type?: string
@@ -1740,11 +2019,25 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "pending_posting_events_journal_entry_id_fkey"
+            columns: ["journal_entry_id"]
+            isOneToOne: false
+            referencedRelation: "journal_entries"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "pending_posting_events_organization_id_legal_entity_id_sta_fkey"
             columns: ["organization_id", "legal_entity_id", "station_id"]
             isOneToOne: false
             referencedRelation: "stations"
             referencedColumns: ["organization_id", "legal_entity_id", "id"]
+          },
+          {
+            foreignKeyName: "pending_posting_events_reversal_journal_entry_id_fkey"
+            columns: ["reversal_journal_entry_id"]
+            isOneToOne: false
+            referencedRelation: "journal_entries"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -3778,6 +4071,47 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string[]
       }
+      account_statement: {
+        Args: {
+          _code: string
+          _entity?: string
+          _from: string
+          _limit?: number
+          _offset?: number
+          _org: string
+          _station?: string
+          _to: string
+        }
+        Returns: Json
+      }
+      accounting_entity: {
+        Args: { _entity: string; _perm: string }
+        Returns: {
+          created_at: string
+          currency_code: string
+          id: string
+          name: string
+          organization_id: string
+          registration_number: string | null
+          status: string
+          tax_identification_number: string | null
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "legal_entities"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      accounting_settings_ensure: {
+        Args: { _entity: string }
+        Returns: undefined
+      }
+      accounting_setup: {
+        Args: { _entity: string; _org: string }
+        Returns: Json
+      }
       approve_shift_reopen: {
         Args: { _reason: string; _shift: string }
         Returns: undefined
@@ -3794,6 +4128,10 @@ export type Database = {
           _station?: string
         }
         Returns: string
+      }
+      balance_sheet: {
+        Args: { _as_of: string; _entity?: string; _org: string }
+        Returns: Json
       }
       case_assign: {
         Args: { _assignee: string; _case: string; _due?: string }
@@ -3812,6 +4150,7 @@ export type Database = {
         Returns: undefined
       }
       case_view_perms: { Args: { _type: string }; Returns: string[] }
+      chart_list: { Args: { _entity: string; _org: string }; Returns: Json }
       chart_volume: {
         Args: { _chart: string; _height_mm: number }
         Returns: number
@@ -3819,6 +4158,28 @@ export type Database = {
       comparison_period: {
         Args: { _from: string; _to: string }
         Returns: Record<string, unknown>
+      }
+      confirm_account_mappings: {
+        Args: { _entity: string }
+        Returns: undefined
+      }
+      cost_apply: {
+        Args: {
+          _date: string
+          _event: string
+          _journal: string
+          _kind: string
+          _product: string
+          _qty: number
+          _reverses?: string
+          _station: string
+          _value: number
+        }
+        Returns: undefined
+      }
+      cost_quote: {
+        Args: { _product: string; _qty: number; _station: string }
+        Returns: number
       }
       create_invitation: {
         Args: {
@@ -3951,8 +4312,38 @@ export type Database = {
         }
         Returns: boolean
       }
+      inventory_cost_history: {
+        Args: {
+          _limit?: number
+          _org: string
+          _product: string
+          _station: string
+        }
+        Returns: Json
+      }
+      inventory_valuation: {
+        Args: { _entity?: string; _org: string; _station?: string }
+        Returns: Json
+      }
       is_platform_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       join_demo: { Args: Record<PropertyKey, never>; Returns: string }
+      journal_detail: {
+        Args: { _journal: string; _org: string }
+        Returns: Json
+      }
+      journal_list: {
+        Args: {
+          _entity?: string
+          _from?: string
+          _limit?: number
+          _offset?: number
+          _org: string
+          _source?: string
+          _station?: string
+          _to?: string
+        }
+        Returns: Json
+      }
       ledger_lines: {
         Args: {
           _entity?: string
@@ -4283,6 +4674,7 @@ export type Database = {
         Returns: string
       }
       pct_change: { Args: { _cur: number; _prev: number }; Returns: string }
+      period_list: { Args: { _entity: string; _org: string }; Returns: Json }
       perm_any_station_ids: { Args: { _perms: string[] }; Returns: string[] }
       perm_entity_ids: { Args: { _perm: string }; Returns: string[] }
       perm_org_ids: { Args: { _perm: string }; Returns: string[] }
@@ -4327,6 +4719,71 @@ export type Database = {
           _reason: string
         }
         Returns: string
+      }
+      post_operational_event: {
+        Args: { _event: string; _input?: Json }
+        Returns: Json
+      }
+      posting_account: {
+        Args: { _entity: string; _product?: string; _role: string }
+        Returns: string
+      }
+      posting_block: {
+        Args: {
+          e: Omit<
+            Database["public"]["Tables"]["pending_posting_events"]["Row"],
+            Database["public"]["Tables"]["pending_posting_events"]["ComputedFields"]
+          >
+          st: Omit<
+            Database["public"]["Tables"]["accounting_settings"]["Row"],
+            Database["public"]["Tables"]["accounting_settings"]["ComputedFields"]
+          >
+        }
+        Returns: Json
+      }
+      posting_line: {
+        Args: {
+          _credit: number
+          _debit: number
+          _entity: string
+          _memo: string
+          _product: string
+          _qty: number
+          _role: string
+          _station: string
+        }
+        Returns: Json
+      }
+      posting_queue: {
+        Args: {
+          _entity?: string
+          _limit?: number
+          _offset?: number
+          _org: string
+          _station?: string
+          _status?: string
+        }
+        Returns: Json
+      }
+      posting_roles: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          default_code: string
+          label: string
+          per_product: boolean
+          role: string
+          sort: number
+        }[]
+      }
+      profit_and_loss: {
+        Args: {
+          _entity?: string
+          _from: string
+          _org: string
+          _station?: string
+          _to: string
+        }
+        Returns: Json
       }
       ratio_text: {
         Args: { _den: number; _factor: number; _num: number; _scale: number }
@@ -4448,10 +4905,36 @@ export type Database = {
         Args: { _date?: string; _entry: string; _reason: string }
         Returns: string
       }
+      reverse_operational_posting: {
+        Args: { _event: string; _reason: string }
+        Returns: Json
+      }
       revoke_invitation: { Args: { _id: string }; Returns: undefined }
       role_grantable: {
         Args: { _org: string; _role: string }
         Returns: boolean
+      }
+      save_account: {
+        Args: {
+          _active: boolean
+          _code: string
+          _entity: string
+          _id: string
+          _name: string
+          _pl_section: string
+          _subtype: string
+          _type: string
+        }
+        Returns: string
+      }
+      save_accounting_settings: {
+        Args: {
+          _entity: string
+          _posting_from: string
+          _tax_policy: string
+          _tax_rate: number
+        }
+        Returns: undefined
       }
       save_calibration_chart: {
         Args: {
@@ -4545,6 +5028,7 @@ export type Database = {
         Returns: string
       }
       seed_chart_additions: { Args: { _entity: string }; Returns: undefined }
+      seed_chart_phase3: { Args: { _entity: string }; Returns: undefined }
       seed_default_chart: { Args: { _entity: string }; Returns: undefined }
       seed_demo_operations: {
         Args: Record<PropertyKey, never>
@@ -4552,6 +5036,15 @@ export type Database = {
       }
       seed_demo_organization: {
         Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      set_account_mapping: {
+        Args: {
+          _account: string
+          _entity: string
+          _product: string
+          _role: string
+        }
         Returns: undefined
       }
       set_fuel_price: {
@@ -4679,6 +5172,16 @@ export type Database = {
           _entity?: string
           _org: string
           _station?: string
+        }
+        Returns: Json
+      }
+      trial_balance: {
+        Args: {
+          _entity?: string
+          _from: string
+          _org: string
+          _station?: string
+          _to: string
         }
         Returns: Json
       }

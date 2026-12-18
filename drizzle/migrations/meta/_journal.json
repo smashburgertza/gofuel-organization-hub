@@ -169,6 +169,20 @@
       "when": 1797629752774,
       "tag": "0023_app_tests_phase2_harness_revision_5_hardening",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797632798053,
+      "tag": "0024_phase3_posting_and_costing",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797632812312,
+      "tag": "0025_phase3_statements_and_ledger_tools",
+      "breakpoints": true
     }
   ]
 }
