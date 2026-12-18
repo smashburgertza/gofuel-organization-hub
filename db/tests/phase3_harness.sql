@@ -136,7 +136,8 @@ begin
   r := app_tests.chk(r, 'setup.other_organization_cannot_confirm', app_tests.exec_as(uB, format('select public.confirm_account_mappings(%L)', ent)), 'ERR: You do not have access to this legal entity');
   r := app_tests.chk(r, 'setup.direct_table_write_refused', app_tests.exec_as(uFin, format($q$update public.accounting_settings set mappings_confirmed_at = now() where legal_entity_id = %L$q$, ent)), 'ERR: permission denied for table accounting_settings');
   r := app_tests.chk(r, 'setup.mapping_to_account_of_other_entity_refused', app_tests.exec_as(uFin, format($q$select public.set_account_mapping(%L, 'station_cash', null, (select id from public.chart_of_accounts where legal_entity_id = %L and code = '1010'))$q$, ent, entB)), 'ERR: Choose an active account of this legal entity');
-  r := app_tests.chk(r, 'setup.confirmed_by_finance_manager', app_tests.exec_as(uFin, format('select public.confirm_account_mappings(%L)', ent)) || '/' || (select (mappings_confirmed_by = uFin)::text from public.accounting_settings where legal_entity_id = ent), 'OK/true');
+  y := app_tests.exec_as(uFin, format('select public.confirm_account_mappings(%L)', ent));
+  r := app_tests.chk(r, 'setup.confirmed_by_finance_manager', y || '/' || (select (mappings_confirmed_by = uFin)::text from public.accounting_settings where legal_entity_id = ent), 'OK/true');
   r := app_tests.chk(r, 'post.without_start_date_refused', app_tests.p3_post(uFin, eOB, '{"total_value":"2500000"}'), nostart);
   r := app_tests.chk(r, 'setup.tax_rate_required_when_included', app_tests.exec_as(uFin, format($q$select public.save_accounting_settings(%L, 'inclusive', null, %L)$q$, ent, bd1 - 5)), 'ERR: Enter the tax rate included in prices, between 0 and 100 percent');
   r := app_tests.chk(r, 'setup.start_date_saved', app_tests.exec_as(uFin, format($q$select public.save_accounting_settings(%L, 'not_set', null, %L)$q$, ent, bd1 - 5)), 'OK');
@@ -149,43 +150,53 @@ begin
   r := app_tests.chk(r, 'post.later_record_before_earlier_refused', app_tests.p3_post(uFin, eDel, '{"total_value":"1400000"}'), 'ERR: Post the earlier record of % first (stock opening balance)');
   r := app_tests.chk(r, 'post.opening_stock_by_accountant', app_tests.p3_post(uAcc, eOB, '{"total_value":"2500000"}'), 'posted/true');
   r := app_tests.chk(r, 'post.opening_stock_journal', app_tests.p3_journal(eOB) || ' | ' || app_tests.p3_cost(s1, pA), '1310 D 2500000.00, 3090 C 2500000.00 | 1000.000/2500000.00');
-  r := app_tests.chk(r, 'post.duplicate_source_posts_once', app_tests.p3_post(uFin, eOB, '{"total_value":"9999"}') || '/' || (select count(*)::text from public.journal_entries where organization_id = orgA) || '/' || app_tests.p3_bal(ent, '1310'), 'posted/true/1/2500000.00');
-  r := app_tests.chk(r, 'post.delivery_at_its_entered_value', app_tests.p3_post(uAcc, eDel, '{"total_value":"1400000","supplier_document":"INV-77"}') || ' | ' || app_tests.p3_journal(eDel), 'posted/true | 1310 D 1400000.00, 2020 C 1400000.00');
+  y := app_tests.p3_post(uFin, eOB, '{"total_value":"9999"}');
+  r := app_tests.chk(r, 'post.duplicate_source_posts_once', y || '/' || (select count(*)::text from public.journal_entries where organization_id = orgA) || '/' || app_tests.p3_bal(ent, '1310'), 'posted/true/1/2500000.00');
+  y := app_tests.p3_post(uAcc, eDel, '{"total_value":"1400000","supplier_document":"INV-77"}');
+  r := app_tests.chk(r, 'post.delivery_at_its_entered_value', y || ' | ' || app_tests.p3_journal(eDel), 'posted/true | 1310 D 1400000.00, 2020 C 1400000.00');
   r := app_tests.chk(r, 'cost.weighted_average_after_delivery_1000_at_2500_plus_500_at_2800', app_tests.p3_cost(s1, pA) || '/' || (select round(value / quantity, 4)::text from public.inventory_cost_balances where station_id = s1 and product_id = pA), '1500.000/3900000.00/2600.0000');
 
   -- ================= sales, cash custody, non-sale dispensing =================
   r := app_tests.chk(r, 'post.sales_refused_until_tax_treatment_chosen', app_tests.p3_post(uFin, eSales), 'ERR: Choose how tax on sales is treated before posting sales');
   perform app_tests.exec_as(uFin, format($q$select public.save_accounting_settings(%L, 'none', null, %L)$q$, ent, bd1 - 5));
   r := app_tests.chk(r, 'post.cash_custody_before_sales_refused', app_tests.p3_post(uFin, eCash), 'ERR: Post the earlier record of % first (fuel sales)');
-  r := app_tests.chk(r, 'post.sales_revenue_by_meter_and_cost_at_average', app_tests.p3_post(uAcc, eSales) || ' | ' || app_tests.p3_journal(eSales),
+  y := app_tests.p3_post(uAcc, eSales);
+  r := app_tests.chk(r, 'post.sales_revenue_by_meter_and_cost_at_average', y || ' | ' || app_tests.p3_journal(eSales),
     'posted/true | 1010 D 600000.00, 1150 D 200000.00, 1200 D 60000.00, 4010 C 870000.00, 5010 D 754000.00, 1310 C 754000.00, 1250 D 10000.00');
   r := app_tests.chk(r, 'post.sales_litres_on_revenue_line_and_stock_value_reduced', (select l.quantity::text from public.journal_lines l join public.chart_of_accounts a on a.id = l.account_id join public.pending_posting_events e on e.journal_entry_id = l.journal_entry_id where e.id = eSales and a.code = '4010')
     || ' | ' || app_tests.p3_cost(s1, pA), '290.000 | 1210.000/3146000.00');
-  y := app_tests.p3_bal(ent, '4010');
-  r := app_tests.chk(r, 'post.cash_custody_journal', app_tests.p3_post(uAcc, eCash) || ' | ' || app_tests.p3_journal(eCash),
+  x := app_tests.p3_bal(ent, '4010');
+  y := app_tests.p3_post(uAcc, eCash);
+  r := app_tests.chk(r, 'post.cash_custody_journal', y || ' | ' || app_tests.p3_journal(eCash),
     'posted/true | 1010 D 50000.00, 1200 C 50000.00, 1030 D 400000.00, 1010 C 400000.00, 1250 D 5000.00, 1010 C 5000.00');
-  r := app_tests.chk(r, 'post.customer_payment_reduces_receivable_without_new_sales', app_tests.p3_bal(ent, '1200') || '/' || (app_tests.p3_bal(ent, '4010') = y)::text, '10000.00/true');
+  r := app_tests.chk(r, 'post.customer_payment_reduces_receivable_without_new_sales', app_tests.p3_bal(ent, '1200') || '/' || (app_tests.p3_bal(ent, '4010') = x)::text, '10000.00/true');
   r := app_tests.chk(r, 'post.bank_deposit_does_not_increase_revenue', app_tests.p3_bal(ent, '1030') || '/' || app_tests.p3_bal(ent, '4010'), '400000.00/-870000.00');
   r := app_tests.chk(r, 'post.ledger_station_cash_equals_counted_cash', app_tests.p3_bal(ent, '1010'), '245000.00');
   r := app_tests.chk(r, 'post.differences_are_held_under_review_not_expensed', app_tests.p3_bal(ent, '1250') || '/' || app_tests.p3_bal(ent, '6150'), '15000.00/0.00');
-  r := app_tests.chk(r, 'post.internal_use_at_average_cost', app_tests.p3_post(uAcc, eNs) || ' | ' || app_tests.p3_journal(eNs) || ' | ' || app_tests.p3_cost(s1, pA), 'posted/true | 6190 D 26000.00, 1310 C 26000.00 | 1200.000/3120000.00');
+  y := app_tests.p3_post(uAcc, eNs);
+  r := app_tests.chk(r, 'post.internal_use_at_average_cost', y || ' | ' || app_tests.p3_journal(eNs) || ' | ' || app_tests.p3_cost(s1, pA), 'posted/true | 6190 D 26000.00, 1310 C 26000.00 | 1200.000/3120000.00');
 
   -- ================= transfer, loss, gain =================
   r := app_tests.chk(r, 'post.gain_without_stock_value_refused', app_tests.p3_post(uFin, eGain), 'ERR: There is no stock value on record for this product at Fixture S2, so the adjustment cannot be valued at average cost. Post the opening stock value or a delivery first');
-  y := app_tests.p3_bal(ent, '4010');
-  r := app_tests.chk(r, 'post.transfer_moves_value_between_stations', app_tests.p3_post(uAcc, eTr) || ' | ' || app_tests.p3_journal(eTr) || ' | ' || app_tests.p3_cost(s1, pA) || ' | ' || app_tests.p3_cost(s2, pA),
+  x := app_tests.p3_bal(ent, '4010');
+  y := app_tests.p3_post(uAcc, eTr);
+  r := app_tests.chk(r, 'post.transfer_moves_value_between_stations', y || ' | ' || app_tests.p3_journal(eTr) || ' | ' || app_tests.p3_cost(s1, pA) || ' | ' || app_tests.p3_cost(s2, pA),
     'posted/true | 1310 D 494000.00, 1250 D 26000.00, 1310 C 520000.00 | 1000.000/2600000.00 | 190.000/494000.00');
-  r := app_tests.chk(r, 'post.transfer_creates_no_revenue', (app_tests.p3_bal(ent, '4010') = y)::text || '/' || (select string_agg(coalesce(s.code, '-') || ':' || (l.debit - l.credit)::text, ',' order by l.line_no) from public.journal_lines l join public.pending_posting_events e on e.journal_entry_id = l.journal_entry_id left join public.stations s on s.id = l.station_id where e.id = eTr),
+  r := app_tests.chk(r, 'post.transfer_creates_no_revenue', (app_tests.p3_bal(ent, '4010') = x)::text || '/' || (select string_agg(coalesce(s.code, '-') || ':' || (l.debit - l.credit)::text, ',' order by l.line_no) from public.journal_lines l join public.pending_posting_events e on e.journal_entry_id = l.journal_entry_id left join public.stations s on s.id = l.station_id where e.id = eTr),
     'true/S2:494000.00,S2:26000.00,S1:-520000.00');
-  r := app_tests.chk(r, 'post.approved_loss_at_average_cost', app_tests.p3_post(uAcc, eLoss) || ' | ' || app_tests.p3_journal(eLoss) || ' | ' || app_tests.p3_cost(s1, pA), 'posted/true | 6140 D 52000.00, 1310 C 52000.00 | 980.000/2548000.00');
-  r := app_tests.chk(r, 'post.approved_gain_at_average_cost', app_tests.p3_post(uAcc, eGain) || ' | ' || app_tests.p3_journal(eGain) || ' | ' || app_tests.p3_cost(s2, pA), 'posted/true | 1310 D 130000.00, 4910 C 130000.00 | 240.000/624000.00');
+  y := app_tests.p3_post(uAcc, eLoss);
+  r := app_tests.chk(r, 'post.approved_loss_at_average_cost', y || ' | ' || app_tests.p3_journal(eLoss) || ' | ' || app_tests.p3_cost(s1, pA), 'posted/true | 6140 D 52000.00, 1310 C 52000.00 | 980.000/2548000.00');
+  y := app_tests.p3_post(uAcc, eGain);
+  r := app_tests.chk(r, 'post.approved_gain_at_average_cost', y || ' | ' || app_tests.p3_journal(eGain) || ' | ' || app_tests.p3_cost(s2, pA), 'posted/true | 1310 D 130000.00, 4910 C 130000.00 | 240.000/624000.00');
   r := app_tests.chk(r, 'cost.negative_stock_refused', app_tests.run_owner(format('select public.cost_quote(%L, %L, 100000)::text', s2, pA)), 'ERR: The ledger holds 240.000 L of Petrol at Fixture S2 but this record takes out 100000 L. Post the opening stock value or the missing delivery first');
 
   -- ================= tax included in prices =================
   perform app_tests.exec_as(uFin, format($q$select public.save_accounting_settings(%L, 'inclusive', 18, %L)$q$, ent, bd1 - 5));
-  r := app_tests.chk(r, 'post.sales_with_tax_included_at_18_percent', app_tests.p3_post(uAcc, eSales2) || ' | ' || app_tests.p3_journal(eSales2),
+  y := app_tests.p3_post(uAcc, eSales2);
+  r := app_tests.chk(r, 'post.sales_with_tax_included_at_18_percent', y || ' | ' || app_tests.p3_journal(eSales2),
     'posted/true | 1010 D 300000.00, 4010 C 254237.29, 5010 D 260000.00, 1310 C 260000.00, 2100 C 45762.71');
-  r := app_tests.chk(r, 'post.cash_custody_with_nothing_to_record_is_posted_without_a_journal', app_tests.p3_post(uAcc, eCash2) || '/' || (select coalesce(journal_entry_id::text, 'no journal') || '/' || left(posting_note, 32) from public.pending_posting_events where id = eCash2), 'posted/true/no journal/Nothing to record in the ledger.');
+  y := app_tests.p3_post(uAcc, eCash2);
+  r := app_tests.chk(r, 'post.cash_custody_with_nothing_to_record_is_posted_without_a_journal', y || '/' || (select coalesce(journal_entry_id::text, 'no journal') || '/' || left(posting_note, 32) from public.pending_posting_events where id = eCash2), 'posted/true/no journal/Nothing to record in the ledger.');
   r := app_tests.chk(r, 'setup.start_date_cannot_change_after_posting', app_tests.exec_as(uFin, format($q$select public.save_accounting_settings(%L, 'inclusive', 18, %L)$q$, ent, bd1)), 'ERR: The posting start date cannot be changed after operational records have been posted');
   select count(*) into jA from public.journal_entries where organization_id = orgA;
   r := app_tests.chk(r, 'post.one_journal_per_record_with_ledger_effect', jA::text || '/' || (select count(*)::text from public.pending_posting_events where organization_id = orgA and status = 'posted'), '9/10');
@@ -215,7 +226,8 @@ begin
 
   -- ================= posted records are protected =================
   perform app_tests.exec_as(uMgr, format($q$select public.request_shift_reopen(%L, 'Closing reading was misread')$q$, sh1));
-  r := app_tests.chk(r, 'protect.posted_report_cannot_be_reopened', app_tests.exec_as(uSup, format($q$select public.approve_shift_reopen(%L, 'Agreed')$q$, sh1)) || ' | ' || (select string_agg(status, ',' order by opened_at) from public.shifts where id in (sh1, sh2)),
+  y := app_tests.exec_as(uSup, format($q$select public.approve_shift_reopen(%L, 'Agreed')$q$, sh1));
+  r := app_tests.chk(r, 'protect.posted_report_cannot_be_reopened', y || ' | ' || (select string_agg(status, ',' order by opened_at) from public.shifts where id in (sh1, sh2)),
     'ERR: The report % has been posted to the ledger%. Its posting must be reversed in accounting before it can be reopened or its approval withdrawn | approved,approved');
   r := app_tests.chk(r, 'protect.posted_record_cannot_be_superseded_even_by_database_owner', app_tests.run_owner(format($q$update public.pending_posting_events set status = 'superseded', superseded_at = now() where id = %L returning 1$q$, eSales)), 'ERR: This record has been posted to the ledger. Its posting must be reversed in accounting before it can be reopened or replaced');
   r := app_tests.chk(r, 'protect.posted_record_cannot_be_made_awaiting_again', app_tests.run_owner(format($q$update public.pending_posting_events set status = 'awaiting_accounting' where id = %L returning 1$q$, eSales)), 'ERR: A queued accounting event can only be marked as superseded');
@@ -245,7 +257,8 @@ begin
   perform app_tests.exec_as(uMgr, format($q$select public.request_shift_reopen(%L, 'Cash sale amount was wrong')$q$, sh2));
   r := app_tests.chk(r, 'correct.report_with_a_remaining_posted_record_still_cannot_be_reopened', app_tests.exec_as(uSup, format($q$select public.approve_shift_reopen(%L, 'Agreed')$q$, sh2)), 'ERR: The report Evening of % has been posted to the ledger. Its posting must be reversed in accounting before it can be reopened or its approval withdrawn');
   perform app_tests.run_as(uFin, format($q$select public.reverse_operational_posting(%L, 'Report is being corrected')::text$q$, eCash2));
-  r := app_tests.chk(r, 'correct.after_reversal_the_report_is_reopened_and_its_records_are_superseded', app_tests.exec_as(uSup, format($q$select public.approve_shift_reopen(%L, 'Agreed')$q$, sh2)) || ' | ' || (select status || ':v' || report_version from public.shifts where id = sh2)
+  y := app_tests.exec_as(uSup, format($q$select public.approve_shift_reopen(%L, 'Agreed')$q$, sh2));
+  r := app_tests.chk(r, 'correct.after_reversal_the_report_is_reopened_and_its_records_are_superseded', y || ' | ' || (select status || ':v' || report_version from public.shifts where id = sh2)
     || ' | ' || (select string_agg(event_type || '=' || status, ',' order by event_type) from public.pending_posting_events where source_id = sh2), 'OK | correction_requested:v2 | cash_custody=superseded,fuel_sales=superseded');
   r := app_tests.chk(r, 'correct.superseded_record_cannot_be_posted', app_tests.p3_post(uFin, eSales2), 'ERR: This record was replaced by a newer version and cannot be posted');
   r := app_tests.chk(r, 'correct.earlier_posted_report_untouched', (select status from public.shifts where id = sh1) || '/' || (select count(*)::text from public.pending_posting_events where source_id = sh1 and status = 'posted'), 'approved/3');
@@ -257,7 +270,8 @@ begin
   r := app_tests.chk(r, 'chart.section_must_fit_type', app_tests.run_as(uFin, format($q$select public.save_account(%L, null, '1999', 'Odd', 'asset', 'other', 'revenue', true)::text$q$, ent)), 'ERR: Choose the profit and loss section that fits this account type');
   r := app_tests.chk(r, 'chart.account_with_postings_keeps_code_and_type', app_tests.run_as(uFin, format($q$select public.save_account(%L, (select id from public.chart_of_accounts where legal_entity_id = %L and code = '1010'), '1011', 'Cash at station', 'asset', 'cash', null, true)::text$q$, ent, ent)), 'ERR: This account has postings; its code and type can no longer be changed');
   r := app_tests.chk(r, 'chart.mapped_account_cannot_be_deactivated', app_tests.run_as(uFin, format($q$select public.save_account(%L, (select id from public.chart_of_accounts where legal_entity_id = %L and code = '6190'), '6190', 'Internal fuel use and testing', 'expense', 'operating', 'operating_expense', false)::text$q$, ent, ent)), 'ERR: This account is used by the posting rules. Map another account first');
-  r := app_tests.chk(r, 'setup.changing_a_mapping_withdraws_the_confirmation', app_tests.exec_as(uFin, format($q$select public.set_account_mapping(%L, 'internal_fuel_use', null, %L)$q$, ent, acc)) || '/' || (select coalesce(mappings_confirmed_at::text, 'unconfirmed') from public.accounting_settings where legal_entity_id = ent), 'OK/unconfirmed');
+  y := app_tests.exec_as(uFin, format($q$select public.set_account_mapping(%L, 'internal_fuel_use', null, %L)$q$, ent, acc));
+  r := app_tests.chk(r, 'setup.changing_a_mapping_withdraws_the_confirmation', y || '/' || (select coalesce(mappings_confirmed_at::text, 'unconfirmed') from public.accounting_settings where legal_entity_id = ent), 'OK/unconfirmed');
   r := app_tests.chk(r, 'chart.list_shows_use_and_balance', app_tests.run_as(uView, format($q$select (a->>'balance') || '/' || (a->>'used_for') || '/' || (c->>'can_configure') from public.chart_list(%L, %L) c, jsonb_array_elements(c->'rows') a where a->>'code' = '6195'$q$, orgA, ent)), '0.00/Internal fuel use and testing/false');
   r := app_tests.chk(r, 'period.list_counts', app_tests.run_as(uAcc, format($q$select string_agg((p->>'status') || ':' || (p->>'journal_count') || ':' || (p->>'unposted'), ',') from public.period_list(%L, %L) l, jsonb_array_elements(l->'rows') p where (p->>'journal_count')::int > 0$q$, orgA, ent)), '%open:%:0%');
 
