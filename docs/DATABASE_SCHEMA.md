@@ -93,3 +93,17 @@ Sources: `db/phase2/07_hardening_access_evidence.sql` (0018), `08_hardening_engi
 - `chart_of_accounts`: accounts 1030, 1160, 1170, 1180, 1250, 3090, 4095, 4910, 6180, 6190 added to every legal entity; audit trigger added.
 - Functions for people: `post_operational_event`, `reverse_operational_posting`, `save_accounting_settings`, `set_account_mapping`, `confirm_account_mappings`, `save_account`, `accounting_setup`, `posting_queue`, `journal_list`, `journal_detail`, `account_statement`, `trial_balance`, `profit_and_loss`, `balance_sheet`, `inventory_valuation`, `inventory_cost_history`, `period_list`, `chart_list`.
 - Triggers: `shifts_posted_guard` (a posted report stays approved), `fuel_products_seed_mappings`, guards on the stock value tables.
+
+## Phase 3, stage 2 (migrations 0033–0040, 19 December 2026)
+| Table | Purpose |
+| --- | --- |
+| `approval_rules`, `finance_approvals` | Amount from which a second approval is needed per subject; every approval and rejection |
+| `tax_codes` | Code, name, rate, sales / purchases / both |
+| `financial_accounts` | Bank accounts and petty cash boxes, each linked to its own ledger account |
+| `parties`, `party_documents`, `party_allocations` | Customers and suppliers; invoices, credit notes, payments; payments set against invoices |
+| `cash_transfers` | Movements of money between a posting role or a financial account and another |
+| `bank_statement_imports`, `bank_statement_lines`, `bank_line_matches` | Imported statements, their lines (unique per account by a content key), and matches to journal lines (a journal line is matched once) |
+| `expense_categories`, `expense_templates`, `expenses` | Categories, recurring expenses, expenses from draft to posted or reversed |
+| `difference_writeoffs` | Write-offs of shortages and overs under review, optionally linked to `discrepancy_cases` |
+
+Every table carries `organization_id` and `legal_entity_id` with composite foreign keys. Read functions: `fin_setup`, `cash_overview`, `cash_transfer_list`, `bank_reconciliation`, `expense_setup`, `expense_list`, `expense_summary`, `party_list`, `party_statement`, `party_aging`, `writeoff_list`, `pending_approvals`, `cash_flow_statement`, `tax_report`, `closing_checklist`, `year_end_status`, `consolidated_statements`.

@@ -267,6 +267,27 @@
       "when": 1797636841244,
       "tag": "0037_phase3b_test_harness",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1797636897156,
+      "tag": "0038_phase3_harness_counts_after_stage2",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1797637687573,
+      "tag": "0039_phase3b_fix_party_statement",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1797637691267,
+      "tag": "0040_phase3b_test_harness_lists",
+      "breakpoints": true
     }
   ]
 }

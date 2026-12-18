@@ -19,6 +19,7 @@ export const POSTING_EVENT: Record<string, string> = {
 
 export const JOURNAL_SOURCE: Record<string, string> = {
   manual: "Manual journal", operational_event: "Operational record", reversal: "Reversal",
+  expense: "Expense", cash_transfer: "Movement of money", party_document: "Customer or supplier document", difference_writeoff: "Write-off", year_end_close: "Year-end closing entry",
 };
 
 export const ACCOUNT_TYPE: Record<string, string> = {

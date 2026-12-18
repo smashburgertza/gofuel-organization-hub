@@ -41,14 +41,16 @@ describe("navigation registry", () => {
     }
   });
 
-  it("the Phase 3 posting, statement and valuation screens are working, and cash, bank and expenses stay planned", () => {
+  it("every Phase 3 accounting, cash, bank and expense screen is working, and the screens of later work stay planned", () => {
     const items = NAV.flatMap((s) => s.items);
     for (const title of ["Operational Postings", "Chart of Accounts", "Journal Entries", "Trial Balance", "Profit and Loss", "Balance Sheet",
-      "Financial Periods", "Accounting Settings", "Inventory Valuation"]) {
+      "Financial Periods", "Accounting Settings", "Inventory Valuation", "Cash Flow Statement", "Accounts Receivable", "Accounts Payable", "Financial Closing",
+      "Tax Management", "Consolidation", "Cash Overview", "Station Cash", "Petty Cash", "Cash Transfers", "Bank Accounts", "Bank Deposits", "Bank Transactions",
+      "Bank Reconciliation", "Expense Dashboard", "Record Expense", "Expense Requests", "Expense Approvals", "Recurring Expenses", "Expense Categories",
+      "Expense Reports", "Pending Approvals", "Approval Workflows", "Tax Settings"]) {
       expect(items.find((i) => i.title === title)?.live, title).toBeDefined();
     }
-    for (const title of ["Cash Flow Statement", "Accounts Receivable", "Accounts Payable", "Financial Closing", "Tax Management", "Bank Reconciliation",
-      "Bank Deposits", "Record Expense", "Expense Approvals", "Pending Approvals"]) {
+    for (const title of ["Non-Fuel Sales", "Sales Adjustments", "Payment Methods", "Mobile Money Accounts", "Settlement Reconciliation", "Fixed Assets", "Credit Sales", "Supplier Invoices"]) {
       expect(items.find((i) => i.title === title)?.live, title).toBeUndefined();
     }
   });

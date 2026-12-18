@@ -656,14 +656,15 @@ begin
   if not (p.legal_entity_id = any(sc.entity_ids)) then raise exception 'You do not have access to this information'; end if;
   return jsonb_build_object('id', p.id, 'name', p.name, 'kind', p.kind,
     'balance', public.dec2(coalesce((select sum(case when d.doc_type = 'invoice' then d.amount else -d.amount end) from public.party_documents d where d.party_id = p.id and d.status = 'posted'), 0)),
-    'rows', (select coalesce(jsonb_agg(jsonb_build_object('id', d.id, 'doc_type', d.doc_type, 'doc_date', d.doc_date, 'due_date', d.due_date, 'number', d.number, 'description', d.description,
-        'amount', public.dec2(d.amount), 'tax_amount', public.dec2(d.tax_amount), 'open', public.dec2(case when d.status = 'posted' then public.party_open(d.id) else 0 end), 'status', d.status,
-        'entry_number', je.entry_number, 'journal_entry_id', d.journal_entry_id, 'created_by', pr.full_name, 'is_mine', d.created_by = auth.uid(),
-        'approvals', (select count(*) from public.finance_approvals fa where fa.subject = 'supplier_payment' and fa.subject_id = d.id and fa.action = 'approved'),
-        'approvals_needed', public.fin_required_approvals(d.legal_entity_id, 'supplier_payment', d.amount),
-        'from_expense', d.source_expense_id is not null, 'reversal_reason', coalesce(d.reversal_reason, case when d.status = 'rejected' then d.decided_reason end),
-        'balance', public.dec2(sum(case when d.status <> 'posted' then 0 when d.doc_type = 'invoice' then d.amount else -d.amount end) over (order by d.doc_date, d.created_at))) order by d.doc_date desc, d.created_at desc), '[]'::jsonb)
-      from public.party_documents d left join public.journal_entries je on je.id = d.journal_entry_id left join public.profiles pr on pr.id = d.created_by where d.party_id = p.id));
+    'rows', (select coalesce(jsonb_agg(q.j order by q.doc_date desc, q.created_at desc), '[]'::jsonb) from (
+        select d.doc_date, d.created_at, jsonb_build_object('id', d.id, 'doc_type', d.doc_type, 'doc_date', d.doc_date, 'due_date', d.due_date, 'number', d.number, 'description', d.description,
+          'amount', public.dec2(d.amount), 'tax_amount', public.dec2(d.tax_amount), 'open', public.dec2(case when d.status = 'posted' then public.party_open(d.id) else 0 end), 'status', d.status,
+          'entry_number', je.entry_number, 'journal_entry_id', d.journal_entry_id, 'created_by', pr.full_name, 'is_mine', d.created_by = auth.uid(),
+          'approvals', (select count(*) from public.finance_approvals fa where fa.subject = 'supplier_payment' and fa.subject_id = d.id and fa.action = 'approved'),
+          'approvals_needed', public.fin_required_approvals(d.legal_entity_id, 'supplier_payment', d.amount),
+          'from_expense', d.source_expense_id is not null, 'reversal_reason', coalesce(d.reversal_reason, case when d.status = 'rejected' then d.decided_reason end),
+          'balance', public.dec2(sum(case when d.status <> 'posted' then 0 when d.doc_type = 'invoice' then d.amount else -d.amount end) over (order by d.doc_date, d.created_at))) as j
+        from public.party_documents d left join public.journal_entries je on je.id = d.journal_entry_id left join public.profiles pr on pr.id = d.created_by where d.party_id = p.id) q));
 end $$;
 
 -- What is owed, by age past the due date. The control account of the ledger is shown next to it: sales on credit

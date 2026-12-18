@@ -23,6 +23,9 @@ export type LivePath =
   | "/finance/general-ledger"
   | "/finance/postings" | "/finance/settings" | "/finance/journals" | "/finance/chart-of-accounts" | "/finance/trial-balance"
   | "/finance/profit-and-loss" | "/finance/balance-sheet" | "/finance/periods" | "/inventory/valuation"
+  | "/finance/receivables" | "/finance/payables" | "/finance/cash-flow" | "/finance/tax" | "/finance/closing" | "/finance/consolidation" | "/finance/approvals"
+  | "/cash" | "/cash/accounts" | "/cash/transfers" | "/cash/reconciliation"
+  | "/expenses" | "/expenses/requests" | "/expenses/setup"
   | "/stations" | "/stations/overview" | "/stations/performance" | "/stations/configuration"
   | "/operations" | "/operations/daily" | "/operations/open-shift" | "/operations/close-shift" | "/operations/shifts"
   | "/operations/pump-readings" | "/operations/tank-readings" | "/operations/daily-closing" | "/operations/reconciliation"
@@ -81,7 +84,7 @@ export const NAV: NavSection[] = [
   section("Overview", LayoutDashboard, "dashboard", 1, [
     { t: "Executive Dashboard", live: "/dashboard" },
     { t: "AI Priority Inbox", p: 5 },
-    { t: "Pending Approvals", p: 3 },
+    { t: "Pending Approvals", p: 3, live: "/finance/approvals", m: "finance" },
     { t: "Notifications", p: 8 },
     { t: "Business Activity", p: 5 },
   ]),
@@ -152,23 +155,25 @@ export const NAV: NavSection[] = [
     { t: "Chart of Accounts", live: "/finance/chart-of-accounts", m: "ledger" },
     { t: "General Ledger", p: 1, live: "/finance/general-ledger", m: "ledger" },
     { t: "Journal Entries", live: "/finance/journals", m: "ledger" },
-    "Accounts Receivable", "Accounts Payable",
+    { t: "Accounts Receivable", live: "/finance/receivables", m: "customers" }, { t: "Accounts Payable", live: "/finance/payables", m: "suppliers" },
     { t: "Trial Balance", live: "/finance/trial-balance", m: "ledger" },
     { t: "Profit and Loss", live: "/finance/profit-and-loss" },
     { t: "Balance Sheet", live: "/finance/balance-sheet" },
-    "Cash Flow Statement", { t: "Fixed Assets", p: 7 }, { t: "Depreciation", p: 7 }, "Tax Management",
+    { t: "Cash Flow Statement", live: "/finance/cash-flow" }, { t: "Fixed Assets", p: 7 }, { t: "Depreciation", p: 7 }, { t: "Tax Management", live: "/finance/tax" },
     { t: "Financial Periods", live: "/finance/periods", m: "ledger" },
-    "Financial Closing", "Consolidation",
+    { t: "Financial Closing", live: "/finance/closing", m: "ledger" }, { t: "Consolidation", live: "/finance/consolidation" },
     { t: "Accounting Settings", live: "/finance/settings", m: "ledger" },
   ]),
   section("Cash and Bank", Wallet, "cash", 3, [
-    "Cash Overview", "Station Cash", "Petty Cash", "Cash Transfers", "Bank Accounts", "Bank Deposits",
-    "Bank Transactions", "Bank Reconciliation", { t: "Mobile Money Accounts", p: 8 },
+    { t: "Cash Overview", live: "/cash" }, { t: "Station Cash", live: "/cash", alias: true }, { t: "Petty Cash", live: "/cash/accounts", alias: true },
+    { t: "Cash Transfers", live: "/cash/transfers" }, { t: "Bank Accounts", live: "/cash/accounts" }, { t: "Bank Deposits", live: "/cash/transfers", alias: true },
+    { t: "Bank Transactions", live: "/cash/reconciliation", alias: true }, { t: "Bank Reconciliation", live: "/cash/reconciliation" }, { t: "Mobile Money Accounts", p: 8 },
     { t: "Settlement Reconciliation", p: 8 }, { t: "Cash Flow Forecast", p: 6 },
   ]),
   section("Expenses", Receipt, "expenses", 3, [
-    "Expense Dashboard", "Record Expense", "Expense Requests", "Expense Approvals", "Recurring Expenses",
-    "Expense Categories", "Expense Reports",
+    { t: "Expense Dashboard", live: "/expenses" }, { t: "Record Expense", live: "/expenses/requests", alias: true }, { t: "Expense Requests", live: "/expenses/requests" },
+    { t: "Expense Approvals", live: "/expenses/requests", alias: true }, { t: "Recurring Expenses", live: "/expenses/setup", alias: true },
+    { t: "Expense Categories", live: "/expenses/setup" }, { t: "Expense Reports", live: "/expenses", alias: true },
   ]),
   section("People and Payroll", UserCog, "people", 7, [
     "Employees", "Employee Profiles", "Attendance", "Shift Scheduling", "Leave Management", "Payroll Runs",
@@ -215,8 +220,8 @@ export const NAV: NavSection[] = [
     { t: "Legal Entities", live: "/settings/legal-entities", m: "legal_entities" },
     { t: "Users", live: "/settings/users", m: "users" },
     { t: "Roles and Permissions", live: "/settings/roles", m: "roles" },
-    { t: "Approval Workflows", p: 3 }, { t: "Products", p: 2, live: "/settings/products", m: "inventory" }, { t: "Payment Methods", p: 3 },
-    { t: "Tax Settings", p: 3 }, { t: "Language and Currency", p: 7 }, { t: "Notification Settings", p: 8 },
+    { t: "Approval Workflows", p: 3, live: "/finance/approvals", m: "finance", alias: true }, { t: "Products", p: 2, live: "/settings/products", m: "inventory" }, { t: "Payment Methods", p: 3 },
+    { t: "Tax Settings", p: 3, live: "/finance/tax", m: "finance", alias: true }, { t: "Language and Currency", p: 7 }, { t: "Notification Settings", p: 8 },
     { t: "Integrations", p: 8, m: "integrations" },
     { t: "Subscription and Billing", live: "/settings/subscription", m: "subscription" },
     { t: "Security", p: 9 }, { t: "Data Import", p: 9 }, { t: "Data Export", p: 9 },

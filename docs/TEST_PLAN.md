@@ -76,3 +76,9 @@ The fixture no longer depends on the time of day: the business day of the fixtur
 | Concurrency: four reversals and six postings of one record at once | `db/tests/concurrency/phase3_run.py` | needs a signed-in owner of the test organization | 4 passed, 0 failed | `docs/test-results/phase3/phase3_concurrency.txt` |
 | Browser, desktop 1280 and phone 390 | `db/tests/browser/phase3_check.py` | needs two temporary test users | 17 passed, 0 failed | `docs/test-results/phase3/phase3_browser.txt` and screenshots |
 Not run: lint; a formal accessibility audit; period close racing a posting.
+
+## Phase 3, stage 2 (19 December 2026)
+- Database: `select app_tests.phase3_finance();` (`db/tests/phase3b_harness.sql`), 156 checks with isolated fixtures and exact figures or refusal messages: set-up permissions, movements of money (approval by another person, two approvals, money not held, charges, reversal), bank statement import and matching, expenses (tax, station scope, similar expense, petty cash limit, station cash classification, on credit, reversal, recurring), customers and suppliers (invoice, payment, allocation limits, aging against the ledger, supplier payment approval), write-offs, cash flow, tax report, pending approvals, closing, lock, year-end entry, exposure.
+- Browser: `db/tests/browser/phase3b_check.py`, two people (owner and finance manager), 17 checks, desktop and phone.
+- Unit: `src/test/money.test.ts` (statement file reading, CSV text), `src/test/nav.test.ts` (which screens are live).
+- Not automated: simultaneous sessions for stage 2; see `docs/PHASE3_STAGE2.md` section 7.

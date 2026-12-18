@@ -1,30 +1,33 @@
-# Roadmap — Phase 3 accounting and financial control (in progress; no publishing)
+# Roadmap — Phase 3 accounting and financial control (built in two stages; no publishing)
 
-Phase 2 gate closed by the owner on 19 December 2026. Open Phase 2 hardening items and Phase 1 owner gates are listed in `docs/PHASE2_HARDENING.md` and `docs/IMPLEMENTATION_STATUS.md` and still stand.
+The owner chose autopilot on 19 December 2026: phases follow each other without a go-ahead message; work pauses only for business decisions. Open Phase 1 and Phase 2 owner items are listed in `docs/IMPLEMENTATION_STATUS.md` and `docs/PHASE2_HARDENING.md` and still stand.
 
 ## Stage 1 — done (`docs/PHASE3_STAGE1.md`)
-- [x] Accounting settings, account mapping and its confirmation
-- [x] Posting of approved operational records, in date order, once each
-- [x] Stock value at moving weighted average; reversal of a posting
-- [x] Posted reports protected from reopening until reversed
-- [x] Journal entries, manual journal, chart of accounts, periods
+- [x] Settings, account mapping, posting of operational records, stock value, reversal, journals, chart, periods
 - [x] Trial balance, profit and loss, balance sheet, account statement, stock valuation
-- [x] Tests: database 109, regressions 400 and 225, concurrency 4, browser 17, unit 27
 
-## Remaining Phase 3 work — not started
-- [ ] Cash and bank: financial accounts, deposit confirmation, bank statement import, reconciliation, petty cash, cash transfers
-- [ ] Expenses: categories, recording, limits and approvals, duplicate detection, posting
-- [ ] Accounts receivable and payable ledgers with aging
-- [ ] Cash flow statement
-- [ ] Write-off workflow for differences under review, linked to discrepancy cases
-- [ ] Tax codes and tax management
-- [ ] Financial closing checklist, year-end entries, period locking
-- [ ] Consolidation, transactions between legal entities, foreign currency
-- [ ] Exports (PDF, Excel, CSV); Pending Approvals; Approval Workflows; Payment Methods; Tax Settings
-- [ ] Costing: landed costs, price adjustments, supplier credits, returns, replacement-cost margin
+## Stage 2 — done (`docs/PHASE3_STAGE2.md`)
+- [x] Approvals by a second person and approval amounts
+- [x] Bank accounts, petty cash, movements of money, bank statement import and matching
+- [x] Expenses: categories, recurring, approval, similar-expense check, posting, reversal
+- [x] Customers and suppliers: invoices, credit notes, payments, aging against the ledger
+- [x] Tax codes and tax report; cash flow statement; combined statements
+- [x] Closing checklist, period lock, year-end entry, write-off of differences under review
+- [x] Pending Approvals; CSV download and print
+- [x] Tests: database 156 and 109, regressions 400 and 225, browser 17, unit 30
+
+## Left inside Phase 3 (not built; see `docs/PHASE3_STAGE2.md` section 6)
+- [ ] Automatic posting on approval — waits on the accountant's review of the rules
+- [ ] Foreign currency; elimination of balances between legal entities
+- [ ] Landed costs, price adjustments, supplier credits, returns — belongs with supplier invoices tied to deliveries (Phase 4)
+- [ ] Non-Fuel Sales, Sales Adjustments, Payment Methods screens
+- [ ] Excel and PDF files; tests with simultaneous sessions for stage 2; lint and accessibility audit
 
 ## Waiting on the owner
-- [ ] Decisions 1–8 in `docs/PHASE3_STAGE1.md` (tax treatment, write-offs, manual or automatic posting, who may post)
+- [ ] Decisions 1–8 in `docs/PHASE3_STAGE2.md` (tax, approval amounts, who approves, mapping confirmation, write-off accounts)
 - [ ] Review of mapping and posting rules by a qualified accountant
 - [ ] Phase 1 owner gates (administrator sign-in, email delivery, multi-factor sign-in)
 - [ ] Phase 2 hardening owner decisions 2–7
+
+## Next
+- [ ] Phase 4 — Procurement and Corporate Accounts (not started)

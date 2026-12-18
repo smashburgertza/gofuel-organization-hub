@@ -40,7 +40,7 @@ use the editor.
 - Every tenant table carries `organization_id` with composite foreign keys to its parent. Why: prevents cross-tenant references.
 - Every screen of the specification is registered in `src/lib/nav.ts` with its phase; an unbuilt screen routes to the planned page, never to simulated functionality. Why: no dead buttons or fake modules.
 - Seed and demo data exist only in the demo organization and are posted through `post_journal`. Why: dashboard totals must come from the ledger.
-- Update `docs/IMPLEMENTATION_STATUS.md` at the end of each phase and do not start the next phase before its gate passes. Why: phases are gated by the owner.
+- Update `docs/IMPLEMENTATION_STATUS.md` and write a phase report at the end of each phase; the next phase starts once the phase's tests pass, without waiting for a go-ahead, and work pauses only for business decisions. Why: the owner chose autopilot between phases.
 - Operations RPCs resolve the station from the record and check it with `ops_station` / `ops_scope`; application users only read operations tables. Why: one write path with separation of duties.
 - Operational approval never posts to the ledger; it writes `pending_posting_events` with a stable versioned reference for the accounting phase to consume once. Why: no revenue or cost is recognised from unvalidated operations.
 - Book stock changes only through `ops_move` (append-only movements, reversals for corrections); physical readings never overwrite it. Why: variance must stay visible.
@@ -52,3 +52,7 @@ use the editor.
 - Stock value changes only through `cost_apply` inside a posting or reversal (moving weighted average per station and product). Why: quantity and value must never diverge from the ledger.
 - A posted record is never superseded and its report never leaves the approved state until the posting is reversed. Why: operations must not replace figures accounting has recognised.
 - Financial statements are Postgres functions over posted journal lines scoped by `finance_scope`; screens only format their decimal text. Why: statements must reconcile to the ledger.
+- Financial documents (movements of money, expenses, customer and supplier documents, write-offs) post once through `post_journal` with their own source type and are reversed only by their own reversal function; `reverse_journal` refuses them. Why: a document and its journal must never diverge.
+- Money leaving the business and write-offs post only after `fin_approve` records an approval by someone other than the recorder (two approvers from the amount in `approval_rules`). Why: separation of duties is enforced in the database, not by hidden buttons.
+- Performance reports (profit and loss, dashboards) read `finance_perf_lines`; position reports (trial balance, balance sheet) read `finance_lines`. Why: the year-end closing entry must not erase a closed year's result.
+- Every read function added to the database is called by a database test. Why: a statement function shipped untested failed on every call.

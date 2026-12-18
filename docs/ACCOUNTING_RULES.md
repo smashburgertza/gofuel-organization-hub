@@ -80,3 +80,15 @@ Not reviewed by an accountant. The full table of debits and credits is in `docs/
 - **Periods.** A period cannot be closed while postable operational records dated in it are unposted. Posting and reversing into a closed period are refused by `post_journal`.
 - **Statements.** `trial_balance`, `profit_and_loss`, `balance_sheet`, `account_statement`, `journal_list`, `journal_detail` and `inventory_valuation` read posted journal lines through `finance_scope`. The balance sheet shows the result of all periods as one line under equity because year-end closing entries do not exist yet. A station view never claims to balance.
 - **Demonstration ledger.** Demonstration entities post operational records only from 17 December 2026; their existing 4,223 journals and all dashboard figures are unchanged.
+
+## Phase 3, stage 2 — documents, approvals, closing (19 December 2026)
+Full posting table: `docs/PHASE3_STAGE2.md` section 2. Rules in force:
+- A movement of money, an expense, a supplier payment and a write-off are posted only after a person other than the one who recorded them approves; from the amount in `approval_rules`, a second, different person must approve too.
+- Each document posts once (`post_journal` source `cash_transfer`, `expense`, `party_document`, `difference_writeoff`, id of the record) and is reversed only from the document (`reverse_cash_transfer`, `reverse_expense`, `reverse_party_document`, `reverse_difference_writeoff`); `reverse_journal` refuses these journals.
+- Sales money is never posted by a movement: only money the ledger already holds can be moved, and a petty cash box cannot pay out more than it holds.
+- A station cash expense is classified against "station expenses awaiting classification"; it never credits cash a second time.
+- A bank statement line posts nothing; it is matched to ledger lines of the same bank account whose total equals it.
+- Amounts are entered tax included; tax is `amount × rate ÷ (100 + rate)`. Stock, cash, bank and control accounts cannot be chosen on an invoice.
+- Aging is worked out from open invoices by days past the due date and shown next to the control account; the difference is "not tied to a named customer or supplier".
+- The year-end entry (`year_end_close`) moves the balances of income, cost and expense accounts to retained earnings on 31 December. `finance_perf_lines` leaves it out for profit and loss and the dashboard.
+- A period closes only when `closing_checklist` has no blocking item; `lock_period` is final.

@@ -66,3 +66,11 @@ Full role and action matrix, tests and results: `docs/PHASE2_HARDENING.md`.
 - Reads resolve scope through `finance_scope`; a person with a station grant sees only that station's lines of a journal and is told the journal is incomplete.
 - Internal helpers (`post_journal`, `cost_apply`, `cost_quote`, `posting_line`, `posting_account`, `posting_block`, `accounting_settings_ensure`, guards) are not executable by signed-in people. Every new function pins its search path.
 - Settings, mapping and chart changes are written to the audit log by trigger.
+
+## Phase 3, stage 2 — cash, expenses, customers and suppliers (19 December 2026)
+- 15 new tables, all with row-level security, select-only for signed-in users, no privilege for anonymous. Every write goes through a checked function that resolves the legal entity or station from the record.
+- Reads: `cash.view`, `expenses.view` (also by station), `customers.view`, `suppliers.view`, `finance.view` for the legal entity. Expense categories are readable by members of the organization.
+- Separation of duties is enforced in the database (`fin_approve`): the recorder cannot approve, nobody approves twice, and a failed posting leaves no approval behind. Hidden buttons are not the control.
+- Internal functions (`fin_post_expense`, `fin_post_cash_transfer`, `fin_post_party_document`, `fin_reverse`, `fin_approve`, `fin_allocate`) are not executable by application users. Asserted in the stage 2 suite.
+- Bank statements are parsed in the browser and validated again in the database; at most 2,000 lines per import; nothing in a file can post to the ledger.
+- Not built: receipt attachments for expenses, export permissions on downloads (CSV is produced from what the person can already see).

@@ -237,6 +237,23 @@ begin
   r := app_tests.chk(r, 'supplier.expense_invoice_is_reversed_from_the_expense', app_tests.run_as(uFin, format($q$select public.reverse_party_document(%L, 'Wrong')::text$q$, (select party_document_id from public.expenses where id = e6))), 'ERR: This invoice came from an expense. Reverse the expense instead');
   perform app_tests.must(app_tests.run_as(uFin, format($q$select public.reverse_party_document(%L, 'Cheque returned unpaid')::text$q$, pay1)));
   r := app_tests.chk(r, 'receipt.reversal_reopens_the_invoice', (select status from public.party_documents where id = pay1) || '/' || public.party_open(inv1)::text || '/' || app_tests.p3_bal(ent, '1200'), 'reversed/118000.00/168000.00');
+  x := app_tests.run_as(uAcc, format($q$select (q->>'balance') || '/' || jsonb_array_length(q->'rows') || '/' || (q->'rows'->0->>'doc_type') || '/' || (q->'rows'->0->>'status') || '/' || (select r->>'balance' from jsonb_array_elements(q->'rows') r where r->>'number' = 'INV-2') from public.party_statement(%L, %L) q$q$, orgA, cust));
+  r := app_tests.chk(r, 'statement.customer_documents_with_running_balance', x, '168000.00/3/payment/reversed/168000.00');
+  r := app_tests.chk(r, 'statement.other_organization_refused', app_tests.run_as(uB, format('select public.party_statement(%L, %L)::text', orgB, cust)), 'ERR: Record not found');
+  x := app_tests.run_as(uAcc, format($q$select jsonb_array_length(q)::text || '/' || (select r->>'balance' from jsonb_array_elements(q) r where r->>'name' = 'Kilimanjaro Transport') from public.party_list(%L, %L, 'customer') q$q$, orgA, ent));
+  r := app_tests.chk(r, 'party_list.customers_with_balance', x, '1/168000.00');
+  x := app_tests.run_as(uAcc, format($q$select jsonb_array_length(public.cash_transfer_list(%L, %L))::text || '/' || jsonb_array_length(public.cash_transfer_list(%L, %L, 'posted'))::text$q$, orgA, ent, orgA, ent));
+  r := app_tests.chk(r, 'transfer_list.all_and_posted', x, '5/3');
+  x := app_tests.run_as(uAcc, format($q$select (q->>'posted_count') || '/' || (q->>'posted_total') || '/' || (q->>'waiting_approval') || '/' || jsonb_array_length(q->'by_category') from public.expense_summary(%L, %L, %L, %L) q$q$, orgA, today - 60, today, ent));
+  r := app_tests.chk(r, 'expense_summary.figures', x, '2/150000.00/2/1');
+  x := app_tests.run_as(uMgr, format($q$select jsonb_array_length(q->'stations')::text || '/' || (q->>'can_create_entity') || '/' || (q->'stations'->0->>'can_create') from public.expense_setup(%L, %L) q$q$, orgA, ent));
+  r := app_tests.chk(r, 'expense_setup.station_manager_sees_own_station_only', x, '1/false/true');
+  x := app_tests.run_as(uFin, format($q$select (select s->>'balance' from jsonb_array_elements(q->'stations') s where s->>'station_name' = 'Fixture S1') || '/' || jsonb_array_length(q->'rows') || '/' || (q->>'can_approve') from public.writeoff_list(%L, %L) q$q$, orgA, ent));
+  r := app_tests.chk(r, 'writeoff_list.before_any_write_off', x, '30000.00/0/true');
+  x := app_tests.run_as(uFin, format($q$select jsonb_array_length(q->'financial_accounts')::text || '/' || (q->>'mapping_confirmed') || '/' || (q->'can'->>'cash.configure') from public.fin_setup(%L, %L) q$q$, orgA, ent));
+  r := app_tests.chk(r, 'fin_setup.finance_manager', x, '2/true/true');
+  x := app_tests.run_as(uFin, format($q$select jsonb_array_length(q->'years')::text || '/' || (q->>'can_manage') from public.year_end_status(%L, %L) q$q$, orgA, ent));
+  r := app_tests.chk(r, 'year_end_status.two_years_listed', x, '2/true');
   r := app_tests.chk(r, 'party.station_manager_sees_no_customer_documents', app_tests.run_as(uMgr, 'select count(*)::text from public.party_documents'), '0');
 
   -- ================= write-off of differences under review =================

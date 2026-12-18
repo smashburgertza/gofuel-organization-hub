@@ -32,7 +32,7 @@ function Periods() {
     <div>
       {header}
       <div className="space-y-3">
-        <Notice>A period cannot be closed while operational records dated in it are still unposted. Year-end closing entries and the closing checklist are not built yet.</Notice>
+        <Notice>A period cannot be closed while records dated in it are still open. The checklist, the final lock and the year-end entry are under <Link to="/finance/closing" className="font-medium underline">Financial Closing</Link>.</Notice>
         <Panel>
           <Loadable query={query}>
             {(d) => (

@@ -19,15 +19,29 @@ import { Route as AuthenticatedPlatformRouteImport } from './routes/_authenticat
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
 import { Route as AuthenticatedAppDashboardRouteImport } from './routes/_authenticated/_app/dashboard'
 import { Route as AuthenticatedAppAuditLogsRouteImport } from './routes/_authenticated/_app/audit.logs'
+import { Route as AuthenticatedAppCashIndexRouteImport } from './routes/_authenticated/_app/cash.index'
+import { Route as AuthenticatedAppCashAccountsRouteImport } from './routes/_authenticated/_app/cash.accounts'
+import { Route as AuthenticatedAppCashReconciliationRouteImport } from './routes/_authenticated/_app/cash.reconciliation'
+import { Route as AuthenticatedAppCashTransfersRouteImport } from './routes/_authenticated/_app/cash.transfers'
+import { Route as AuthenticatedAppExpensesIndexRouteImport } from './routes/_authenticated/_app/expenses.index'
+import { Route as AuthenticatedAppExpensesRequestsRouteImport } from './routes/_authenticated/_app/expenses.requests'
+import { Route as AuthenticatedAppExpensesSetupRouteImport } from './routes/_authenticated/_app/expenses.setup'
 import { Route as AuthenticatedAppFinanceIndexRouteImport } from './routes/_authenticated/_app/finance.index'
+import { Route as AuthenticatedAppFinanceApprovalsRouteImport } from './routes/_authenticated/_app/finance.approvals'
 import { Route as AuthenticatedAppFinanceBalanceSheetRouteImport } from './routes/_authenticated/_app/finance.balance-sheet'
+import { Route as AuthenticatedAppFinanceCashFlowRouteImport } from './routes/_authenticated/_app/finance.cash-flow'
 import { Route as AuthenticatedAppFinanceChartOfAccountsRouteImport } from './routes/_authenticated/_app/finance.chart-of-accounts'
+import { Route as AuthenticatedAppFinanceClosingRouteImport } from './routes/_authenticated/_app/finance.closing'
+import { Route as AuthenticatedAppFinanceConsolidationRouteImport } from './routes/_authenticated/_app/finance.consolidation'
 import { Route as AuthenticatedAppFinanceGeneralLedgerRouteImport } from './routes/_authenticated/_app/finance.general-ledger'
 import { Route as AuthenticatedAppFinanceJournalsRouteImport } from './routes/_authenticated/_app/finance.journals'
+import { Route as AuthenticatedAppFinancePayablesRouteImport } from './routes/_authenticated/_app/finance.payables'
 import { Route as AuthenticatedAppFinancePeriodsRouteImport } from './routes/_authenticated/_app/finance.periods'
 import { Route as AuthenticatedAppFinancePostingsRouteImport } from './routes/_authenticated/_app/finance.postings'
 import { Route as AuthenticatedAppFinanceProfitAndLossRouteImport } from './routes/_authenticated/_app/finance.profit-and-loss'
+import { Route as AuthenticatedAppFinanceReceivablesRouteImport } from './routes/_authenticated/_app/finance.receivables'
 import { Route as AuthenticatedAppFinanceSettingsRouteImport } from './routes/_authenticated/_app/finance.settings'
+import { Route as AuthenticatedAppFinanceTaxRouteImport } from './routes/_authenticated/_app/finance.tax'
 import { Route as AuthenticatedAppFinanceTrialBalanceRouteImport } from './routes/_authenticated/_app/finance.trial-balance'
 import { Route as AuthenticatedAppInventoryIndexRouteImport } from './routes/_authenticated/_app/inventory.index'
 import { Route as AuthenticatedAppInventoryAdjustmentsRouteImport } from './routes/_authenticated/_app/inventory.adjustments'
@@ -118,10 +132,58 @@ const AuthenticatedAppAuditLogsRoute =
     path: '/audit/logs',
     getParentRoute: () => AuthenticatedAppRouteRoute,
   } as any)
+const AuthenticatedAppCashIndexRoute =
+  AuthenticatedAppCashIndexRouteImport.update({
+    id: '/cash/',
+    path: '/cash/',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
+const AuthenticatedAppCashAccountsRoute =
+  AuthenticatedAppCashAccountsRouteImport.update({
+    id: '/cash/accounts',
+    path: '/cash/accounts',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
+const AuthenticatedAppCashReconciliationRoute =
+  AuthenticatedAppCashReconciliationRouteImport.update({
+    id: '/cash/reconciliation',
+    path: '/cash/reconciliation',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
+const AuthenticatedAppCashTransfersRoute =
+  AuthenticatedAppCashTransfersRouteImport.update({
+    id: '/cash/transfers',
+    path: '/cash/transfers',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
+const AuthenticatedAppExpensesIndexRoute =
+  AuthenticatedAppExpensesIndexRouteImport.update({
+    id: '/expenses/',
+    path: '/expenses/',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
+const AuthenticatedAppExpensesRequestsRoute =
+  AuthenticatedAppExpensesRequestsRouteImport.update({
+    id: '/expenses/requests',
+    path: '/expenses/requests',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
+const AuthenticatedAppExpensesSetupRoute =
+  AuthenticatedAppExpensesSetupRouteImport.update({
+    id: '/expenses/setup',
+    path: '/expenses/setup',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
 const AuthenticatedAppFinanceIndexRoute =
   AuthenticatedAppFinanceIndexRouteImport.update({
     id: '/finance/',
     path: '/finance/',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
+const AuthenticatedAppFinanceApprovalsRoute =
+  AuthenticatedAppFinanceApprovalsRouteImport.update({
+    id: '/finance/approvals',
+    path: '/finance/approvals',
     getParentRoute: () => AuthenticatedAppRouteRoute,
   } as any)
 const AuthenticatedAppFinanceBalanceSheetRoute =
@@ -130,10 +192,28 @@ const AuthenticatedAppFinanceBalanceSheetRoute =
     path: '/finance/balance-sheet',
     getParentRoute: () => AuthenticatedAppRouteRoute,
   } as any)
+const AuthenticatedAppFinanceCashFlowRoute =
+  AuthenticatedAppFinanceCashFlowRouteImport.update({
+    id: '/finance/cash-flow',
+    path: '/finance/cash-flow',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
 const AuthenticatedAppFinanceChartOfAccountsRoute =
   AuthenticatedAppFinanceChartOfAccountsRouteImport.update({
     id: '/finance/chart-of-accounts',
     path: '/finance/chart-of-accounts',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
+const AuthenticatedAppFinanceClosingRoute =
+  AuthenticatedAppFinanceClosingRouteImport.update({
+    id: '/finance/closing',
+    path: '/finance/closing',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
+const AuthenticatedAppFinanceConsolidationRoute =
+  AuthenticatedAppFinanceConsolidationRouteImport.update({
+    id: '/finance/consolidation',
+    path: '/finance/consolidation',
     getParentRoute: () => AuthenticatedAppRouteRoute,
   } as any)
 const AuthenticatedAppFinanceGeneralLedgerRoute =
@@ -146,6 +226,12 @@ const AuthenticatedAppFinanceJournalsRoute =
   AuthenticatedAppFinanceJournalsRouteImport.update({
     id: '/finance/journals',
     path: '/finance/journals',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
+const AuthenticatedAppFinancePayablesRoute =
+  AuthenticatedAppFinancePayablesRouteImport.update({
+    id: '/finance/payables',
+    path: '/finance/payables',
     getParentRoute: () => AuthenticatedAppRouteRoute,
   } as any)
 const AuthenticatedAppFinancePeriodsRoute =
@@ -166,10 +252,22 @@ const AuthenticatedAppFinanceProfitAndLossRoute =
     path: '/finance/profit-and-loss',
     getParentRoute: () => AuthenticatedAppRouteRoute,
   } as any)
+const AuthenticatedAppFinanceReceivablesRoute =
+  AuthenticatedAppFinanceReceivablesRouteImport.update({
+    id: '/finance/receivables',
+    path: '/finance/receivables',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
 const AuthenticatedAppFinanceSettingsRoute =
   AuthenticatedAppFinanceSettingsRouteImport.update({
     id: '/finance/settings',
     path: '/finance/settings',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
+const AuthenticatedAppFinanceTaxRoute =
+  AuthenticatedAppFinanceTaxRouteImport.update({
+    id: '/finance/tax',
+    path: '/finance/tax',
     getParentRoute: () => AuthenticatedAppRouteRoute,
   } as any)
 const AuthenticatedAppFinanceTrialBalanceRoute =
@@ -416,14 +514,26 @@ export interface FileRoutesByFullPath {
   '/invite/$token': typeof InviteTokenRoute
   '/dashboard': typeof AuthenticatedAppDashboardRoute
   '/audit/logs': typeof AuthenticatedAppAuditLogsRoute
+  '/cash/accounts': typeof AuthenticatedAppCashAccountsRoute
+  '/cash/reconciliation': typeof AuthenticatedAppCashReconciliationRoute
+  '/cash/transfers': typeof AuthenticatedAppCashTransfersRoute
+  '/expenses/requests': typeof AuthenticatedAppExpensesRequestsRoute
+  '/expenses/setup': typeof AuthenticatedAppExpensesSetupRoute
+  '/finance/approvals': typeof AuthenticatedAppFinanceApprovalsRoute
   '/finance/balance-sheet': typeof AuthenticatedAppFinanceBalanceSheetRoute
+  '/finance/cash-flow': typeof AuthenticatedAppFinanceCashFlowRoute
   '/finance/chart-of-accounts': typeof AuthenticatedAppFinanceChartOfAccountsRoute
+  '/finance/closing': typeof AuthenticatedAppFinanceClosingRoute
+  '/finance/consolidation': typeof AuthenticatedAppFinanceConsolidationRoute
   '/finance/general-ledger': typeof AuthenticatedAppFinanceGeneralLedgerRoute
   '/finance/journals': typeof AuthenticatedAppFinanceJournalsRoute
+  '/finance/payables': typeof AuthenticatedAppFinancePayablesRoute
   '/finance/periods': typeof AuthenticatedAppFinancePeriodsRoute
   '/finance/postings': typeof AuthenticatedAppFinancePostingsRoute
   '/finance/profit-and-loss': typeof AuthenticatedAppFinanceProfitAndLossRoute
+  '/finance/receivables': typeof AuthenticatedAppFinanceReceivablesRoute
   '/finance/settings': typeof AuthenticatedAppFinanceSettingsRoute
+  '/finance/tax': typeof AuthenticatedAppFinanceTaxRoute
   '/finance/trial-balance': typeof AuthenticatedAppFinanceTrialBalanceRoute
   '/inventory/adjustments': typeof AuthenticatedAppInventoryAdjustmentsRoute
   '/inventory/calibration': typeof AuthenticatedAppInventoryCalibrationRoute
@@ -453,6 +563,8 @@ export interface FileRoutesByFullPath {
   '/stations/configuration': typeof AuthenticatedAppStationsConfigurationRoute
   '/stations/overview': typeof AuthenticatedAppStationsOverviewRoute
   '/stations/performance': typeof AuthenticatedAppStationsPerformanceRoute
+  '/cash/': typeof AuthenticatedAppCashIndexRoute
+  '/expenses/': typeof AuthenticatedAppExpensesIndexRoute
   '/finance/': typeof AuthenticatedAppFinanceIndexRoute
   '/inventory/': typeof AuthenticatedAppInventoryIndexRoute
   '/operations/': typeof AuthenticatedAppOperationsIndexRoute
@@ -474,14 +586,26 @@ export interface FileRoutesByTo {
   '/invite/$token': typeof InviteTokenRoute
   '/dashboard': typeof AuthenticatedAppDashboardRoute
   '/audit/logs': typeof AuthenticatedAppAuditLogsRoute
+  '/cash/accounts': typeof AuthenticatedAppCashAccountsRoute
+  '/cash/reconciliation': typeof AuthenticatedAppCashReconciliationRoute
+  '/cash/transfers': typeof AuthenticatedAppCashTransfersRoute
+  '/expenses/requests': typeof AuthenticatedAppExpensesRequestsRoute
+  '/expenses/setup': typeof AuthenticatedAppExpensesSetupRoute
+  '/finance/approvals': typeof AuthenticatedAppFinanceApprovalsRoute
   '/finance/balance-sheet': typeof AuthenticatedAppFinanceBalanceSheetRoute
+  '/finance/cash-flow': typeof AuthenticatedAppFinanceCashFlowRoute
   '/finance/chart-of-accounts': typeof AuthenticatedAppFinanceChartOfAccountsRoute
+  '/finance/closing': typeof AuthenticatedAppFinanceClosingRoute
+  '/finance/consolidation': typeof AuthenticatedAppFinanceConsolidationRoute
   '/finance/general-ledger': typeof AuthenticatedAppFinanceGeneralLedgerRoute
   '/finance/journals': typeof AuthenticatedAppFinanceJournalsRoute
+  '/finance/payables': typeof AuthenticatedAppFinancePayablesRoute
   '/finance/periods': typeof AuthenticatedAppFinancePeriodsRoute
   '/finance/postings': typeof AuthenticatedAppFinancePostingsRoute
   '/finance/profit-and-loss': typeof AuthenticatedAppFinanceProfitAndLossRoute
+  '/finance/receivables': typeof AuthenticatedAppFinanceReceivablesRoute
   '/finance/settings': typeof AuthenticatedAppFinanceSettingsRoute
+  '/finance/tax': typeof AuthenticatedAppFinanceTaxRoute
   '/finance/trial-balance': typeof AuthenticatedAppFinanceTrialBalanceRoute
   '/inventory/adjustments': typeof AuthenticatedAppInventoryAdjustmentsRoute
   '/inventory/calibration': typeof AuthenticatedAppInventoryCalibrationRoute
@@ -511,6 +635,8 @@ export interface FileRoutesByTo {
   '/stations/configuration': typeof AuthenticatedAppStationsConfigurationRoute
   '/stations/overview': typeof AuthenticatedAppStationsOverviewRoute
   '/stations/performance': typeof AuthenticatedAppStationsPerformanceRoute
+  '/cash': typeof AuthenticatedAppCashIndexRoute
+  '/expenses': typeof AuthenticatedAppExpensesIndexRoute
   '/finance': typeof AuthenticatedAppFinanceIndexRoute
   '/inventory': typeof AuthenticatedAppInventoryIndexRoute
   '/operations': typeof AuthenticatedAppOperationsIndexRoute
@@ -535,14 +661,26 @@ export interface FileRoutesById {
   '/invite/$token': typeof InviteTokenRoute
   '/_authenticated/_app/dashboard': typeof AuthenticatedAppDashboardRoute
   '/_authenticated/_app/audit/logs': typeof AuthenticatedAppAuditLogsRoute
+  '/_authenticated/_app/cash/accounts': typeof AuthenticatedAppCashAccountsRoute
+  '/_authenticated/_app/cash/reconciliation': typeof AuthenticatedAppCashReconciliationRoute
+  '/_authenticated/_app/cash/transfers': typeof AuthenticatedAppCashTransfersRoute
+  '/_authenticated/_app/expenses/requests': typeof AuthenticatedAppExpensesRequestsRoute
+  '/_authenticated/_app/expenses/setup': typeof AuthenticatedAppExpensesSetupRoute
+  '/_authenticated/_app/finance/approvals': typeof AuthenticatedAppFinanceApprovalsRoute
   '/_authenticated/_app/finance/balance-sheet': typeof AuthenticatedAppFinanceBalanceSheetRoute
+  '/_authenticated/_app/finance/cash-flow': typeof AuthenticatedAppFinanceCashFlowRoute
   '/_authenticated/_app/finance/chart-of-accounts': typeof AuthenticatedAppFinanceChartOfAccountsRoute
+  '/_authenticated/_app/finance/closing': typeof AuthenticatedAppFinanceClosingRoute
+  '/_authenticated/_app/finance/consolidation': typeof AuthenticatedAppFinanceConsolidationRoute
   '/_authenticated/_app/finance/general-ledger': typeof AuthenticatedAppFinanceGeneralLedgerRoute
   '/_authenticated/_app/finance/journals': typeof AuthenticatedAppFinanceJournalsRoute
+  '/_authenticated/_app/finance/payables': typeof AuthenticatedAppFinancePayablesRoute
   '/_authenticated/_app/finance/periods': typeof AuthenticatedAppFinancePeriodsRoute
   '/_authenticated/_app/finance/postings': typeof AuthenticatedAppFinancePostingsRoute
   '/_authenticated/_app/finance/profit-and-loss': typeof AuthenticatedAppFinanceProfitAndLossRoute
+  '/_authenticated/_app/finance/receivables': typeof AuthenticatedAppFinanceReceivablesRoute
   '/_authenticated/_app/finance/settings': typeof AuthenticatedAppFinanceSettingsRoute
+  '/_authenticated/_app/finance/tax': typeof AuthenticatedAppFinanceTaxRoute
   '/_authenticated/_app/finance/trial-balance': typeof AuthenticatedAppFinanceTrialBalanceRoute
   '/_authenticated/_app/inventory/adjustments': typeof AuthenticatedAppInventoryAdjustmentsRoute
   '/_authenticated/_app/inventory/calibration': typeof AuthenticatedAppInventoryCalibrationRoute
@@ -572,6 +710,8 @@ export interface FileRoutesById {
   '/_authenticated/_app/stations/configuration': typeof AuthenticatedAppStationsConfigurationRoute
   '/_authenticated/_app/stations/overview': typeof AuthenticatedAppStationsOverviewRoute
   '/_authenticated/_app/stations/performance': typeof AuthenticatedAppStationsPerformanceRoute
+  '/_authenticated/_app/cash/': typeof AuthenticatedAppCashIndexRoute
+  '/_authenticated/_app/expenses/': typeof AuthenticatedAppExpensesIndexRoute
   '/_authenticated/_app/finance/': typeof AuthenticatedAppFinanceIndexRoute
   '/_authenticated/_app/inventory/': typeof AuthenticatedAppInventoryIndexRoute
   '/_authenticated/_app/operations/': typeof AuthenticatedAppOperationsIndexRoute
@@ -595,14 +735,26 @@ export interface FileRouteTypes {
     | '/invite/$token'
     | '/dashboard'
     | '/audit/logs'
+    | '/cash/accounts'
+    | '/cash/reconciliation'
+    | '/cash/transfers'
+    | '/expenses/requests'
+    | '/expenses/setup'
+    | '/finance/approvals'
     | '/finance/balance-sheet'
+    | '/finance/cash-flow'
     | '/finance/chart-of-accounts'
+    | '/finance/closing'
+    | '/finance/consolidation'
     | '/finance/general-ledger'
     | '/finance/journals'
+    | '/finance/payables'
     | '/finance/periods'
     | '/finance/postings'
     | '/finance/profit-and-loss'
+    | '/finance/receivables'
     | '/finance/settings'
+    | '/finance/tax'
     | '/finance/trial-balance'
     | '/inventory/adjustments'
     | '/inventory/calibration'
@@ -632,6 +784,8 @@ export interface FileRouteTypes {
     | '/stations/configuration'
     | '/stations/overview'
     | '/stations/performance'
+    | '/cash/'
+    | '/expenses/'
     | '/finance/'
     | '/inventory/'
     | '/operations/'
@@ -653,14 +807,26 @@ export interface FileRouteTypes {
     | '/invite/$token'
     | '/dashboard'
     | '/audit/logs'
+    | '/cash/accounts'
+    | '/cash/reconciliation'
+    | '/cash/transfers'
+    | '/expenses/requests'
+    | '/expenses/setup'
+    | '/finance/approvals'
     | '/finance/balance-sheet'
+    | '/finance/cash-flow'
     | '/finance/chart-of-accounts'
+    | '/finance/closing'
+    | '/finance/consolidation'
     | '/finance/general-ledger'
     | '/finance/journals'
+    | '/finance/payables'
     | '/finance/periods'
     | '/finance/postings'
     | '/finance/profit-and-loss'
+    | '/finance/receivables'
     | '/finance/settings'
+    | '/finance/tax'
     | '/finance/trial-balance'
     | '/inventory/adjustments'
     | '/inventory/calibration'
@@ -690,6 +856,8 @@ export interface FileRouteTypes {
     | '/stations/configuration'
     | '/stations/overview'
     | '/stations/performance'
+    | '/cash'
+    | '/expenses'
     | '/finance'
     | '/inventory'
     | '/operations'
@@ -713,14 +881,26 @@ export interface FileRouteTypes {
     | '/invite/$token'
     | '/_authenticated/_app/dashboard'
     | '/_authenticated/_app/audit/logs'
+    | '/_authenticated/_app/cash/accounts'
+    | '/_authenticated/_app/cash/reconciliation'
+    | '/_authenticated/_app/cash/transfers'
+    | '/_authenticated/_app/expenses/requests'
+    | '/_authenticated/_app/expenses/setup'
+    | '/_authenticated/_app/finance/approvals'
     | '/_authenticated/_app/finance/balance-sheet'
+    | '/_authenticated/_app/finance/cash-flow'
     | '/_authenticated/_app/finance/chart-of-accounts'
+    | '/_authenticated/_app/finance/closing'
+    | '/_authenticated/_app/finance/consolidation'
     | '/_authenticated/_app/finance/general-ledger'
     | '/_authenticated/_app/finance/journals'
+    | '/_authenticated/_app/finance/payables'
     | '/_authenticated/_app/finance/periods'
     | '/_authenticated/_app/finance/postings'
     | '/_authenticated/_app/finance/profit-and-loss'
+    | '/_authenticated/_app/finance/receivables'
     | '/_authenticated/_app/finance/settings'
+    | '/_authenticated/_app/finance/tax'
     | '/_authenticated/_app/finance/trial-balance'
     | '/_authenticated/_app/inventory/adjustments'
     | '/_authenticated/_app/inventory/calibration'
@@ -750,6 +930,8 @@ export interface FileRouteTypes {
     | '/_authenticated/_app/stations/configuration'
     | '/_authenticated/_app/stations/overview'
     | '/_authenticated/_app/stations/performance'
+    | '/_authenticated/_app/cash/'
+    | '/_authenticated/_app/expenses/'
     | '/_authenticated/_app/finance/'
     | '/_authenticated/_app/inventory/'
     | '/_authenticated/_app/operations/'
@@ -843,11 +1025,67 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppAuditLogsRouteImport
       parentRoute: typeof AuthenticatedAppRouteRoute
     }
+    '/_authenticated/_app/cash/': {
+      id: '/_authenticated/_app/cash/'
+      path: '/cash'
+      fullPath: '/cash/'
+      preLoaderRoute: typeof AuthenticatedAppCashIndexRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/_app/cash/accounts': {
+      id: '/_authenticated/_app/cash/accounts'
+      path: '/cash/accounts'
+      fullPath: '/cash/accounts'
+      preLoaderRoute: typeof AuthenticatedAppCashAccountsRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/_app/cash/reconciliation': {
+      id: '/_authenticated/_app/cash/reconciliation'
+      path: '/cash/reconciliation'
+      fullPath: '/cash/reconciliation'
+      preLoaderRoute: typeof AuthenticatedAppCashReconciliationRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/_app/cash/transfers': {
+      id: '/_authenticated/_app/cash/transfers'
+      path: '/cash/transfers'
+      fullPath: '/cash/transfers'
+      preLoaderRoute: typeof AuthenticatedAppCashTransfersRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/_app/expenses/': {
+      id: '/_authenticated/_app/expenses/'
+      path: '/expenses'
+      fullPath: '/expenses/'
+      preLoaderRoute: typeof AuthenticatedAppExpensesIndexRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/_app/expenses/requests': {
+      id: '/_authenticated/_app/expenses/requests'
+      path: '/expenses/requests'
+      fullPath: '/expenses/requests'
+      preLoaderRoute: typeof AuthenticatedAppExpensesRequestsRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/_app/expenses/setup': {
+      id: '/_authenticated/_app/expenses/setup'
+      path: '/expenses/setup'
+      fullPath: '/expenses/setup'
+      preLoaderRoute: typeof AuthenticatedAppExpensesSetupRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
     '/_authenticated/_app/finance/': {
       id: '/_authenticated/_app/finance/'
       path: '/finance'
       fullPath: '/finance/'
       preLoaderRoute: typeof AuthenticatedAppFinanceIndexRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/_app/finance/approvals': {
+      id: '/_authenticated/_app/finance/approvals'
+      path: '/finance/approvals'
+      fullPath: '/finance/approvals'
+      preLoaderRoute: typeof AuthenticatedAppFinanceApprovalsRouteImport
       parentRoute: typeof AuthenticatedAppRouteRoute
     }
     '/_authenticated/_app/finance/balance-sheet': {
@@ -857,11 +1095,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppFinanceBalanceSheetRouteImport
       parentRoute: typeof AuthenticatedAppRouteRoute
     }
+    '/_authenticated/_app/finance/cash-flow': {
+      id: '/_authenticated/_app/finance/cash-flow'
+      path: '/finance/cash-flow'
+      fullPath: '/finance/cash-flow'
+      preLoaderRoute: typeof AuthenticatedAppFinanceCashFlowRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
     '/_authenticated/_app/finance/chart-of-accounts': {
       id: '/_authenticated/_app/finance/chart-of-accounts'
       path: '/finance/chart-of-accounts'
       fullPath: '/finance/chart-of-accounts'
       preLoaderRoute: typeof AuthenticatedAppFinanceChartOfAccountsRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/_app/finance/closing': {
+      id: '/_authenticated/_app/finance/closing'
+      path: '/finance/closing'
+      fullPath: '/finance/closing'
+      preLoaderRoute: typeof AuthenticatedAppFinanceClosingRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/_app/finance/consolidation': {
+      id: '/_authenticated/_app/finance/consolidation'
+      path: '/finance/consolidation'
+      fullPath: '/finance/consolidation'
+      preLoaderRoute: typeof AuthenticatedAppFinanceConsolidationRouteImport
       parentRoute: typeof AuthenticatedAppRouteRoute
     }
     '/_authenticated/_app/finance/general-ledger': {
@@ -876,6 +1135,13 @@ declare module '@tanstack/react-router' {
       path: '/finance/journals'
       fullPath: '/finance/journals'
       preLoaderRoute: typeof AuthenticatedAppFinanceJournalsRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/_app/finance/payables': {
+      id: '/_authenticated/_app/finance/payables'
+      path: '/finance/payables'
+      fullPath: '/finance/payables'
+      preLoaderRoute: typeof AuthenticatedAppFinancePayablesRouteImport
       parentRoute: typeof AuthenticatedAppRouteRoute
     }
     '/_authenticated/_app/finance/periods': {
@@ -899,11 +1165,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppFinanceProfitAndLossRouteImport
       parentRoute: typeof AuthenticatedAppRouteRoute
     }
+    '/_authenticated/_app/finance/receivables': {
+      id: '/_authenticated/_app/finance/receivables'
+      path: '/finance/receivables'
+      fullPath: '/finance/receivables'
+      preLoaderRoute: typeof AuthenticatedAppFinanceReceivablesRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
     '/_authenticated/_app/finance/settings': {
       id: '/_authenticated/_app/finance/settings'
       path: '/finance/settings'
       fullPath: '/finance/settings'
       preLoaderRoute: typeof AuthenticatedAppFinanceSettingsRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/_app/finance/tax': {
+      id: '/_authenticated/_app/finance/tax'
+      path: '/finance/tax'
+      fullPath: '/finance/tax'
+      preLoaderRoute: typeof AuthenticatedAppFinanceTaxRouteImport
       parentRoute: typeof AuthenticatedAppRouteRoute
     }
     '/_authenticated/_app/finance/trial-balance': {
@@ -1185,14 +1465,26 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedAppRouteRouteChildren {
   AuthenticatedAppDashboardRoute: typeof AuthenticatedAppDashboardRoute
   AuthenticatedAppAuditLogsRoute: typeof AuthenticatedAppAuditLogsRoute
+  AuthenticatedAppCashAccountsRoute: typeof AuthenticatedAppCashAccountsRoute
+  AuthenticatedAppCashReconciliationRoute: typeof AuthenticatedAppCashReconciliationRoute
+  AuthenticatedAppCashTransfersRoute: typeof AuthenticatedAppCashTransfersRoute
+  AuthenticatedAppExpensesRequestsRoute: typeof AuthenticatedAppExpensesRequestsRoute
+  AuthenticatedAppExpensesSetupRoute: typeof AuthenticatedAppExpensesSetupRoute
+  AuthenticatedAppFinanceApprovalsRoute: typeof AuthenticatedAppFinanceApprovalsRoute
   AuthenticatedAppFinanceBalanceSheetRoute: typeof AuthenticatedAppFinanceBalanceSheetRoute
+  AuthenticatedAppFinanceCashFlowRoute: typeof AuthenticatedAppFinanceCashFlowRoute
   AuthenticatedAppFinanceChartOfAccountsRoute: typeof AuthenticatedAppFinanceChartOfAccountsRoute
+  AuthenticatedAppFinanceClosingRoute: typeof AuthenticatedAppFinanceClosingRoute
+  AuthenticatedAppFinanceConsolidationRoute: typeof AuthenticatedAppFinanceConsolidationRoute
   AuthenticatedAppFinanceGeneralLedgerRoute: typeof AuthenticatedAppFinanceGeneralLedgerRoute
   AuthenticatedAppFinanceJournalsRoute: typeof AuthenticatedAppFinanceJournalsRoute
+  AuthenticatedAppFinancePayablesRoute: typeof AuthenticatedAppFinancePayablesRoute
   AuthenticatedAppFinancePeriodsRoute: typeof AuthenticatedAppFinancePeriodsRoute
   AuthenticatedAppFinancePostingsRoute: typeof AuthenticatedAppFinancePostingsRoute
   AuthenticatedAppFinanceProfitAndLossRoute: typeof AuthenticatedAppFinanceProfitAndLossRoute
+  AuthenticatedAppFinanceReceivablesRoute: typeof AuthenticatedAppFinanceReceivablesRoute
   AuthenticatedAppFinanceSettingsRoute: typeof AuthenticatedAppFinanceSettingsRoute
+  AuthenticatedAppFinanceTaxRoute: typeof AuthenticatedAppFinanceTaxRoute
   AuthenticatedAppFinanceTrialBalanceRoute: typeof AuthenticatedAppFinanceTrialBalanceRoute
   AuthenticatedAppInventoryAdjustmentsRoute: typeof AuthenticatedAppInventoryAdjustmentsRoute
   AuthenticatedAppInventoryCalibrationRoute: typeof AuthenticatedAppInventoryCalibrationRoute
@@ -1222,6 +1514,8 @@ interface AuthenticatedAppRouteRouteChildren {
   AuthenticatedAppStationsConfigurationRoute: typeof AuthenticatedAppStationsConfigurationRoute
   AuthenticatedAppStationsOverviewRoute: typeof AuthenticatedAppStationsOverviewRoute
   AuthenticatedAppStationsPerformanceRoute: typeof AuthenticatedAppStationsPerformanceRoute
+  AuthenticatedAppCashIndexRoute: typeof AuthenticatedAppCashIndexRoute
+  AuthenticatedAppExpensesIndexRoute: typeof AuthenticatedAppExpensesIndexRoute
   AuthenticatedAppFinanceIndexRoute: typeof AuthenticatedAppFinanceIndexRoute
   AuthenticatedAppInventoryIndexRoute: typeof AuthenticatedAppInventoryIndexRoute
   AuthenticatedAppOperationsIndexRoute: typeof AuthenticatedAppOperationsIndexRoute
@@ -1238,18 +1532,33 @@ interface AuthenticatedAppRouteRouteChildren {
 const AuthenticatedAppRouteRouteChildren: AuthenticatedAppRouteRouteChildren = {
   AuthenticatedAppDashboardRoute: AuthenticatedAppDashboardRoute,
   AuthenticatedAppAuditLogsRoute: AuthenticatedAppAuditLogsRoute,
+  AuthenticatedAppCashAccountsRoute: AuthenticatedAppCashAccountsRoute,
+  AuthenticatedAppCashReconciliationRoute:
+    AuthenticatedAppCashReconciliationRoute,
+  AuthenticatedAppCashTransfersRoute: AuthenticatedAppCashTransfersRoute,
+  AuthenticatedAppExpensesRequestsRoute: AuthenticatedAppExpensesRequestsRoute,
+  AuthenticatedAppExpensesSetupRoute: AuthenticatedAppExpensesSetupRoute,
+  AuthenticatedAppFinanceApprovalsRoute: AuthenticatedAppFinanceApprovalsRoute,
   AuthenticatedAppFinanceBalanceSheetRoute:
     AuthenticatedAppFinanceBalanceSheetRoute,
+  AuthenticatedAppFinanceCashFlowRoute: AuthenticatedAppFinanceCashFlowRoute,
   AuthenticatedAppFinanceChartOfAccountsRoute:
     AuthenticatedAppFinanceChartOfAccountsRoute,
+  AuthenticatedAppFinanceClosingRoute: AuthenticatedAppFinanceClosingRoute,
+  AuthenticatedAppFinanceConsolidationRoute:
+    AuthenticatedAppFinanceConsolidationRoute,
   AuthenticatedAppFinanceGeneralLedgerRoute:
     AuthenticatedAppFinanceGeneralLedgerRoute,
   AuthenticatedAppFinanceJournalsRoute: AuthenticatedAppFinanceJournalsRoute,
+  AuthenticatedAppFinancePayablesRoute: AuthenticatedAppFinancePayablesRoute,
   AuthenticatedAppFinancePeriodsRoute: AuthenticatedAppFinancePeriodsRoute,
   AuthenticatedAppFinancePostingsRoute: AuthenticatedAppFinancePostingsRoute,
   AuthenticatedAppFinanceProfitAndLossRoute:
     AuthenticatedAppFinanceProfitAndLossRoute,
+  AuthenticatedAppFinanceReceivablesRoute:
+    AuthenticatedAppFinanceReceivablesRoute,
   AuthenticatedAppFinanceSettingsRoute: AuthenticatedAppFinanceSettingsRoute,
+  AuthenticatedAppFinanceTaxRoute: AuthenticatedAppFinanceTaxRoute,
   AuthenticatedAppFinanceTrialBalanceRoute:
     AuthenticatedAppFinanceTrialBalanceRoute,
   AuthenticatedAppInventoryAdjustmentsRoute:
@@ -1299,6 +1608,8 @@ const AuthenticatedAppRouteRouteChildren: AuthenticatedAppRouteRouteChildren = {
   AuthenticatedAppStationsOverviewRoute: AuthenticatedAppStationsOverviewRoute,
   AuthenticatedAppStationsPerformanceRoute:
     AuthenticatedAppStationsPerformanceRoute,
+  AuthenticatedAppCashIndexRoute: AuthenticatedAppCashIndexRoute,
+  AuthenticatedAppExpensesIndexRoute: AuthenticatedAppExpensesIndexRoute,
   AuthenticatedAppFinanceIndexRoute: AuthenticatedAppFinanceIndexRoute,
   AuthenticatedAppInventoryIndexRoute: AuthenticatedAppInventoryIndexRoute,
   AuthenticatedAppOperationsIndexRoute: AuthenticatedAppOperationsIndexRoute,

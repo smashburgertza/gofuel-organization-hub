@@ -1,8 +1,22 @@
 # Implementation status
 
-Last updated: 19 December 2026 (Phase 2 gate closed by the owner; Phase 3 stage 1)
+Last updated: 19 December 2026 (Phase 3 stage 2)
 
-**Phase 2 gate: CLOSED by the owner on 19 December 2026. Phase 3 (Accounting and Financial Control) is IN PROGRESS: stage 1 is built and tested for internal development. Not published, not production ready, not reviewed by an accountant.** The owner's decision closed the Phase 2 gate; no independent review of the hardening round is on record and its open items stand (`docs/PHASE2_HARDENING.md`). Phase 1 carries a conditional owner approval for internal development only; its pre-commercial gates are listed below and remain open.
+**Phase 3 (Accounting and Financial Control): every item of the specification's Phase 3 list has a built and tested part (stages 1 and 2). Not published, not production ready, not reviewed by an accountant. Details still not built and what is not verified are listed in `docs/PHASE3_STAGE2.md` sections 6 and 7.** The owner closed the Phase 2 gate on 19 December 2026 and, the same day, chose autopilot: work moves from phase to phase without a go-ahead message and pauses only for business decisions. Phase 4 has not been started.
+
+## Phase 3, stage 2 (19 December 2026)
+Approvals by a second person, bank accounts and petty cash, movements of money, bank statement import and matching, expenses, customers and suppliers with aging, tax codes and tax report, cash flow statement, closing checklist, period lock, year-end entry, write-offs, combined statements. Full report: `docs/PHASE3_STAGE2.md` (migrations 0033–0040).
+
+| Suite | Result |
+| --- | --- |
+| Stage 2 database suite | 156 passed, 0 failed |
+| Stage 1 database suite, regression | 109 passed, 0 failed |
+| Phase 2 regression | 400 passed, 0 failed |
+| Phase 1 regression | 225 passed, 0 failed |
+| Browser, two people, desktop and phone | 17 passed, 0 failed (run in two parts after one defect was fixed) |
+| Unit tests | 30 passed |
+
+Live now in addition to stage 1: Cash Overview, Bank Accounts, Cash Transfers, Bank Reconciliation, Expense Dashboard, Expense Requests, Expense Categories, Accounts Receivable, Accounts Payable, Cash Flow Statement, Tax Management, Financial Closing, Consolidation, Pending Approvals. Still planned pages in Phase 3: Non-Fuel Sales, Sales Adjustments, Payment Methods. Every legal entity must confirm its account mapping again (six new accounts) before anything posts.
 
 ## Phase 3, stage 1 (19 December 2026)
 Posting of approved operational records to the ledger, stock value at a moving weighted average, reversal, and the first financial statements. Full report with posting rules, migrations 0024–0032, tests, data counts, what is not built or verified and the owner decisions: **`docs/PHASE3_STAGE1.md`**.
