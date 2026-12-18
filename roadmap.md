@@ -17,3 +17,11 @@
 - [ ] Time to close under 15 minutes — needs a pilot
 - [ ] Phase 1 owner gates (live administrator sign-in, email delivery, accountant review, multi-factor sign-in) — wait on the owner
 - [ ] Independent review and owner go-ahead before Phase 3
+
+## Phase 2 hardening (authorized 18 December 2026) — in progress, nothing applied
+- [x] Read rules, migrations, tests; compared live functions with the repository (122 functions, no differences)
+- [x] Confirmed finding 4 on live data: cash case e0027196 shows -10,000 while its current reconciliation shows 0.00
+- [x] Found: `docs/test-results/` was never saved in the repository
+- [ ] Findings 1, 3, 4, 5, 6, 7: draft SQL in `db/phase2/drafts/` — not applied, not tested
+- [ ] Finding 2: per-tank stock gap analysis and dashboard — not written
+- [ ] Backfill of the stale case, test harness, screens, concurrency tests, screenshots, documents — not started
