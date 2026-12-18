@@ -1,3 +1,200 @@
+-- Phase 2 hardening (follow-up): one open fuel case per tank, and no zero litres shown to people who may not see litres.
+
+-- Owner decision: an unchanged or changed fuel gap of a tank is carried on the case that already tracks that tank.
+create or replace function public.ops_write_run(_sh public.shifts, _calc jsonb) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare _run uuid; _rv integer; s public.stations; e jsonb; tkj jsonb; _sev text; _state text; tkcode text; c public.discrepancy_cases; _carried uuid; _key text; _seen text[] := '{}';
+begin
+  select * into s from public.stations where id = _sh.station_id;
+  update public.reconciliation_runs set is_current = false where shift_id = _sh.id and is_current;
+  _rv := coalesce((select max(run_version) from public.reconciliation_runs where shift_id = _sh.id), 0) + 1;
+  insert into public.reconciliation_runs (organization_id, legal_entity_id, station_id, shift_id, business_date, report_version, run_version, formula_version, computed_by, result, overall_status)
+  values (_sh.organization_id, _sh.legal_entity_id, _sh.station_id, _sh.id, _sh.business_date, _sh.report_version, _rv, _calc->>'formula_version', public.ops_actor(), _calc, _calc->>'overall_status')
+  returning id into _run;
+  insert into public.reconciliation_results (organization_id, station_id, run_id, source, tank_id, verification, status, unit, expected, actual, variance, tolerance, denominator, variance_pct, note)
+  select _sh.organization_id, _sh.station_id, _run, x->>'source', (x->>'tank_id')::uuid, x->>'verification', x->>'status', x->>'unit', (x->>'expected')::numeric, (x->>'actual')::numeric,
+         (x->>'variance')::numeric, (x->>'tolerance')::numeric, (x->>'denominator')::numeric, (x->>'variance_pct')::numeric, x->>'note'
+    from jsonb_array_elements(_calc->'results') x;
+
+  for e in select * from jsonb_array_elements(_calc->'results') loop
+    continue when e->>'source' not in ('fuel_stock', 'cash', 'tender_allocation', 'fiscal');
+    _state := case when e->>'status' in ('unresolved_discrepancy', 'critical_exception') then 'discrepancy'
+                   when e->>'status' in ('reconciled', 'reconciled_with_approved_adjustment') then 'within' else 'unavailable' end;
+    _sev := case when e->>'status' = 'critical_exception' then 'critical' else 'high' end;
+    if e->>'source' = 'fuel_stock' then
+      _key := _sh.id::text || ':tank:' || (e->>'tank_id');
+      select code into tkcode from public.tanks where id = (e->>'tank_id')::uuid;
+      -- A tank has one gap at a time. While an earlier case for this tank is not closed, a later shift updates that
+      -- case with the current gap and how much it moved; it never opens a second case for the same litres.
+      _carried := null;
+      if not exists (select 1 from public.discrepancy_cases x where x.station_id = s.id and x.case_type = 'fuel_variance' and x.source_type = 'shift' and x.source_key = _key)
+         and _state in ('within', 'discrepancy') then
+        select x.id into _carried from public.discrepancy_cases x join public.shifts o on o.id = x.source_id
+         where x.station_id = s.id and x.case_type = 'fuel_variance' and x.source_type = 'shift' and x.source_key like '%:tank:' || (e->>'tank_id')
+           and x.status <> 'closed' and o.opened_at < _sh.opened_at order by o.opened_at desc limit 1;
+      end if;
+      if _carried is not null and _state = 'discrepancy' then
+        update public.discrepancy_cases set litres = (e->>'variance')::numeric, severity = _sev, current_state = 'outstanding', current_checked_at = now(), current_verification = e->>'verification',
+          status = case when status = 'awaiting_closure' then case when assigned_to is not null then 'assigned' else 'open' end else status end, row_version = row_version + 1 where id = _carried;
+        insert into public.discrepancy_case_events (organization_id, station_id, case_id, event_type, actor_id, note, data)
+        values (s.organization_id, s.id, _carried, 'carried', public.ops_actor(),
+          'The gap in tank ' || tkcode || ' was still present at the close of shift ' || _sh.name || ' ' || _sh.business_date::text || ': ' || (e->>'variance') || ' L, changed by ' || coalesce(e->>'change_in_shift', 'an unknown amount')
+            || ' L during that shift. It is the gap of the same tank carried forward and updated, not an additional one.',
+          jsonb_build_object('automatic', true, 'shift_id', _sh.id, 'run_id', _run, 'run_version', _rv, 'litres', e->>'variance', 'change_in_shift', e->>'change_in_shift'));
+      elsif _carried is not null then
+        -- the tank is back within tolerance at a later close: the earlier case waits for an independent reviewer, it is not closed here
+        update public.discrepancy_cases set litres = (e->>'variance')::numeric, current_state = 'within_tolerance', current_checked_at = now(), current_verification = e->>'verification',
+          status = case when status in ('open', 'assigned') then 'awaiting_closure' else status end, row_version = row_version + 1 where id = _carried;
+        insert into public.discrepancy_case_events (organization_id, station_id, case_id, event_type, actor_id, note, data)
+        values (s.organization_id, s.id, _carried, 'awaiting_closure', public.ops_actor(),
+          'At the close of shift ' || _sh.name || ' ' || _sh.business_date::text || ' the gap in tank ' || tkcode || ' is ' || (e->>'variance') || ' L, within tolerance. The case now waits for an independent reviewer to close it. This is a corrected or changed record; it is not recovered fuel.',
+          jsonb_build_object('automatic', true, 'shift_id', _sh.id, 'run_id', _run, 'run_version', _rv, 'litres', e->>'variance', 'state', 'within_tolerance'));
+      else
+        perform public.ops_case_sync(s, _sh, 'fuel_variance', _key, 'Fuel variance in tank ' || tkcode || ' — ' || _sh.name || ' ' || _sh.business_date::text,
+          'Physical closing stock is ' || (e->>'actual') || ' L against ' || (e->>'expected') || ' L expected by the book (' || (e->>'variance') || ' L, tolerance ' || (e->>'tolerance')
+            || ' L). The gap when the shift opened was ' || coalesce(e->>'opening_gap', 'not known') || ' L and it changed by ' || coalesce(e->>'change_in_shift', 'an unknown amount') || ' L during the shift.'
+            || ' This is a difference to explain, not a conclusion: check readings, calibration, deliveries, timing and temperature before anything else. If a leak is suspected, report it as a safety incident.',
+          _state, _sev, null, (e->>'variance')::numeric, _run, _rv, e->>'verification');
+      end if;
+      _seen := _seen || ('fuel_variance|' || _key);
+    elsif e->>'source' = 'cash' then
+      perform public.ops_case_sync(s, _sh, 'cash_variance', _sh.id::text, 'Cash variance — ' || _sh.name || ' ' || _sh.business_date::text,
+        'Counted cash is ' || (e->>'actual') || ' against ' || (e->>'expected') || ' expected (' || (e->>'variance') || ', tolerance ' || (e->>'tolerance') || '). Review the cash records, deposits and expenses of the shift.',
+        _state, _sev, (e->>'variance')::numeric, null, _run, _rv, e->>'verification');
+      _seen := _seen || ('cash_variance|' || _sh.id::text);
+    elsif e->>'source' = 'tender_allocation' then
+      perform public.ops_case_sync(s, _sh, 'sales_gap', _sh.id::text, 'Sales allocation gap — ' || _sh.name || ' ' || _sh.business_date::text,
+        'Sales declared by payment type total ' || (e->>'actual') || ' against ' || (e->>'expected') || ' expected from the meters (' || (e->>'variance') || ', tolerance ' || (e->>'tolerance') || ').',
+        _state, _sev, (e->>'variance')::numeric, null, _run, _rv, e->>'verification');
+      _seen := _seen || ('sales_gap|' || _sh.id::text);
+    else
+      perform public.ops_case_sync(s, _sh, 'fiscal_mismatch', _sh.id::text, 'Fiscal total differs — ' || _sh.name || ' ' || _sh.business_date::text,
+        'The fiscal total entered is ' || coalesce(e->>'actual', 'not available') || ' against ' || (e->>'expected') || ' expected from the meters (' || coalesce(e->>'variance', 'no comparison') || ').',
+        _state, _sev, (e->>'variance')::numeric, null, _run, _rv, e->>'verification');
+      _seen := _seen || ('fiscal_mismatch|' || _sh.id::text);
+    end if;
+  end loop;
+  -- a case of this shift whose comparison is no longer in the calculation at all: the source is unavailable, not resolved
+  for c in select * from public.discrepancy_cases x where x.source_type = 'shift' and x.source_id = _sh.id and x.case_type in ('fuel_variance', 'cash_variance', 'sales_gap', 'fiscal_mismatch')
+              and not (x.case_type || '|' || x.source_key = any(_seen)) loop
+    perform public.ops_case_sync(s, _sh, c.case_type, c.source_key, c.title, c.summary, 'unavailable', c.severity, null, null, _run, _rv, 'unavailable');
+  end loop;
+  -- safety: a closing reading above the safe working capacity is escalated, never treated as normal
+  for tkj in select * from jsonb_array_elements(_calc->'tanks') loop
+    if (tkj->>'above_safe_capacity')::boolean then
+      perform public.ops_open_case(s, 'tank_over_safe_capacity', 'critical', 'shift', _sh.id, _sh.id::text || ':tank:' || (tkj->>'tank_id'),
+        'Tank ' || (tkj->>'code') || ' is above its safe working capacity',
+        'The closing reading of tank ' || (tkj->>'code') || ' (' || (tkj->>'physical') || ' L) is above its safe working capacity. Follow the site emergency procedure now and arrange an inspection by a qualified person. GoFuel AI does not conclude what caused it.',
+        null, (tkj->>'physical')::numeric);
+    end if;
+    if (tkj->>'book_negative')::boolean then
+      perform public.ops_open_case(s, 'negative_book_stock', 'high', 'shift', _sh.id, _sh.id::text || ':tank:' || (tkj->>'tank_id'),
+        'Book stock of tank ' || (tkj->>'code') || ' is below zero',
+        'The book expects ' || (tkj->>'expected_book') || ' L in tank ' || (tkj->>'code') || ' at the close of shift ' || _sh.name || ' ' || _sh.business_date::text
+          || '. A tank cannot hold less than nothing, so a delivery, transfer, opening balance or reading is missing or wrong. Review the records; this is not a conclusion about anyone.',
+        null, (tkj->>'expected_book')::numeric);
+    end if;
+  end loop;
+  return _run;
+end $$;
+
+-- A person with no right to see operations gets no litre totals at all (not a misleading 0.000).
+create or replace function public.ops_dashboard(_org uuid, _from date, _to date, _entity uuid default null, _station uuid default null) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare ids uuid[]; pids uuid[]; sids uuid[]; cids uuid[]; iids uuid[]; fids uuid[]; gaps jsonb;
+begin
+  ids := public.ops_scope(_org, array['operations.view', 'inventory.view', 'sales.view', 'cash.view', 'assurance.view'], _entity, _station);
+  if _from is null or _to is null or _to < _from then raise exception 'Choose a valid date range'; end if;
+  select coalesce(array_agg(x), '{}') into pids from unnest(ids) x where x in (select public.perm_any_station_ids(array['operations.view', 'inventory.view', 'assurance.view']));
+  select coalesce(array_agg(x), '{}') into sids from unnest(ids) x where x in (select public.perm_any_station_ids(array['sales.view', 'assurance.view']));
+  select coalesce(array_agg(x), '{}') into cids from unnest(ids) x where x in (select public.perm_any_station_ids(array['cash.view', 'assurance.view']));
+  select coalesce(array_agg(x), '{}') into iids from unnest(ids) x where x in (select public.perm_any_station_ids(array['inventory.view']));
+  select coalesce(array_agg(x), '{}') into fids from unnest(ids) x where x in (select public.perm_any_station_ids(array['finance.view', 'ledger.view', 'assurance.view']));
+  if cardinality(pids) > 0 then gaps := public.ops_tank_gaps(pids, _from, _to); end if;
+  return (
+    with runs as (
+      select r.*, sh.status as shift_status, sh.submitted_at, sh.is_late, sh.needs_rereconciliation,
+             r.station_id = any(pids) as p_ok, r.station_id = any(sids) as s_ok, r.station_id = any(cids) as c_ok
+        from public.reconciliation_runs r join public.shifts sh on sh.id = r.shift_id
+       where r.is_current and r.station_id = any(ids) and r.business_date between _from and _to and sh.status in ('submitted', 'under_review', 'approved', 'locked')),
+    sh as (select * from public.shifts x where x.station_id = any(ids) and x.business_date between _from and _to),
+    cs as (select * from public.discrepancy_cases c where c.station_id = any(ids) and c.status <> 'closed'
+              and case when c.case_type = 'cash_variance' then c.station_id = any(cids) when c.case_type in ('sales_gap', 'fiscal_mismatch') then c.station_id = any(sids) else c.station_id = any(pids) end)
+    select jsonb_build_object(
+      'scope', jsonb_build_object('from', _from, 'to', _to, 'station_count', cardinality(ids), 'entity_id', _entity, 'station_id', _station),
+      'can', jsonb_build_object('operations', cardinality(pids) > 0, 'sales', cardinality(sids) > 0, 'cash', cardinality(cids) > 0,
+        'sales_hidden_stations', cardinality(ids) - cardinality(sids), 'cash_hidden_stations', cardinality(ids) - cardinality(cids)),
+      'totals', (select jsonb_build_object(
+          'gross_litres', case when cardinality(pids) > 0 then coalesce(sum((result->'totals'->>'gross_litres')::numeric) filter (where p_ok), 0)::numeric(20,3)::text end,
+          'non_sale_litres', case when cardinality(pids) > 0 then coalesce(sum((result->'totals'->>'non_sale_litres')::numeric) filter (where p_ok), 0)::numeric(20,3)::text end,
+          'saleable_litres', case when cardinality(pids) > 0 then coalesce(sum((result->'totals'->>'saleable_litres')::numeric) filter (where p_ok), 0)::numeric(20,3)::text end,
+          'expected_sales', case when cardinality(sids) > 0 then coalesce(sum((result->'totals'->>'expected_sales')::numeric) filter (where s_ok), 0)::numeric(20,2)::text end,
+          'declared_sales', case when cardinality(sids) > 0 then coalesce(sum((result->'totals'->>'declared_sales')::numeric) filter (where s_ok), 0)::numeric(20,2)::text end,
+          'sales_gap', case when cardinality(sids) > 0 then coalesce(sum((result->'totals'->>'sales_gap')::numeric) filter (where s_ok), 0)::numeric(20,2)::text end,
+          'sales_gap_under', case when cardinality(sids) > 0 then coalesce(sum(least((result->'totals'->>'sales_gap')::numeric, 0)) filter (where s_ok), 0)::numeric(20,2)::text end,
+          'sales_gap_over', case when cardinality(sids) > 0 then coalesce(sum(greatest((result->'totals'->>'sales_gap')::numeric, 0)) filter (where s_ok), 0)::numeric(20,2)::text end,
+          'cash_variance', case when cardinality(cids) > 0 then coalesce(sum((result->'totals'->>'cash_variance')::numeric) filter (where c_ok), 0)::numeric(20,2)::text end,
+          'cash_shortage', case when cardinality(cids) > 0 then coalesce(sum(least((result->'totals'->>'cash_variance')::numeric, 0)) filter (where c_ok), 0)::numeric(20,2)::text end,
+          'cash_surplus', case when cardinality(cids) > 0 then coalesce(sum(greatest((result->'totals'->>'cash_variance')::numeric, 0)) filter (where c_ok), 0)::numeric(20,2)::text end,
+          'reports_in_figures', count(*), 'last_submitted_at', max(submitted_at)) from runs),
+      'stock_gap', gaps->'totals',
+      'stock_gap_basis', gaps->>'basis',
+      'shifts', (select jsonb_build_object('total', count(*), 'open', count(*) filter (where status in ('open', 'closing')), 'correction_requested', count(*) filter (where status = 'correction_requested'),
+          'submitted', count(*) filter (where status in ('submitted', 'under_review')), 'approved', count(*) filter (where status in ('approved', 'locked')),
+          'late', count(*) filter (where is_late), 'needs_rereconciliation', count(*) filter (where needs_rereconciliation)) from sh),
+      'statuses', (select coalesce(jsonb_object_agg(st, n), '{}'::jsonb) from (
+          select st, count(*) n from (select (public.ops_redact_calc(result, s_ok, c_ok))->>'overall_status' st from runs) z group by 1) q),
+      'cases', (select jsonb_build_object('open', count(*), 'critical', count(*) filter (where severity = 'critical'),
+          'overdue', count(*) filter (where response_due_at < now() and status in ('open', 'assigned')),
+          'awaiting_closure', count(*) filter (where status = 'awaiting_closure'),
+          'reopened', count(*) filter (where reopened_count > 0), 'figures_not_current', count(*) filter (where current_state in ('stale', 'source_unavailable'))) from cs),
+      'awaiting_accounting', (select count(*) from public.pending_posting_events e where e.station_id = any(ids) and e.status = 'awaiting_accounting' and e.business_date between _from and _to
+          and (e.station_id = any(fids) or (e.event_type in ('fuel_sales', 'non_sale_dispensing') and e.station_id = any(sids)) or (e.event_type = 'cash_custody' and e.station_id = any(cids))
+               or (e.event_type in ('fuel_delivery', 'stock_adjustment', 'stock_opening_balance', 'stock_transfer') and e.station_id = any(iids)))),
+      'tenders', (select coalesce(jsonb_object_agg(k, v), '{}'::jsonb) from (
+          select kv.key k, sum((kv.value)::numeric)::numeric(20,2)::text v from runs, jsonb_each_text(runs.result->'money') kv
+           where kv.value is not null
+             and (((kv.key like 'sale\_%' or kv.key in ('electronic_total', 'declared_sales', 'discounts', 'expected_net_sales')) and runs.s_ok)
+               or ((kv.key = 'sale_cash' or kv.key like 'cash\_%' or kv.key like 'debtor\_%' or kv.key like 'prepayment\_%') and runs.c_ok))
+             and kv.key not in ('cash_variance', 'cash_out_declared_not_approved')
+           group by kv.key) q),
+      'fiscal', case when cardinality(sids) > 0 then (select jsonb_build_object('reports_with_fiscal', count(*) filter (where result->'money'->>'fiscal_total' is not null),
+          'reports_without_fiscal', count(*) filter (where result->'money'->>'fiscal_total' is null),
+          'fiscal_total', sum((result->'money'->>'fiscal_total')::numeric)::numeric(20,2)::text,
+          'expected_for_those', sum((result->'money'->>'expected_net_sales')::numeric) filter (where result->'money'->>'fiscal_total' is not null)::numeric(20,2)::text,
+          'gap', sum((result->'money'->>'fiscal_gap')::numeric)::numeric(20,2)::text) from runs where s_ok) end,
+      'products', (select coalesce(jsonb_agg(x order by x->>'code'), '[]'::jsonb) from (
+          select jsonb_build_object('product_id', p->>'product_id', 'code', p->>'code', 'name', p->>'name',
+                   'gross_litres', sum((p->>'gross_litres')::numeric)::numeric(20,3)::text, 'saleable_litres', sum((p->>'saleable_litres')::numeric)::numeric(20,3)::text,
+                   'non_sale_litres', sum((p->>'non_sale_litres')::numeric)::numeric(20,3)::text,
+                   'expected_sales', case when cardinality(sids) > 0 then coalesce(sum((p->>'expected_sales')::numeric) filter (where runs.s_ok), 0)::numeric(20,2)::text end) x
+            from runs, jsonb_array_elements(runs.result->'products') p where runs.p_ok group by p->>'product_id', p->>'code', p->>'name') q),
+      'nozzles', (select coalesce(jsonb_agg(x order by x->>'station_code', x->>'pump_code', x->>'code'), '[]'::jsonb) from (
+          select jsonb_build_object('nozzle_id', n->>'nozzle_id', 'code', n->>'code', 'pump_code', n->>'pump_code', 'product_code', n->>'product_code', 'station_code', s.code,
+                   'gross_litres', sum((n->>'gross_litres')::numeric)::numeric(20,3)::text, 'saleable_litres', sum((n->>'saleable_litres')::numeric)::numeric(20,3)::text,
+                   'expected_sales', case when bool_or(runs.s_ok) then sum((n->>'expected_sales')::numeric)::numeric(20,2)::text end, 'reports', count(*)) x
+            from runs join public.stations s on s.id = runs.station_id, jsonb_array_elements(runs.result->'nozzles') n where runs.p_ok
+           group by n->>'nozzle_id', n->>'code', n->>'pump_code', n->>'product_code', s.code) q),
+      'stations', (select coalesce(jsonb_agg(x order by x->>'code'), '[]'::jsonb) from (
+          select jsonb_build_object('station_id', s.id, 'code', s.code, 'name', s.name,
+                   'can', jsonb_build_object('operations', s.id = any(pids), 'sales', s.id = any(sids), 'cash', s.id = any(cids)),
+                   'saleable_litres', case when s.id = any(pids) then coalesce(sum((r.result->'totals'->>'saleable_litres')::numeric), 0)::numeric(20,3)::text end,
+                   'expected_sales', case when s.id = any(sids) then coalesce(sum((r.result->'totals'->>'expected_sales')::numeric), 0)::numeric(20,2)::text end,
+                   'declared_sales', case when s.id = any(sids) then coalesce(sum((r.result->'totals'->>'declared_sales')::numeric), 0)::numeric(20,2)::text end,
+                   'sales_gap', case when s.id = any(sids) then coalesce(sum((r.result->'totals'->>'sales_gap')::numeric), 0)::numeric(20,2)::text end,
+                   'cash_variance', case when s.id = any(cids) then coalesce(sum((r.result->'totals'->>'cash_variance')::numeric), 0)::numeric(20,2)::text end,
+                   'stock_gap', (select g from jsonb_array_elements(gaps->'by_station') g where g->>'station_id' = s.id::text),
+                   'reports', count(r.id), 'last_submitted_at', max(r.submitted_at),
+                   'open_shifts', (select count(*) from sh where sh.station_id = s.id and sh.status in ('open', 'closing', 'correction_requested')),
+                   'awaiting_review', (select count(*) from sh where sh.station_id = s.id and sh.status in ('submitted', 'under_review')),
+                   'open_cases', (select count(*) from cs where cs.station_id = s.id)) x
+            from public.stations s left join runs r on r.station_id = s.id where s.id = any(ids) group by s.id, s.code, s.name) q),
+      'daily', (select coalesce(jsonb_agg(x order by x->>'date'), '[]'::jsonb) from (
+          select jsonb_build_object('date', business_date, 'saleable_litres', sum((result->'totals'->>'saleable_litres')::numeric) filter (where p_ok)::numeric(20,3)::text,
+                   'expected_sales', case when cardinality(sids) > 0 then coalesce(sum((result->'totals'->>'expected_sales')::numeric) filter (where s_ok), 0)::numeric(20,2)::text end,
+                   'reports', count(*)) x from runs group by business_date) q),
+      'basis', 'Operational figures from submitted and approved shift reports. Litres dispensed and sales are flows for the period; fuel stock gaps are balances per tank and are not added across shifts. Nothing here is posted to the financial ledger; accounting recognition starts in Phase 3.'));
+end $$;
 -- Phase 2 test harness: fuel operations.
 -- Run (database owner):  select app_tests.phase2_operations();
 -- Builds isolated fixtures (two organizations, two legal entities in one of them, sibling stations, people with
@@ -21,6 +218,10 @@ declare
   uCash uuid := 'f2000000-0000-4000-8000-000000000005'; -- cashier, station S11
   uAud uuid := 'f2000000-0000-4000-8000-000000000006';  -- internal auditor, organization A
   uB uuid := 'f2000000-0000-4000-8000-000000000007';    -- owner of organization B
+  uAtt uuid := 'f2000000-0000-4000-8000-000000000009';  -- pump attendant, station S12
+  uInv uuid := 'f2000000-0000-4000-8000-00000000000a';  -- inventory officer, station S12
+  uView uuid := 'f2000000-0000-4000-8000-00000000000b'; -- viewer, organization A
+  rAtt uuid; rInv uuid; rView uuid; T15 uuid; M5 uuid; h1 uuid; h2 uuid; h3 uuid; h4 uuid; mny uuid; exp uuid; rf uuid; csf uuid; csc uuid; dY date; dT date; gq text; bal_t1 text; ver_d1 text;
   uOut uuid := 'f2000000-0000-4000-8000-000000000008';  -- confirmed account, member of nothing
   demo uuid := 'd0000000-0000-4000-8000-000000000001';
   orgA uuid; orgB uuid; entA1 uuid; entA2 uuid; entB1 uuid; s11 uuid; s12 uuid; s21 uuid; sb1 uuid; pA uuid; pAgo uuid; pB uuid;
@@ -36,7 +237,10 @@ begin
   select id into rSup from public.roles where key = 'regional_manager' and organization_id is null;
   select id into rCash from public.roles where key = 'cashier' and organization_id is null;
   select id into rAud from public.roles where key = 'internal_auditor' and organization_id is null;
-  bd1 := ((t0 - interval '20 hours') at time zone tz)::date;
+  select id into rAtt from public.roles where key = 'pump_attendant' and organization_id is null;
+  select id into rInv from public.roles where key = 'inventory_officer' and organization_id is null;
+  select id into rView from public.roles where key = 'viewer' and organization_id is null;
+  bd1 := ((t0 - interval '21 hours') at time zone tz)::date;   -- S11's business day is made to start 21 hours ago (below), so the fixture does not depend on the time of day
   bdx := ((t0 - interval '10 hours') at time zone tz)::date;
   select count(*) into j0 from public.journal_entries;
 
@@ -46,7 +250,8 @@ begin
   insert into public.profiles (id, email, full_name, email_verified) values
     (uA, 'owner.a@p2.test', 'Owner A', true), (uMgr, 'mgr.s11@p2.test', 'Manager S11', true), (uMgr2, 'mgr.s12@p2.test', 'Manager S12', true),
     (uSup, 'sup.a1@p2.test', 'Supervisor A1', true), (uCash, 'cash.s11@p2.test', 'Cashier S11', true), (uAud, 'aud.a@p2.test', 'Auditor A', true),
-    (uB, 'owner.b@p2.test', 'Owner B', true), (uOut, 'outsider@p2.test', 'Outsider', true);
+    (uB, 'owner.b@p2.test', 'Owner B', true), (uOut, 'outsider@p2.test', 'Outsider', true),
+    (uAtt, 'att.s12@p2.test', 'Attendant S12', true), (uInv, 'inv.s12@p2.test', 'Inventory S12', true), (uView, 'view.a@p2.test', 'Viewer A', true);
   orgA := app_tests.must(app_tests.run_as(uA, $q$select public.create_organization('P2 Fixture Org A', 'P2 A1 Ltd')::text$q$));
   orgB := app_tests.must(app_tests.run_as(uB, $q$select public.create_organization('P2 Fixture Org B', 'P2 B1 Ltd')::text$q$));
   select id into entA1 from public.legal_entities where organization_id = orgA;
@@ -59,6 +264,8 @@ begin
   select id into s12 from public.stations where organization_id = orgA and code = 'S12';
   select id into s21 from public.stations where organization_id = orgA and code = 'S21';
   select id into sb1 from public.stations where organization_id = orgB and code = 'SB1';
+  insert into public.station_settings (station_id, organization_id, legal_entity_id, business_day_start, is_24_hours) values (s11, orgA, entA1, ((t0 - interval '21 hours') at time zone tz)::time, true)
+    on conflict (station_id) do update set business_day_start = excluded.business_day_start, is_24_hours = true;
   select id into pA from public.fuel_products where organization_id = orgA and code = 'PMS';
   select id into pAgo from public.fuel_products where organization_id = orgA and code = 'AGO';
   select id into pB from public.fuel_products where organization_id = orgB and code = 'PMS';
@@ -67,6 +274,9 @@ begin
   tok := app_tests.run_as(uA, format('select public.create_invitation(%L, %L, %L, %L)', orgA, 'sup.a1@p2.test', rSup, entA1)); perform app_tests.must(app_tests.run_as(uSup, format('select public.accept_invitation(%L)::text', tok)));
   tok := app_tests.run_as(uA, format('select public.create_invitation(%L, %L, %L, null, %L)', orgA, 'cash.s11@p2.test', rCash, s11)); perform app_tests.must(app_tests.run_as(uCash, format('select public.accept_invitation(%L)::text', tok)));
   tok := app_tests.run_as(uA, format('select public.create_invitation(%L, %L, %L)', orgA, 'aud.a@p2.test', rAud)); perform app_tests.must(app_tests.run_as(uAud, format('select public.accept_invitation(%L)::text', tok)));
+  tok := app_tests.run_as(uA, format('select public.create_invitation(%L, %L, %L, null, %L)', orgA, 'att.s12@p2.test', rAtt, s12)); perform app_tests.must(app_tests.run_as(uAtt, format('select public.accept_invitation(%L)::text', tok)));
+  tok := app_tests.run_as(uA, format('select public.create_invitation(%L, %L, %L, null, %L)', orgA, 'inv.s12@p2.test', rInv, s12)); perform app_tests.must(app_tests.run_as(uInv, format('select public.accept_invitation(%L)::text', tok)));
+  tok := app_tests.run_as(uA, format('select public.create_invitation(%L, %L, %L)', orgA, 'view.a@p2.test', rView)); perform app_tests.must(app_tests.run_as(uView, format('select public.accept_invitation(%L)::text', tok)));
 
   -- ================= station configuration =================
   r := app_tests.chk(r, 'config.tank.manager_cannot_configure', app_tests.run_as(uMgr, format($q$select public.save_tank(%L, null, %L, 'T1', 'Tank 1', 30000, 28000, 1000, 'volume_entry')::text$q$, s11, pA)), 'ERR: You do not have access to this station');
@@ -195,9 +405,9 @@ begin
   r := app_tests.chk(r, 'shift.open.nozzle_of_other_station_refused', app_tests.run_as(uMgr, format($q$select public.open_shift(%L, %L, 'Day', null, %L::jsonb, '[]'::jsonb, 0, null, '[{"person_name":"Asha"}]'::jsonb, null, 'x7', %L)::text$q$,
     s11, bd1, jsonb_build_array(jsonb_build_object('nozzle_id', M1)), t0 - interval '20 hours')), 'ERR: Nozzle does not belong to this station');
   r := app_tests.chk(r, 'shift.open.business_date_two_days_back_refused', app_tests.run_as(uMgr, format($q$select public.open_shift(%L, %L, 'Day', null, %L::jsonb, %L::jsonb, 0, null, '[{"person_name":"Asha"}]'::jsonb, null, 'x8', %L)::text$q$,
-    s11, bd1 - 2, jsonb_build_array(jsonb_build_object('nozzle_id', N1)), jsonb_build_array(jsonb_build_object('tank_id', T1, 'volume_litres', 10000)), t0 - interval '20 hours')), 'ERR: The business date must be the opening day or the day before');
+    s11, bd1 - 2, jsonb_build_array(jsonb_build_object('nozzle_id', N1)), jsonb_build_array(jsonb_build_object('tank_id', T1, 'volume_litres', 10000)), t0 - interval '20 hours')), 'ERR: The business date for this opening time is %; a shift cannot be assigned to another day');
   r := app_tests.chk(r, 'shift.open.business_date_in_future_refused', app_tests.run_as(uMgr, format($q$select public.open_shift(%L, %L, 'Day', null, %L::jsonb, %L::jsonb, 0, null, '[{"person_name":"Asha"}]'::jsonb, null, 'x9', %L)::text$q$,
-    s11, bd1 + 1, jsonb_build_array(jsonb_build_object('nozzle_id', N1)), jsonb_build_array(jsonb_build_object('tank_id', T1, 'volume_litres', 10000)), t0 - interval '20 hours')), 'ERR: The business date must be the opening day or the day before');
+    s11, bd1 + 1, jsonb_build_array(jsonb_build_object('nozzle_id', N1)), jsonb_build_array(jsonb_build_object('tank_id', T1, 'volume_litres', 10000)), t0 - interval '20 hours')), 'ERR: The business date for this opening time is %; a shift cannot be assigned to another day');
   r := app_tests.chk(r, 'shift.open.opening_time_older_than_a_day_refused', app_tests.run_as(uMgr, format($q$select public.open_shift(%L, %L, 'Day', null, %L::jsonb, %L::jsonb, 0, null, '[{"person_name":"Asha"}]'::jsonb, null, 'x10', %L)::text$q$,
     s11, bd1, jsonb_build_array(jsonb_build_object('nozzle_id', N1)), jsonb_build_array(jsonb_build_object('tank_id', T1, 'volume_litres', 10000)), t0 - interval '30 hours')), 'ERR: The opening time must be within the last 24 hours');
   r := app_tests.chk(r, 'shift.open.changed_opening_reading_refused', app_tests.run_as(uMgr, format($q$select public.open_shift(%L, %L, 'Day', null, %L::jsonb, %L::jsonb, 0, null, '[{"person_name":"Asha"}]'::jsonb, null, 'x11', %L)::text$q$,
@@ -349,8 +559,8 @@ begin
   r := app_tests.chk(r, 'shift.review.approved_by_supervisor', y || '/' || (select status from public.shifts where id = sh1), 'OK/approved');
   r := app_tests.chk(r, 'shift.review.second_approval_refused', app_tests.exec_as(uSup, format($q$select public.shift_review(%L, 'approve', 'again')$q$, sh1)), 'ERR: Only a submitted report can be reviewed');
   r := app_tests.chk(r, 'accounting.pending_events_stable_and_unique', (select string_agg(event_type || '=' || source_ref, ',' order by event_type) from public.pending_posting_events where source_type = 'shift' and source_id = sh1),
-    format('cash_custody=shift:%s:v1:cash_custody,fuel_sales=shift:%s:v1:fuel_sales,non_sale_dispensing=shift:%s:v1:non_sale_dispensing', sh1, sh1, sh1));
-  r := app_tests.chk(r, 'accounting.duplicate_reference_cannot_be_queued', app_tests.run_owner(format($q$insert into public.pending_posting_events (organization_id, legal_entity_id, station_id, event_type, source_type, source_id, source_ref, business_date, payload) values (%L, %L, %L, 'fuel_sales', 'shift', %L, %L, %L, '{}') returning 1$q$, orgA, entA1, s11, sh1, 'shift:' || sh1 || ':v1:fuel_sales', bd1)), 'ERR: duplicate key value violates unique constraint%');
+    format('cash_custody=shift:%s:v1:r1:cash_custody,fuel_sales=shift:%s:v1:r1:fuel_sales,non_sale_dispensing=shift:%s:v1:r1:non_sale_dispensing', sh1, sh1, sh1));
+  r := app_tests.chk(r, 'accounting.duplicate_reference_cannot_be_queued', app_tests.run_owner(format($q$insert into public.pending_posting_events (organization_id, legal_entity_id, station_id, event_type, source_type, source_id, source_ref, business_date, payload) values (%L, %L, %L, 'fuel_sales', 'shift', %L, %L, %L, '{}') returning 1$q$, orgA, entA1, s11, sh1, 'shift:' || sh1 || ':v1:r1:fuel_sales', bd1)), 'ERR: duplicate key value violates unique constraint%');
   r := app_tests.chk(r, 'accounting.approved_operations_post_no_journal', (select count(*)::text from public.journal_entries where organization_id = orgA) || '/' || (select count(*)::text from public.posting_events where organization_id = orgA) || '/' || ((select count(*) from public.journal_entries) - j0)::text, '0/0/0');
   r := app_tests.chk(r, 'immutable.approved_shift_cannot_be_edited', app_tests.run_owner(format('update public.shifts set counted_cash = 440000 where id = %L returning 1', sh1)), 'ERR: An approved shift report cannot be edited');
   r := app_tests.chk(r, 'immutable.shift_cannot_be_deleted', app_tests.run_owner(format('delete from public.shifts where id = %L returning 1', sh1)), 'ERR: Shifts cannot be deleted');
@@ -463,7 +673,7 @@ begin
   perform app_tests.exec_as(uA, format($q$select public.save_station_settings(%L, '{"business_day_start":"06:00","is_24_hours":true}'::jsonb)$q$, s12));
   r := app_tests.chk(r, 'shift.business_date.cross_midnight_with_06_00_day_start', public.ops_business_date(s12, timestamptz '2027-03-01 01:30:00+03')::text || '/' || public.ops_business_date(s12, timestamptz '2027-03-01 06:00:00+03')::text || '/' || public.ops_business_date(s12, timestamptz '2028-03-01 02:00:00+03')::text || '/' || public.ops_business_date(s12, timestamptz '2027-01-01 05:59:00+03')::text,
     '2027-02-28/2027-03-01/2028-02-29/2026-12-31');
-  r := app_tests.chk(r, 'shift.business_date.utc_evening_is_next_local_day', public.ops_business_date(s11, timestamptz '2027-03-01 21:30:00+00')::text, '2027-03-02');
+  r := app_tests.chk(r, 'shift.business_date.utc_evening_is_next_local_day', public.ops_business_date(s21, timestamptz '2027-03-01 21:30:00+00')::text, '2027-03-02');
 
   -- ================= tenancy, scope and privilege =================
   r := app_tests.chk(r, 'rls.other_organization_sees_nothing', app_tests.run_as(uB, format($q$select concat_ws('/', (select count(*) from public.tanks where organization_id = %1$L), (select count(*) from public.shifts where organization_id = %1$L), (select count(*) from public.stock_movements where organization_id = %1$L), (select count(*) from public.reconciliation_runs where organization_id = %1$L), (select count(*) from public.discrepancy_cases where organization_id = %1$L), (select count(*) from public.pending_posting_events where organization_id = %1$L), (select count(*) from public.fuel_prices where organization_id = %1$L), (select count(*) from public.shift_money_records where organization_id = %1$L))$q$, orgA)), '0/0/0/0/0/0/0/0');
@@ -479,7 +689,7 @@ begin
   r := app_tests.chk(r, 'scope.dashboard_restricted_to_managers_station', app_tests.run_as(uMgr, format($q$select (d->'scope'->>'station_count') || '/' || (d->'totals'->>'expected_sales') || '/' || jsonb_array_length(d->'stations') from (select public.ops_dashboard(%L, %L, %L) d) q$q$, orgA, bd1 - 1, bdx + 1)), '1/4013000.00/1');
   r := app_tests.chk(r, 'scope.dashboard_owner_sees_both_stations', app_tests.run_as(uA, format($q$select (d->'scope'->>'station_count') || '/' || (d->'totals'->>'expected_sales') || '/' || (d->'totals'->>'reports_in_figures') from (select public.ops_dashboard(%L, %L, %L) d) q$q$, orgA, bd1 - 1, bdx + 1)), '3/4229725.58/3');
   r := app_tests.chk(r, 'scope.dashboard_metadata_scoped', app_tests.run_as(uMgr2, format($q$select (d->'shifts'->>'total') || '/' || (d->'cases'->>'open') || '/' || (d->'awaiting_accounting')::text from (select public.ops_dashboard(%L, %L, %L) d) q$q$, orgA, bd1 - 1, bdx + 1)), '1/' || (select count(*)::text from public.discrepancy_cases where station_id = s12 and status <> 'closed') || '/' || (select count(*)::text from public.pending_posting_events where station_id = s12 and status = 'awaiting_accounting' and business_date between bd1 - 1 and bdx + 1));
-  r := app_tests.chk(r, 'scope.dashboard_cashier_without_operations_view_refused', app_tests.run_as(uCash, format('select public.ops_dashboard(%L, %L, %L)::text', orgA, bd1, bd1)), 'ERR: You do not have access to this information');
+  r := app_tests.chk(r, 'scope.dashboard_cashier_sees_money_of_own_station_but_no_litres', app_tests.run_as(uCash, format($q$select concat_ws('/', d->'can'->>'operations', d->'can'->>'sales', d->'can'->>'cash', coalesce(d->'totals'->>'saleable_litres', 'hidden'), d->'totals'->>'expected_sales', d->'scope'->>'station_count', coalesce((d->'stock_gap')::text, 'hidden')) from (select public.ops_dashboard(%L, %L, %L) d) q$q$, orgA, bd1, bd1)), 'false/true/true/hidden/4013000.00/1/null');
   r := app_tests.chk(r, 'scope.fuel_overview_other_organization_refused', app_tests.run_as(uB, format('select public.fuel_overview(%L)::text', orgA)), 'ERR: You do not have access to this organization');
   r := app_tests.chk(r, 'scope.fuel_overview_restricted_to_managers_station', app_tests.run_as(uMgr2, format($q$select (select string_agg(distinct t->>'station_code', ',') from jsonb_array_elements(d->'tanks') t) from (select public.fuel_overview(%L) d) q$q$, orgA)), 'S12');
   r := app_tests.chk(r, 'scope.variance_analysis_other_organization_refused', app_tests.run_as(uB, format('select public.tank_variance_analysis(%L, %L)::text', orgA, bdx)), 'ERR: You do not have access to this organization');
@@ -542,14 +752,218 @@ begin
   r := app_tests.chk(r, 'evidence.metadata_scoped_to_station', app_tests.run_as(uMgr, 'select count(*)::text from public.evidence_files') || '/' || app_tests.run_as(uMgr2, 'select count(*)::text from public.evidence_files') || '/' || app_tests.run_as(uB, 'select count(*)::text from public.evidence_files'), '1/0/0');
   r := app_tests.chk(r, 'evidence.file_readable_only_with_its_record', app_tests.run_as(uMgr, $q$select count(*)::text from storage.objects where bucket_id = 'evidence' and name like '%/slip.jpg'$q$) || '/' || app_tests.run_as(uMgr2, $q$select count(*)::text from storage.objects where bucket_id = 'evidence'$q$) || '/' || app_tests.run_as(uB, $q$select count(*)::text from storage.objects where bucket_id = 'evidence'$q$), '1/0/0');
   r := app_tests.chk(r, 'evidence.original_cannot_be_overwritten', app_tests.exec_as(uMgr, $q$update storage.objects set metadata = '{}' where bucket_id = 'evidence' and name like '%/slip.jpg'$q$) || '/' || (select (metadata->>'size') from storage.objects where name like '%' || uMgr || '/slip.jpg'), 'OK/2000');
-  r := app_tests.chk(r, 'evidence.original_cannot_be_deleted', app_tests.exec_as(uMgr, $q$delete from storage.objects where bucket_id = 'evidence' and name like '%/slip.jpg'$q$) || '/' || (select count(*)::text from storage.objects where name like '%' || uMgr || '/slip.jpg'), 'OK/1');
+  r := app_tests.chk(r, 'evidence.original_cannot_be_deleted', app_tests.exec_as(uMgr, $q$delete from storage.objects where bucket_id = 'evidence' and name like '%/slip.jpg'$q$) || '/' || (select count(*)::text from storage.objects where name like '%' || uMgr || '/slip.jpg'), '%/1');
   r := app_tests.chk(r, 'evidence.generic_shift_file_does_not_raise_any_source', coalesce((public.shift_calc(sh1)->'results')::text ~ 'evidence_attached', false)::text, 'false');
   r := app_tests.chk(r, 'evidence.bucket_is_private', coalesce((select public::text from storage.buckets where id = 'evidence'), 'missing'), 'false');
   r := app_tests.chk(r, 'evidence.files_of_other_station_refused_by_storage_policy', app_tests.exec_as(uMgr2, format($q$insert into storage.objects (bucket_id, name, owner) values ('evidence', %L, %L)$q$, orgA || '/' || s11 || '/' || uMgr2 || '/x.jpg', uMgr2)), 'ERR: new row violates row-level security policy for table "objects"');
   r := app_tests.chk(r, 'evidence.upload_into_another_persons_folder_refused', app_tests.exec_as(uMgr, format($q$insert into storage.objects (bucket_id, name, owner) values ('evidence', %L, %L)$q$, orgA || '/' || s11 || '/' || uCash || '/x.jpg', uMgr)), 'ERR: new row violates row-level security policy for table "objects"');
 
   -- variance analysis
-  r := app_tests.chk(r, 'variance.analysis_change_and_denominator', app_tests.run_as(uA, format($q$select (t->>'gap_now') || '/' || (select string_agg((w->>'days') || 'd:' || (w->>'change_litres') || ' of ' || (w->>'throughput_litres') || '=' || (w->>'pct_of_throughput') || '%%', ' ' order by (w->>'days')::int) from jsonb_array_elements(t->'windows') w where (w->>'days')::int > 1) from jsonb_array_elements(public.tank_variance_analysis(%L, %L)) t where t->>'code' = 'T1'$q$, orgA, (t0 at time zone tz)::date)), '-19.000/7d:-19.000 of 1351.000=-1.406% 30d:-19.000 of 1351.000=-1.406%');
+  r := app_tests.chk(r, 'variance.analysis_change_unknown_without_a_reading_before_the_window', app_tests.run_as(uA, format($q$select (t->>'gap_now') || '/' || (select string_agg((w->>'days') || 'd:' || coalesce(w->>'change_litres', 'unknown') || ' of ' || (w->>'throughput_litres'), ' ' order by (w->>'days')::int) from jsonb_array_elements(t->'windows') w where (w->>'days')::int > 1) from jsonb_array_elements(public.tank_variance_analysis(%L, %L)) t where t->>'code' = 'T1'$q$, orgA, bd1)), '-19.000/7d:unknown of 1351.000 30d:unknown of 1351.000');
+
+  bal_t1 := (select quantity::text from public.tank_book_balances where tank_id = T1);
+  ver_d1 := (select version::text from public.daily_station_reports where station_id = s11 and business_date = bd1);
+  -- =====================================================================================================
+  -- PHASE 2 HARDENING (independent review, findings 1 to 7). Station S12, a tank and nozzle of their own.
+  -- The business day of S12 is made to start between shift H1 and shift H2, so H1 is "yesterday" and the
+  -- later shifts are "today" whatever time this harness runs.
+  -- =====================================================================================================
+  update public.station_settings set business_day_start = ((t0 - interval '95 minutes') at time zone tz)::time, is_24_hours = true,
+         fuel_variance_abs_litres = 0, fuel_variance_pct = 0, cash_variance_abs = 0, sales_gap_abs = 0 where station_id = s12;
+  dY := public.ops_business_date(s12, t0 - interval '110 minutes'); dT := public.ops_business_date(s12, t0 - interval '90 minutes');
+  r := app_tests.chk(r, 'h5.boundary.shift_after_day_start_belongs_to_next_business_day', (dT - dY)::text || '/' || (public.ops_business_date(s12, t0) - dT)::text, '1/0');
+  T15 := app_tests.must(app_tests.run_as(uA, format($q$select public.save_tank(%L, null, %L, 'T15', 'Hardening tank', 10000, 9000, 0, 'volume_entry')::text$q$, s12, pA)));
+  M5 := app_tests.must(app_tests.run_as(uA, format($q$select public.save_nozzle(%L, null, %L, %L, 'M5')::text$q$, s12, Q1, pA)));
+  perform app_tests.exec_as(uA, format($q$select public.set_nozzle_tanks(%L, %L::jsonb, %L)$q$, M5, jsonb_build_array(jsonb_build_object('tank_id', T15)), t0 - interval '40 hours'));
+  perform app_tests.exec_as(uSup, format('select public.decide_meter_event(%L, true)', app_tests.must(app_tests.run_as(uMgr2, format($q$select public.record_meter_event(%L, 'opening', %L, null, 0, 'Reading at go-live', 'mo-m5')::text$q$, M5, t0 - interval '30 hours')))));
+  perform app_tests.exec_as(uSup, format('select public.decide_stock_adjustment(%L, true)', app_tests.must(app_tests.run_as(uMgr2, format($q$select public.request_stock_adjustment(%L, 'opening_balance', 5000, 'Opening stock count', %L, 'ob-t15')::text$q$, T15, t0 - interval '30 hours')))));
+
+  -- ---- finding 1: a pump attendant works with readings, never with money ----
+  r := app_tests.chk(r, 'h1.attendant_cannot_declare_cash_float', app_tests.run_as(uAtt, format($q$select public.open_shift(%L, %L, 'H1', null, %L::jsonb, %L::jsonb, 5000, 'x', '[{"person_name":"Zawadi"}]'::jsonb, null, 'h1x', %L)::text$q$,
+    s12, dY, jsonb_build_array(jsonb_build_object('nozzle_id', M5)), jsonb_build_array(jsonb_build_object('tank_id', T15, 'volume_litres', 4950)), t0 - interval '110 minutes')), 'ERR: Your role does not allow declaring the cash float; leave it empty and the standard float is used');
+  r := app_tests.chk(r, 'h5.open.other_business_date_than_the_derived_one_refused', app_tests.run_as(uAtt, format($q$select public.open_shift(%L, %L, 'H1', null, %L::jsonb, %L::jsonb, null, null, '[{"person_name":"Zawadi"}]'::jsonb, null, 'h1y', %L)::text$q$,
+    s12, dT, jsonb_build_array(jsonb_build_object('nozzle_id', M5)), jsonb_build_array(jsonb_build_object('tank_id', T15, 'volume_litres', 4950)), t0 - interval '110 minutes')), 'ERR: The business date for this opening time is ' || dY::text || '; a shift cannot be assigned to another day');
+  r := app_tests.chk(r, 'h1.open.duty_list_member_of_other_organization_refused', app_tests.run_as(uAtt, format($q$select public.open_shift(%L, %L, 'H1', null, %L::jsonb, %L::jsonb, null, null, %L::jsonb, null, 'h1z', %L)::text$q$,
+    s12, dY, jsonb_build_array(jsonb_build_object('nozzle_id', M5)), jsonb_build_array(jsonb_build_object('tank_id', T15, 'volume_litres', 4950)),
+    jsonb_build_array(jsonb_build_object('person_name', 'Outsider', 'member_id', (select id from public.organization_members where user_id = uB and organization_id = orgB))), t0 - interval '110 minutes')), 'ERR: A person on the duty list is not an active member with access to this station');
+  h1 := app_tests.must(app_tests.run_as(uAtt, format($q$select public.open_shift(%L, %L, 'H1', null, %L::jsonb, %L::jsonb, null, null, '[{"person_name":"Zawadi"}]'::jsonb, null, 'h1', %L)::text$q$,
+    s12, dY, jsonb_build_array(jsonb_build_object('nozzle_id', M5)), jsonb_build_array(jsonb_build_object('tank_id', T15, 'volume_litres', 4950)), t0 - interval '110 minutes')));
+  r := app_tests.chk(r, 'h3.open.tank_supply_snapshot_taken', (select count(*)::text || '/' || max(allocation_pct)::numeric(6,2)::text from public.shift_nozzle_tanks where shift_id = h1), '1/100.00');
+  r := app_tests.chk(r, 'h3.supply_change_during_open_shift_refused', app_tests.exec_as(uA, format($q$select public.set_nozzle_tanks(%L, %L::jsonb, %L)$q$, M5, jsonb_build_array(jsonb_build_object('tank_id', T13)), t0)),
+    'ERR: Nozzle M5 is in a shift that is open or being corrected; close and submit that shift before changing its tank supply');
+  r := app_tests.chk(r, 'h3.supply_change_in_the_future_refused', app_tests.exec_as(uA, format($q$select public.set_nozzle_tanks(%L, %L::jsonb, %L)$q$, M9, jsonb_build_array(jsonb_build_object('tank_id', T13)), t0 + interval '1 day')),
+    'ERR: A tank supply change cannot be scheduled for the future; make the change when it happens, between shifts');
+  r := app_tests.chk(r, 'h3.snapshot_cannot_be_edited_even_by_database_owner', app_tests.run_owner(format('update public.shift_nozzle_tanks set allocation_pct = 50 where shift_id = %L returning 1', h1)), 'ERR: %');
+  perform app_tests.must(app_tests.run_as(uAtt, format($q$select public.record_pump_reading(%L, %L, 'closing', 100, %L)::text$q$, h1, M5, t0 - interval '100 minutes')));
+  perform app_tests.run_as(uAtt, format($q$select public.record_shift_tank_reading(%L, %L, %L::jsonb)$q$, h1, T15, jsonb_build_object('volume_litres', 4850, 'taken_at', t0 - interval '100 minutes')::text));
+  r := app_tests.chk(r, 'h1.attendant_recorded_meter_and_tank_readings', (select count(*)::text from public.pump_readings where shift_id = h1 and kind = 'closing') || '/' || (select count(*)::text from public.tank_readings where shift_id = h1 and kind = 'closing'), '1/1');
+  r := app_tests.chk(r, 'h1.attendant_cannot_record_cash_sale', app_tests.run_as(uAtt, format($q$select public.record_shift_money(%L, 'sale_cash', 1000, '{}'::jsonb, 'a-1')::text$q$, h1)), 'ERR: Your role does not allow recording sales, discounts or credit for this station');
+  r := app_tests.chk(r, 'h1.attendant_cannot_record_credit_sale', app_tests.run_as(uAtt, format($q$select public.record_shift_money(%L, 'sale_credit', 1000, '{"counterparty":"X"}'::jsonb, 'a-2')::text$q$, h1)), 'ERR: Your role does not allow recording sales, discounts or credit for this station');
+  r := app_tests.chk(r, 'h1.attendant_cannot_record_deposit', app_tests.run_as(uAtt, format($q$select public.record_shift_money(%L, 'cash_deposit', 1000, '{"reference":"S1"}'::jsonb, 'a-3')::text$q$, h1)), 'ERR: Your role does not allow recording cash, deposits, expenses or collections for this station');
+  r := app_tests.chk(r, 'h1.attendant_cannot_record_expense', app_tests.run_as(uAtt, format($q$select public.record_shift_money(%L, 'cash_expense', 1000, '{"note":"x","authorized_by_name":"Me"}'::jsonb, 'a-4')::text$q$, h1)), 'ERR: Your role does not allow recording cash, deposits, expenses or collections for this station');
+  r := app_tests.chk(r, 'h1.attendant_cannot_enter_cash_count', app_tests.exec_as(uAtt, format($q$select public.set_shift_closing(%L, 1, null, null, null)$q$, h1)), 'ERR: Your role does not allow%');
+  r := app_tests.chk(r, 'h1.inventory_officer_cannot_record_money', app_tests.run_as(uInv, format($q$select public.record_shift_money(%L, 'sale_cash', 1000, '{}'::jsonb, 'i-1')::text$q$, h1)), 'ERR: Your role does not allow recording sales, discounts or credit for this station');
+  r := app_tests.chk(r, 'h1.viewer_cannot_record_readings', app_tests.run_as(uView, format($q$select public.record_pump_reading(%L, %L, 'checkpoint', 50, %L)::text$q$, h1, M5, t0 - interval '105 minutes')), 'ERR: You do not have access to this station');
+  mny := app_tests.must(app_tests.run_as(uMgr2, format($q$select public.record_shift_money(%L, 'sale_cash', 200055, '{}'::jsonb, 'h-1')::text$q$, h1)));
+  exp := app_tests.must(app_tests.run_as(uMgr2, format($q$select public.record_shift_money(%L, 'cash_expense', 1000, '{"note":"Cleaning","authorized_by_name":"Rehema"}'::jsonb, 'h-2')::text$q$, h1)));
+  rf := app_tests.must(app_tests.run_as(uA, format($q$select public.record_shift_money(%L, 'cash_refund', 500, '{"note":"Wrong product","authorized_by_name":"Owner A"}'::jsonb, 'h-3')::text$q$, h1)));
+  r := app_tests.chk(r, 'h1.attendant_cannot_remove_money_entry', app_tests.exec_as(uAtt, format($q$select public.void_shift_record('money', %L, 'x')$q$, mny)), 'ERR: Your role does not allow removing this kind of entry');
+  r := app_tests.chk(r, 'h1.money_entries_hidden_from_attendant_and_inventory_officer', app_tests.run_as(uAtt, format('select count(*)::text from public.shift_money_records where shift_id = %L', h1)) || '/' || app_tests.run_as(uInv, format('select count(*)::text from public.shift_money_records where shift_id = %L', h1))
+    || '/' || app_tests.run_as(uMgr2, format('select count(*)::text from public.shift_money_records where shift_id = %L', h1)) || '/' || app_tests.run_as(uView, format('select count(*)::text from public.shift_money_records where shift_id = %L', h1)), '0/0/3/3');
+  r := app_tests.chk(r, 'h1.cash_columns_of_a_shift_not_readable_directly', app_tests.run_as(uAtt, format('select counted_cash::text from public.shifts where id = %L', h1)) || ' | ' || app_tests.run_as(uA, format('select opening_float::text from public.shifts where id = %L', h1)),
+    'ERR: permission denied for table shifts | ERR: permission denied for table shifts');
+  r := app_tests.chk(r, 'h1.shift_view_redacted_for_attendant', app_tests.run_as(uAtt, format($q$select (v->'can'->>'sales') || '/' || (v->'can'->>'cash') || '/' || (v->'money')::text from (select public.shift_view(%L) v) q$q$, h1)), 'false/false/{}');
+  r := app_tests.chk(r, 'h1.shift_view_complete_for_manager', app_tests.run_as(uMgr2, format($q$select (v->'can'->>'sales') || '/' || (v->'can'->>'cash') || '/' || (v->'money'->>'opening_float') from (select public.shift_view(%L) v) q$q$, h1)), 'true/true/0.00');
+  r := app_tests.chk(r, 'h1.shift_view_of_other_organization_refused', app_tests.run_as(uB, format('select public.shift_view(%L)::text', h1)), 'ERR: You do not have access to this station');
+  -- an approval is a decision by a second signed-in person with the approval right; a typed name is a declaration
+  r := app_tests.chk(r, 'h1.typed_authoriser_name_is_not_an_approval', (select coalesce(decision, 'undecided') || '/' || authorized_by_name from public.shift_money_records where id = exp), 'undecided/Rehema');
+  r := app_tests.chk(r, 'h1.approval.manager_without_approval_right_refused', app_tests.exec_as(uMgr2, format('select public.decide_shift_money(%L, true)', exp)), 'ERR: Your role does not allow approving this kind of entry');
+  r := app_tests.chk(r, 'h1.approval.attendant_refused', app_tests.exec_as(uAtt, format('select public.decide_shift_money(%L, true)', exp)), 'ERR: Your role does not allow approving this kind of entry');
+  r := app_tests.chk(r, 'h1.approval.own_entry_refused', app_tests.exec_as(uA, format('select public.decide_shift_money(%L, true)', rf)), 'ERR: You cannot approve an entry you recorded');
+  r := app_tests.chk(r, 'h1.approval.sale_needs_no_approval', app_tests.exec_as(uSup, format('select public.decide_shift_money(%L, true)', mny)), 'ERR: This kind of entry does not need an approval');
+  r := app_tests.chk(r, 'h1.approval.rejection_needs_reason', app_tests.exec_as(uSup, format('select public.decide_shift_money(%L, false)', rf)), 'ERR: Give a reason for rejecting');
+  r := app_tests.chk(r, 'h1.approval.approved_by_second_person', app_tests.exec_as(uSup, format('select public.decide_shift_money(%L, true)', exp)) || '/' || (select decision || '/' || (decided_by = uSup)::text from public.shift_money_records where id = exp), 'OK/approved/true');
+  r := app_tests.chk(r, 'h1.approval.second_decision_refused', app_tests.exec_as(uSup, format('select public.decide_shift_money(%L, true)', exp)), 'ERR: This entry has already been decided');
+  r := app_tests.chk(r, 'h1.approval.rejected_with_reason', app_tests.exec_as(uSup, format($q$select public.decide_shift_money(%L, false, 'No receipt')$q$, rf)) || '/' || (select decision from public.shift_money_records where id = rf), 'OK/rejected');
+  r := app_tests.chk(r, 'h1.approval.records_hidden_from_attendant', app_tests.run_as(uAtt, $q$select count(*)::text from public.approvals where subject_type = 'money_record'$q$) || '/' || app_tests.run_as(uMgr2, $q$select count(*)::text from public.approvals where subject_type = 'money_record'$q$), '0/2');
+  x := app_tests.run_as(uMgr2, format('select public.shift_preview(%L)::text', h1));
+  r := app_tests.chk(r, 'h1.rejected_refund_not_deducted_approved_expense_deducted', (x::jsonb->'money'->>'expected_cash'), '199055.00');
+  perform app_tests.exec_as(uMgr2, format($q$select public.set_shift_closing(%L, 199055, null, null, 'Tank gap was already present when the shift opened')$q$, h1));
+  r := app_tests.chk(r, 'h1.attendant_preview_has_no_money', app_tests.run_as(uAtt, format($q$select (p->'money')::text || '/' || coalesce(p->'totals'->>'expected_sales', 'hidden') || '/' || (p->'totals'->>'gross_litres') || '/' || (select string_agg(distinct e->>'source', ',') from jsonb_array_elements(p->'results') e) from (select public.shift_preview(%L) p) q$q$, h1)), '{}/hidden/100.000/fuel_stock');
+  r := app_tests.chk(r, 'h1.attendant_cannot_submit', app_tests.run_as(uAtt, format('select public.shift_submit(%L)::text', h1)), 'ERR: You do not have access to this station');
+  perform app_tests.must(app_tests.run_as(uMgr2, format('select public.shift_submit(%L)::text', h1)));
+  r := app_tests.chk(r, 'h2.shift_shows_gap_at_opening_and_change_during_shift', (select (t->>'variance') || '/' || (t->>'opening_gap') || '/' || (t->>'change_in_shift') || '/' || (t->>'comparison') from public.reconciliation_runs x, jsonb_array_elements(x.result->'tanks') t where x.shift_id = h1 and x.is_current), '-50.000/-50.000/0.000/valid');
+  r := app_tests.chk(r, 'h1.attendant_reads_only_fuel_results', app_tests.run_as(uAtt, format($q$select string_agg(distinct rr.source, ',') from public.reconciliation_results rr join public.reconciliation_runs x on x.id = rr.run_id where x.shift_id = %L$q$, h1))
+    || '/' || app_tests.run_as(uMgr2, format($q$select count(distinct rr.source)::text from public.reconciliation_results rr join public.reconciliation_runs x on x.id = rr.run_id where x.shift_id = %L$q$, h1)), 'fuel_stock/6');
+  r := app_tests.chk(r, 'h1.reconciliation_figures_not_readable_directly', app_tests.run_as(uAtt, format('select result::text from public.reconciliation_runs where shift_id = %L', h1)) || ' | ' || app_tests.run_as(uA, format('select result::text from public.reconciliation_runs where shift_id = %L', h1)),
+    'ERR: permission denied for table reconciliation_runs | ERR: permission denied for table reconciliation_runs');
+  r := app_tests.chk(r, 'h1.daily_report_totals_not_readable_directly', app_tests.run_as(uAtt, 'select totals::text from public.daily_station_reports limit 1'), 'ERR: permission denied for table daily_station_reports');
+  r := app_tests.chk(r, 'h1.money_cases_hidden_from_attendant_and_inventory_officer', app_tests.run_as(uAtt, format($q$select count(*)::text from public.discrepancy_cases where station_id = %L and case_type in ('cash_variance', 'sales_gap', 'fiscal_mismatch')$q$, s12))
+    || '/' || app_tests.run_as(uInv, format($q$select count(*)::text from public.discrepancy_cases where station_id = %L and case_type in ('cash_variance', 'sales_gap', 'fiscal_mismatch')$q$, s12))
+    || '/' || (app_tests.run_as(uMgr2, format($q$select count(*)::text from public.discrepancy_cases where station_id = %L and case_type in ('cash_variance', 'sales_gap', 'fiscal_mismatch')$q$, s12))::int > 0)::text
+    || '/' || (app_tests.run_as(uAtt, format($q$select count(*)::text from public.discrepancy_cases where station_id = %L and case_type = 'fuel_variance'$q$, s12))::int > 0)::text, '0/0/true/true');
+  r := app_tests.chk(r, 'h1.accounting_queue_hidden_from_attendant', app_tests.run_as(uAtt, 'select count(*)::text from public.pending_posting_events'), '0');
+  r := app_tests.chk(r, 'h1.dashboard_for_attendant_has_litres_but_no_money', app_tests.run_as(uAtt, format($q$select concat_ws('/', d->'can'->>'sales', d->'can'->>'cash', coalesce(d->'totals'->>'expected_sales', 'hidden'), coalesce(d->'totals'->>'cash_variance', 'hidden'), d->'totals'->>'saleable_litres', (d->'tenders')::text, coalesce(d->'stations'->0->>'declared_sales', 'hidden')) from (select public.ops_dashboard(%L, %L, %L) d) q$q$, orgA, dY, dY)), 'false/false/hidden/hidden/100.000/{}/hidden');
+  r := app_tests.chk(r, 'h1.shift_list_for_attendant_has_no_money', app_tests.run_as(uAtt, format($q$select (public.shift_list(%L, %L, %L))::text ~ '(counted_cash|expected_sales|cash_variance|declared_sales|opening_float)'$q$, orgA, dY, dT)), 'false');
+  r := app_tests.chk(r, 'h1.internal_helpers_not_callable', app_tests.run_as(uA, format('select public.ops_tank_gaps(array[%L]::uuid[], %L, %L)::text', s12, dY, dT)) || ' | ' || app_tests.run_as(uA, format('select public.user_can(%L, %L, array[%L])::text', uA, s12, 'cash.view'))
+    || ' | ' || app_tests.run_as(uA, format($q$select public.ops_redact_calc('{}'::jsonb, true, true)::text$q$)), 'ERR: permission denied for function ops_tank_gaps | ERR: permission denied for function user_can | ERR: permission denied for function ops_redact_calc');
+  r := app_tests.chk(r, 'h7.claiming_independent_verification_refused_even_for_database_owner', app_tests.run_owner(format($q$update public.tank_readings set provenance = 'independently_verified' where shift_id = %L returning 1$q$, h1)), 'ERR: %');
+
+  -- ---- finding 2: a stock gap is a balance. Three readings of -50 L are -50 L outstanding ----
+  h2 := app_tests.must(app_tests.run_as(uMgr2, format($q$select public.open_shift(%L, %L, 'H2', null, %L::jsonb, %L::jsonb, 0, null, '[{"person_name":"Rehema"}]'::jsonb, null, 'h2', %L)::text$q$,
+    s12, dT, jsonb_build_array(jsonb_build_object('nozzle_id', M5)), jsonb_build_array(jsonb_build_object('tank_id', T15, 'volume_litres', 4850)), t0 - interval '90 minutes')));
+  perform app_tests.must(app_tests.run_as(uMgr2, format($q$select public.record_pump_reading(%L, %L, 'closing', 200, %L)::text$q$, h2, M5, t0 - interval '80 minutes')));
+  perform app_tests.run_as(uMgr2, format($q$select public.record_shift_tank_reading(%L, %L, %L::jsonb)$q$, h2, T15, jsonb_build_object('volume_litres', 4750, 'taken_at', t0 - interval '80 minutes')::text));
+  perform app_tests.must(app_tests.run_as(uMgr2, format($q$select public.record_shift_money(%L, 'sale_cash', 200055, '{}'::jsonb, 'h-1')::text$q$, h2)));
+  perform app_tests.exec_as(uMgr2, format($q$select public.set_shift_closing(%L, 200055, null, null, 'Tank gap carried from the earlier shift')$q$, h2));
+  perform app_tests.must(app_tests.run_as(uMgr2, format('select public.shift_submit(%L)::text', h2)));
+  gq := $q$select concat_ws('/', t->>'outstanding_gap', coalesce(t->'baseline'->>'gap', 'unknown'), coalesce(t->>'net_change', 'unknown'), t->>'adverse_movement', t->>'recovery', t->'observations'->>'usable', t->>'outstanding_state', t->>'days_without_reading')
+            from jsonb_array_elements(public.tank_gap_analysis(%L, %L, %L, null, %L)->'tanks') t where t->>'code' = 'T15'$q$;
+  r := app_tests.chk(r, 'h2.same_gap_on_consecutive_readings_is_outstanding_once', app_tests.run_as(uA, format(gq, orgA, dT, dT, s12)), '-50.000/-50.000/0.000/0.000/0.000/2/current/0');
+  r := app_tests.chk(r, 'h2.old_method_would_have_added_the_same_gap_twice', (select sum((t->>'variance')::numeric)::text from public.reconciliation_runs x, jsonb_array_elements(x.result->'tanks') t where x.shift_id in (h1, h2) and x.is_current), '-100.000');
+  r := app_tests.chk(r, 'h2.without_a_reading_before_the_period_the_change_is_unknown_not_zero', app_tests.run_as(uA, format(gq, orgA, dY, dT, s12)), '-50.000/unknown/unknown/0.000/0.000/4/current/0');
+  r := app_tests.chk(r, 'h2.days_without_a_reading_are_counted', app_tests.run_as(uA, format(gq, orgA, dY - 2, dT, s12)), '-50.000/unknown/unknown/0.000/0.000/4/current/2');
+  r := app_tests.chk(r, 'h4.persistent_gap_stays_one_case', (select count(*)::text || '/' || max(litres)::text || '/' || max(original_litres)::text from public.discrepancy_cases where case_type = 'fuel_variance' and source_key like '%:tank:' || T15), '1/-50.000/-50.000');
+  r := app_tests.chk(r, 'h4.case_history_records_the_gap_as_carried', (select string_agg(ev.event_type, ',' order by ev.created_at, ev.event_type) from public.discrepancy_case_events ev join public.discrepancy_cases c on c.id = ev.case_id where c.source_key = h1 || ':tank:' || T15), 'opened,carried');
+  h3 := app_tests.must(app_tests.run_as(uMgr2, format($q$select public.open_shift(%L, %L, 'H3', null, %L::jsonb, %L::jsonb, 0, null, '[{"person_name":"Rehema"}]'::jsonb, null, 'h3', %L)::text$q$,
+    s12, dT, jsonb_build_array(jsonb_build_object('nozzle_id', M5)), jsonb_build_array(jsonb_build_object('tank_id', T15, 'volume_litres', 4750)), t0 - interval '70 minutes')));
+  perform app_tests.must(app_tests.run_as(uMgr2, format($q$select public.record_pump_reading(%L, %L, 'closing', 300, %L)::text$q$, h3, M5, t0 - interval '60 minutes')));
+  perform app_tests.run_as(uMgr2, format($q$select public.record_shift_tank_reading(%L, %L, %L::jsonb)$q$, h3, T15, jsonb_build_object('volume_litres', 4630, 'taken_at', t0 - interval '60 minutes')::text));
+  perform app_tests.must(app_tests.run_as(uMgr2, format($q$select public.record_shift_money(%L, 'sale_cash', 200055, '{}'::jsonb, 'h-1')::text$q$, h3)));
+  perform app_tests.exec_as(uMgr2, format($q$select public.set_shift_closing(%L, 200055, null, null, 'Tank gap grew during this shift')$q$, h3));
+  perform app_tests.must(app_tests.run_as(uMgr2, format('select public.shift_submit(%L)::text', h3)));
+  r := app_tests.chk(r, 'h2.worsening_from_minus_50_to_minus_70_is_a_net_change_of_minus_20', app_tests.run_as(uA, format(gq, orgA, dT, dT, s12)), '-70.000/-50.000/-20.000/-20.000/0.000/4/current/0');
+  r := app_tests.chk(r, 'h2.old_method_would_have_reported_minus_170', (select sum((t->>'variance')::numeric)::text from public.reconciliation_runs x, jsonb_array_elements(x.result->'tanks') t where x.shift_id in (h1, h2, h3) and x.is_current), '-170.000');
+  r := app_tests.chk(r, 'h2.dashboard_reports_the_balance_per_tank', app_tests.run_as(uA, format($q$select concat_ws('/', d->'stock_gap'->>'outstanding_shortage_litres', d->'stock_gap'->>'net_change_worse_litres', d->'stock_gap'->>'adverse_movement_litres', d->'stock_gap'->>'tanks_short', d->'totals'->>'saleable_litres', (d->'totals' ? 'fuel_variance_litres')::text) from (select public.ops_dashboard(%L, %L, %L, null, %L) d) q$q$, orgA, dT, dT, s12)), '-70.000/-20.000/-20.000/1/200.000/false');
+  r := app_tests.chk(r, 'h2.percentage_uses_litres_dispensed_from_the_tank', app_tests.run_as(uA, format($q$select (t->>'throughput_litres') || '/' || (t->>'net_change_pct_of_throughput') from jsonb_array_elements(public.tank_gap_analysis(%L, %L, %L, null, %L)->'tanks') t where t->>'code' = 'T15'$q$, orgA, dT, dT, s12)), '200.000/-10.000');
+  r := app_tests.chk(r, 'h2.gap_analysis_of_sibling_station_refused', app_tests.run_as(uMgr, format('select public.tank_gap_analysis(%L, %L, %L, null, %L)::text', orgA, dT, dT, s12)), 'ERR: You do not have access to this station');
+  r := app_tests.chk(r, 'h2.gap_analysis_of_other_organization_refused', app_tests.run_as(uB, format('select public.tank_gap_analysis(%L, %L, %L)::text', orgA, dT, dT)), 'ERR: You do not have access to this organization');
+  r := app_tests.chk(r, 'h4.worsening_updates_the_same_case_and_keeps_the_original_figure', (select count(*)::text || '/' || max(litres)::text || '/' || max(original_litres)::text || '/' || max(status) from public.discrepancy_cases where case_type = 'fuel_variance' and source_key like '%:tank:' || T15), '1/-70.000/-50.000/open');
+  r := app_tests.chk(r, 'h4.original_figure_cannot_be_changed_even_by_database_owner', app_tests.run_owner(format($q$update public.discrepancy_cases set original_litres = 0 where source_key = %L returning 1$q$, h1 || ':tank:' || T15)), 'ERR: The original figures and source of a case cannot be changed');
+
+  -- shift H4: the tank is back on its book figure (a recovery in the record, not recovered fuel); cash is short by 1,000
+  h4 := app_tests.must(app_tests.run_as(uMgr2, format($q$select public.open_shift(%L, %L, 'H4', null, %L::jsonb, %L::jsonb, 0, null, '[{"person_name":"Rehema"}]'::jsonb, null, 'h4', %L)::text$q$,
+    s12, dT, jsonb_build_array(jsonb_build_object('nozzle_id', M5)), jsonb_build_array(jsonb_build_object('tank_id', T15, 'volume_litres', 4630)), t0 - interval '50 minutes')));
+  perform app_tests.must(app_tests.run_as(uMgr2, format($q$select public.record_pump_reading(%L, %L, 'closing', 400, %L)::text$q$, h4, M5, t0 - interval '40 minutes')));
+  perform app_tests.run_as(uMgr2, format($q$select public.record_shift_tank_reading(%L, %L, %L::jsonb)$q$, h4, T15, jsonb_build_object('volume_litres', 4600, 'taken_at', t0 - interval '40 minutes')::text));
+  perform app_tests.must(app_tests.run_as(uMgr2, format($q$select public.record_shift_money(%L, 'sale_cash', 200055, '{}'::jsonb, 'h-1')::text$q$, h4)));
+  perform app_tests.exec_as(uMgr2, format($q$select public.set_shift_closing(%L, 199055, null, null, 'Cash short at count')$q$, h4));
+  perform app_tests.must(app_tests.run_as(uMgr2, format('select public.shift_submit(%L)::text', h4)));
+  r := app_tests.chk(r, 'h2.recovery_is_reported_separately_from_the_worsening', app_tests.run_as(uA, format(gq, orgA, dT, dT, s12)), '0.000/-50.000/50.000/-20.000/70.000/6/current/0');
+  r := app_tests.chk(r, 'h2.shortage_and_surplus_totals_do_not_cancel', app_tests.run_as(uA, format($q$select concat_ws('/', g->'totals'->>'adverse_movement_litres', g->'totals'->>'recovery_litres', g->'totals'->>'net_change_better_litres', g->'totals'->>'net_change_worse_litres') from (select public.tank_gap_analysis(%L, %L, %L, null, %L) g) q$q$, orgA, dT, dT, s12)), '-20.000/70.000/50.000/0.000');
+  csf := (select id from public.discrepancy_cases where source_key = h1 || ':tank:' || T15);
+  r := app_tests.chk(r, 'h4.gap_back_within_tolerance_waits_for_independent_closure', (select status || '/' || litres::text || '/' || original_litres::text || '/' || current_state || '/' || coalesce(resolution, 'none') from public.discrepancy_cases where id = csf), 'awaiting_closure/0.000/-50.000/within_tolerance/none');
+  r := app_tests.chk(r, 'h4.case.manager_cannot_close', app_tests.exec_as(uMgr2, format($q$select public.case_close(%L, 'corrected_at_source', 'x')$q$, csf)), 'ERR: You do not have access to this station');
+  r := app_tests.chk(r, 'h4.case.attendant_cannot_comment_on_cash_case', app_tests.exec_as(uAtt, format($q$select public.case_comment(%L, 'x')$q$, (select id from public.discrepancy_cases where source_id = h4 and case_type = 'cash_variance'))), 'ERR: %');
+  r := app_tests.chk(r, 'h4.case.assignee_must_be_able_to_review_it', app_tests.exec_as(uSup, format('select public.case_assign(%L, %L)', (select id from public.discrepancy_cases where source_id = h4 and case_type = 'cash_variance'), uAtt)), 'ERR: The reviewer must be someone who may review this kind of case at this station');
+  r := app_tests.chk(r, 'h4.case.assignee_of_other_organization_refused', app_tests.exec_as(uSup, format('select public.case_assign(%L, %L)', csf, uB)), 'ERR: The reviewer must be an active member of this organization');
+  r := app_tests.chk(r, 'h4.case.closed_by_independent_reviewer', app_tests.exec_as(uSup, format($q$select public.case_close(%L, 'corrected_at_source', 'Readings of H4 agree with the book')$q$, csf)) || '/' || (select status || '/' || resolution || '/' || original_litres::text from public.discrepancy_cases where id = csf), 'OK/closed/corrected_at_source/-50.000');
+
+  -- ---- finding 4: cash case -1,000 -> corrected to zero -> independent closure -> recurrence ----
+  csc := (select id from public.discrepancy_cases where source_id = h4 and case_type = 'cash_variance');
+  r := app_tests.chk(r, 'h4.cash_case_opened_with_original_figure', (select status || '/' || amount::text || '/' || original_amount::text || '/' || current_state from public.discrepancy_cases where id = csc), 'open/-1000.00/-1000.00/outstanding');
+  r := app_tests.chk(r, 'h4.unchanged_rerun_adds_one_history_line_and_no_case', app_tests.run_as(uSup, format('select (public.shift_rereconcile(%L) is not null)::text', h4)) || '/' || (select count(*)::text from public.discrepancy_cases where source_id = h4 and case_type = 'cash_variance')
+    || '/' || (select string_agg(event_type, ',' order by created_at, event_type) from public.discrepancy_case_events where case_id = csc), 'true/1/opened,recalculated');
+  r := app_tests.chk(r, 'h4.case_cannot_be_closed_as_corrected_while_the_difference_stands', app_tests.exec_as(uSup, format($q$select public.case_close(%L, 'corrected_at_source', 'x')$q$, csc)), 'ERR: This case still shows a difference beyond tolerance, or its figures are not current; it cannot be closed as corrected');
+  perform app_tests.exec_as(uSup, format($q$select public.shift_review(%L, 'request_correction', 'Recount the cash')$q$, h4));
+  r := app_tests.chk(r, 'h4.case_marked_not_current_while_report_is_corrected', (select current_state || '/' || status || '/' || amount::text from public.discrepancy_cases where id = csc), 'stale/open/-1000.00');
+  r := app_tests.chk(r, 'h4.stale_case_cannot_be_closed_as_corrected', app_tests.exec_as(uSup, format($q$select public.case_close(%L, 'corrected_at_source', 'x')$q$, csc)), 'ERR: This case still shows a difference beyond tolerance, or its figures are not current; it cannot be closed as corrected');
+  perform app_tests.exec_as(uMgr2, format($q$select public.set_shift_closing(%L, 200055, null, null, 'Recount found the missing notes')$q$, h4));
+  perform app_tests.must(app_tests.run_as(uMgr2, format('select public.shift_submit(%L)::text', h4)));
+  r := app_tests.chk(r, 'h4.corrected_to_zero_awaits_independent_closure_and_keeps_history', (select status || '/' || amount::text || '/' || original_amount::text || '/' || current_state || '/' || coalesce(resolution, 'none') from public.discrepancy_cases where id = csc), 'awaiting_closure/0.00/-1000.00/within_tolerance/none');
+  r := app_tests.chk(r, 'h4.submitter_cannot_close_own_case', app_tests.exec_as(uMgr2, format($q$select public.case_close(%L, 'corrected_at_source', 'x')$q$, csc)), 'ERR: You do not have access to this station');
+  perform app_tests.exec_as(uSup, format($q$select public.case_comment(%L, 'Recount witnessed by the supervisor')$q$, csc));
+  r := app_tests.chk(r, 'h4.closed_by_independent_reviewer', app_tests.exec_as(uSup, format($q$select public.case_close(%L, 'corrected_at_source', 'Corrected count accepted')$q$, csc)) || '/' || (select status from public.discrepancy_cases where id = csc), 'OK/closed');
+  perform app_tests.exec_as(uSup, format($q$select public.shift_review(%L, 'request_correction', 'Count again with the cashier')$q$, h4));
+  perform app_tests.exec_as(uMgr2, format($q$select public.set_shift_closing(%L, 198055, null, null, 'Second recount is short')$q$, h4));
+  perform app_tests.must(app_tests.run_as(uMgr2, format('select public.shift_submit(%L)::text', h4)));
+  r := app_tests.chk(r, 'h4.recurrence_reopens_the_same_case', (select count(*)::text from public.discrepancy_cases where source_id = h4 and case_type = 'cash_variance') || '/' || (select status || '/' || amount::text || '/' || original_amount::text || '/' || reopened_count || '/' || coalesce(resolution, 'none') from public.discrepancy_cases where id = csc), '1/open/-2000.00/-1000.00/1/none');
+  r := app_tests.chk(r, 'h4.comments_closure_and_reopening_all_kept_in_history', (select string_agg(event_type, ',' order by created_at, event_type) from public.discrepancy_case_events where case_id = csc), 'opened,recalculated,stale,awaiting_closure,comment,closed,reopened');
+  r := app_tests.chk(r, 'h4.case_history_cannot_be_deleted_even_by_database_owner', app_tests.run_owner(format('delete from public.discrepancy_case_events where case_id = %L returning 1', csc)), 'ERR: %');
+  r := app_tests.chk(r, 'h4.dashboard_counts_cases_awaiting_closure_and_reopened', app_tests.run_as(uA, format($q$select concat_ws('/', (d->'cases'->>'awaiting_closure'), (d->'cases'->>'reopened')) from (select public.ops_dashboard(%L, %L, %L, null, %L) d) q$q$, orgA, dT, dT, s12)), '0/1');
+
+  -- ---- finding 6: approval, reconciliation version and accounting events move together ----
+  perform app_tests.exec_as(uSup, format($q$select public.shift_review(%L, 'approve', 'Gap case tracked')$q$, h1));
+  perform app_tests.exec_as(uSup, format($q$select public.shift_review(%L, 'approve', 'Gap carried on the case of H1')$q$, h2));
+  r := app_tests.chk(r, 'h6.approved', (select string_agg(status, ',' order by opened_at) from public.shifts where id in (h1, h2)), 'approved,approved');
+  r := app_tests.chk(r, 'h6.event_reference_names_report_version_and_run_version', (select string_agg(distinct regexp_replace(source_ref, '^shift:[0-9a-f-]+:', ''), ',' order by regexp_replace(source_ref, '^shift:[0-9a-f-]+:', '')) from public.pending_posting_events where source_id = h1), 'v1:r1:cash_custody,v1:r1:fuel_sales');
+  r := app_tests.chk(r, 'h6.approved_report_cannot_be_reconciled_again_in_place', app_tests.run_as(uSup, format('select public.shift_rereconcile(%L)::text', h1)), 'ERR: An approved report cannot be reconciled again in place; request a reopening so that it is corrected, reconciled and approved again');
+  r := app_tests.chk(r, 'h6.approval_retry_refused_and_queues_nothing_twice', app_tests.exec_as(uSup, format($q$select public.shift_review(%L, 'approve', 'again')$q$, h1)) || '/' || (select count(*)::text from public.pending_posting_events where source_id = h1), 'ERR: Only a submitted report can be reviewed/2');
+  perform app_tests.exec_as(uMgr2, format($q$select public.request_shift_reopen(%L, 'Closing tank reading of H1 was misread')$q$, h1));
+  r := app_tests.chk(r, 'h6.reopening_by_the_person_who_asked_refused', app_tests.exec_as(uMgr2, format($q$select public.approve_shift_reopen(%L, 'x')$q$, h1)), 'ERR: You do not have access to this station');
+  perform app_tests.exec_as(uSup, format($q$select public.approve_shift_reopen(%L, 'Agreed')$q$, h1));
+  r := app_tests.chk(r, 'h6.reopening_supersedes_events_and_withdraws_later_approval', (select string_agg(status || ':v' || report_version || ':' || needs_rereconciliation, ',' order by opened_at) from public.shifts where id in (h1, h2, h3))
+    || ' | ' || (select string_agg(status || '=' || n, ',' order by status) from (select status, count(*) n from public.pending_posting_events where source_id in (h1, h2) group by 1) q), 'correction_requested:v2:false,submitted:v1:true,submitted:v1:true | superseded=4');
+  r := app_tests.chk(r, 'h6.later_report_cannot_be_approved_while_earlier_is_corrected', app_tests.exec_as(uSup, format($q$select public.shift_review(%L, 'approve', 'x')$q$, h3)), 'ERR: An earlier shift was corrected; reconcile this report again before approving it');
+  r := app_tests.chk(r, 'h6.later_report_cannot_be_reconciled_while_earlier_is_corrected', app_tests.run_as(uSup, format('select public.shift_rereconcile(%L)::text', h2)), 'ERR: An earlier shift at this station is being corrected; reconcile this report again after that correction is submitted');
+  perform app_tests.run_as(uMgr2, format($q$select public.record_shift_tank_reading(%L, %L, %L::jsonb)$q$, h1, T15, jsonb_build_object('volume_litres', 4860, 'taken_at', t0 - interval '100 minutes')::text));
+  perform app_tests.must(app_tests.run_as(uMgr2, format('select public.shift_submit(%L)::text', h1)));
+  r := app_tests.chk(r, 'h6.stale_approval_of_dependent_report_refused', app_tests.exec_as(uSup, format($q$select public.shift_review(%L, 'approve', 'x')$q$, h2)), 'ERR: An earlier shift was corrected; reconcile this report again before approving it');
+  perform app_tests.must(app_tests.run_as(uSup, format('select public.shift_rereconcile(%L)::text', h2)));
+  perform app_tests.exec_as(uSup, format($q$select public.shift_review(%L, 'approve', 'Corrected reading accepted')$q$, h1));
+  perform app_tests.exec_as(uSup, format($q$select public.shift_review(%L, 'approve', 'Reconciled again after the correction of H1')$q$, h2));
+  r := app_tests.chk(r, 'h6.new_version_queued_once_and_old_events_kept_as_superseded', (select string_agg(status || '=' || n, ',' order by status) from (select status, count(*) n from public.pending_posting_events where source_id in (h1, h2) group by 1) q)
+    || ' | ' || (select string_agg(distinct regexp_replace(source_ref, '^shift:[0-9a-f-]+:(v[0-9]+:r[0-9]+):.*$', '\1'), ',' order by regexp_replace(source_ref, '^shift:[0-9a-f-]+:(v[0-9]+:r[0-9]+):.*$', '\1')) from public.pending_posting_events where source_id in (h1, h2) and status = 'awaiting_accounting'), 'awaiting_accounting=4,superseded=4 | v1:r2,v2:r1');
+  r := app_tests.chk(r, 'h6.stock_movements_net_once_per_shift_after_correction', (select sum(quantity)::text || '/' || (select quantity::text from public.tank_book_balances where tank_id = T15) from public.stock_movements where tank_id = T15 and (source_type = 'shift' or movement_type = 'reversal')), '-400.000/4600.000');
+  r := app_tests.chk(r, 'h6.no_active_event_points_to_a_superseded_or_unapproved_report', (select count(*)::text from public.pending_posting_events e where e.status = 'awaiting_accounting' and e.source_type = 'shift' and e.organization_id = orgA
+      and not exists (select 1 from public.reconciliation_runs x join public.shifts sh on sh.id = x.shift_id where x.id = (e.payload->>'reconciliation_run_id')::uuid and x.is_current and x.report_version = sh.report_version and sh.status in ('approved', 'locked'))), '0');
+  r := app_tests.chk(r, 'h6.no_duplicate_event_references', (select count(*)::text from (select 1 from public.pending_posting_events group by legal_entity_id, event_type, source_ref having count(*) > 1) q), '0');
+  r := app_tests.chk(r, 'h6.superseded_event_cannot_be_made_active_again_even_by_database_owner', app_tests.run_owner(format($q$update public.pending_posting_events set status = 'awaiting_accounting' where source_id = %L and status = 'superseded' returning 1$q$, h1)), 'ERR: %');
+
+  -- ---- finding 5: an approved day is closed ----
+  r := app_tests.chk(r, 'h5.day_cannot_be_approved_while_a_report_needs_reconciliation', app_tests.exec_as(uSup, format('select public.daily_report_approve(%L, %L)', s12, dT)), 'ERR: %');
+  r := app_tests.chk(r, 'h5.open_on_approved_day_refused', app_tests.run_as(uMgr, format($q$select public.open_shift(%L, %L, 'Late', null, %L::jsonb, %L::jsonb, 0, null, '[{"person_name":"Asha"}]'::jsonb, null, 'late1', %L)::text$q$,
+    s11, bd1, jsonb_build_array(jsonb_build_object('nozzle_id', N1)), jsonb_build_array(jsonb_build_object('tank_id', T1, 'volume_litres', 13440)), t0 - interval '1 hour')),
+    'ERR: The daily report of ' || bd1::text || ' is approved and locked; a shift cannot be added to it. A late correction needs the controlled correction workflow, which is not available yet');
+  r := app_tests.chk(r, 'h5.price_dated_inside_a_handed_in_report_refused', app_tests.run_as(uA, format($q$select public.set_fuel_price(%L, %L, 3200, %L, 'Late price')::text$q$, s11, pA, t0 - interval '6 hours')), 'ERR: A price cannot take effect at or before %');
+  adj := app_tests.must(app_tests.run_as(uMgr, format($q$select public.request_stock_adjustment(%L, 'approved_gain', 5, 'Late count', %L, 'late-adj')::text$q$, T1, t0 - interval '3 hours')));
+  r := app_tests.chk(r, 'h5.stock_movement_dated_in_approved_day_refused', app_tests.exec_as(uSup, format('select public.decide_stock_adjustment(%L, true)', adj)) || ' | ' || (select quantity::text from public.tank_book_balances where tank_id = T1),
+    'ERR: The daily report of ' || bd1::text || ' is approved and locked; nothing can be dated in it. A late correction needs the controlled correction workflow, which is not available yet | ' || bal_t1);
+  r := app_tests.chk(r, 'h5.locked_report_cannot_be_reconciled_again', app_tests.run_as(uSup, format('select public.shift_rereconcile(%L)::text', sh1)), 'ERR: A locked report cannot be reconciled again');
+  r := app_tests.chk(r, 'h5.duplicate_approval_request_changes_nothing', app_tests.exec_as(uSup, format('select public.daily_report_approve(%L, %L)', s11, bd1)) || '/' || (select version::text || '/' || status || '/' || jsonb_array_length(source_runs) from public.daily_station_reports where station_id = s11 and business_date = bd1), 'OK/' || ver_d1 || '/approved/2');
+  r := app_tests.chk(r, 'h5.approved_daily_report_cannot_be_changed_even_by_database_owner', app_tests.run_owner(format($q$update public.daily_station_reports set totals = '{}' where station_id = %L and business_date = %L returning 1$q$, s11, bd1)), 'ERR: An approved daily report cannot be changed');
+  r := app_tests.chk(r, 'h5.daily_report_carries_the_stock_gap_as_a_balance', (select (totals->'stock_gap'->>'outstanding_shortage_litres') || '/' || (totals ? 'fuel_variance_litres')::text from public.daily_station_reports where station_id = s11 and business_date = bd1), '-19.000/false');
+  r := app_tests.chk(r, 'h5.daily_report_list_redacted_for_attendant', app_tests.run_as(uAtt, format($q$select (public.daily_report_list(%L))::text ~ '(expected_sales|cash_variance|cash_deposits|declared_sales)'$q$, s12)), 'false');
 
   -- ================= catalogue =================
   r := app_tests.chk(r, 'catalog.rls_enabled_on_every_table', (select count(*)::text from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and not c.relrowsecurity), '0');
