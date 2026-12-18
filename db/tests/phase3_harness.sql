@@ -126,7 +126,7 @@ begin
 
   -- ================= set-up: defaults, access and confirmation =================
   r := app_tests.chk(r, 'setup.new_entity_gets_settings_and_default_mapping', (select sales_tax_policy || '/' || coalesce(operational_posting_from::text, 'none') || '/' || coalesce(mappings_confirmed_at::text, 'unconfirmed') from public.accounting_settings where legal_entity_id = ent)
-    || '/' || (select count(*)::text from public.account_mappings where legal_entity_id = ent), 'not_set/none/unconfirmed/27');
+    || '/' || (select count(*)::text from public.account_mappings where legal_entity_id = ent), 'not_set/none/unconfirmed/33');
   r := app_tests.chk(r, 'setup.new_accounts_added_to_chart', (select string_agg(code, ',' order by code) from public.chart_of_accounts where legal_entity_id = ent and code in ('1030','1160','1170','1180','1250','3090','4095','4910','6180','6190')), '1030,1160,1170,1180,1250,3090,4095,4910,6180,6190');
   r := app_tests.chk(r, 'post.station_manager_refused', app_tests.p3_post(uMgr, eOB, '{"total_value":"2500000"}'), 'ERR: You are not allowed to post to the ledger of this legal entity');
   r := app_tests.chk(r, 'post.viewer_refused', app_tests.p3_post(uView, eOB, '{"total_value":"2500000"}'), 'ERR: You are not allowed to post to the ledger of this legal entity');
@@ -142,7 +142,7 @@ begin
   r := app_tests.chk(r, 'setup.tax_rate_required_when_included', app_tests.exec_as(uFin, format($q$select public.save_accounting_settings(%L, 'inclusive', null, %L)$q$, ent, bd1 - 5)), 'ERR: Enter the tax rate included in prices, between 0 and 100 percent');
   r := app_tests.chk(r, 'setup.start_date_saved', app_tests.exec_as(uFin, format($q$select public.save_accounting_settings(%L, 'not_set', null, %L)$q$, ent, bd1 - 5)), 'OK');
   r := app_tests.chk(r, 'setup.read_by_viewer_and_refused_to_station_manager', app_tests.run_as(uView, format($q$select (public.accounting_setup(%L, %L)->>'can_configure') || '/' || jsonb_array_length(public.accounting_setup(%L, %L)->'mappings')$q$, orgA, ent, orgA, ent))
-    || ' | ' || app_tests.run_as(uMgr, format($q$select public.accounting_setup(%L, %L)::text$q$, orgA, ent)), 'false/27 | ERR: You do not have access to this information');
+    || ' | ' || app_tests.run_as(uMgr, format($q$select public.accounting_setup(%L, %L)::text$q$, orgA, ent)), 'false/33 | ERR: You do not have access to this information');
 
   -- ================= opening value, delivery and the moving average =================
   r := app_tests.chk(r, 'post.opening_value_required', app_tests.p3_post(uFin, eOB), 'ERR: Enter the total value of this stock, greater than zero, with at most two decimals');
@@ -309,7 +309,7 @@ begin
 
   -- ================= catalogue =================
   r := app_tests.chk(r, 'catalog.rls_enabled_on_every_table', (select count(*)::text from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and not c.relrowsecurity), '0');
-  r := app_tests.chk(r, 'catalog.table_count', (select count(*)::text from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'), '62');
+  r := app_tests.chk(r, 'catalog.table_count', (select count(*)::text from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'), '77');
   r := app_tests.chk(r, 'catalog.all_functions_pin_search_path', (select count(*)::text from pg_proc p where p.pronamespace = 'public'::regnamespace and not exists (select 1 from unnest(coalesce(p.proconfig, '{}')) c where c like 'search_path=%')), '0');
   r := app_tests.chk(r, 'catalog.anonymous_can_call_only_invitation_lookup', (select coalesce(string_agg(p.proname, ',' order by p.proname), '') from pg_proc p where p.pronamespace = 'public'::regnamespace and has_function_privilege('anon', p.oid, 'execute')), 'get_invitation');
   r := app_tests.chk(r, 'catalog.anonymous_has_no_table_access', (select count(*)::text from information_schema.role_table_grants where grantee = 'anon' and table_schema = 'public'), '0');

@@ -232,6 +232,41 @@
       "when": 1797634905524,
       "tag": "0032_app_tests_phase3_harness_revision_3",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1797636460276,
+      "tag": "0033_phase3_subledgers_foundation",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1797636474765,
+      "tag": "0034_phase3_cash_bank_expenses",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1797636514796,
+      "tag": "0035_phase3_reports_and_closing",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1797636837449,
+      "tag": "0036_phase3b_test_harness_and_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1797636841244,
+      "tag": "0037_phase3b_test_harness",
+      "breakpoints": true
     }
   ]
 }

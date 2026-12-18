@@ -173,6 +173,42 @@ export type Database = {
           },
         ]
       }
+      approval_rules: {
+        Row: {
+          legal_entity_id: string
+          organization_id: string
+          second_approval_from: number | null
+          subject: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          legal_entity_id: string
+          organization_id: string
+          second_approval_from?: number | null
+          subject: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          legal_entity_id?: string
+          organization_id?: string
+          second_approval_from?: number | null
+          subject?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "approval_rules_organization_id_legal_entity_id_fkey"
+            columns: ["organization_id", "legal_entity_id"]
+            isOneToOne: false
+            referencedRelation: "legal_entities"
+            referencedColumns: ["organization_id", "id"]
+          },
+        ]
+      }
       approvals: {
         Row: {
           action: string
@@ -268,6 +304,308 @@ export type Database = {
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      bank_line_matches: {
+        Row: {
+          journal_line_id: string
+          legal_entity_id: string
+          organization_id: string
+          statement_line_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          journal_line_id: string
+          legal_entity_id: string
+          organization_id: string
+          statement_line_id: string
+        }
+        Update: {
+          journal_line_id?: string
+          legal_entity_id?: string
+          organization_id?: string
+          statement_line_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bank_line_matches_journal_line_id_fkey"
+            columns: ["journal_line_id"]
+            isOneToOne: true
+            referencedRelation: "journal_lines"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bank_line_matches_journal_line_id_fkey"
+            columns: ["journal_line_id"]
+            isOneToOne: true
+            referencedRelation: "ledger_lines_view"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bank_line_matches_organization_id_legal_entity_id_fkey"
+            columns: ["organization_id", "legal_entity_id"]
+            isOneToOne: false
+            referencedRelation: "legal_entities"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "bank_line_matches_statement_line_id_fkey"
+            columns: ["statement_line_id"]
+            isOneToOne: false
+            referencedRelation: "bank_statement_lines"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      bank_statement_imports: {
+        Row: {
+          file_name: string
+          financial_account_id: string
+          id: string
+          imported_at: string
+          imported_by: string
+          legal_entity_id: string
+          line_count: number
+          organization_id: string
+          skipped_count: number
+        }
+        ComputedFields: never
+        Insert: {
+          file_name: string
+          financial_account_id: string
+          id?: string
+          imported_at?: string
+          imported_by: string
+          legal_entity_id: string
+          line_count: number
+          organization_id: string
+          skipped_count?: number
+        }
+        Update: {
+          file_name?: string
+          financial_account_id?: string
+          id?: string
+          imported_at?: string
+          imported_by?: string
+          legal_entity_id?: string
+          line_count?: number
+          organization_id?: string
+          skipped_count?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bank_statement_imports_legal_entity_id_financial_account_i_fkey"
+            columns: ["legal_entity_id", "financial_account_id"]
+            isOneToOne: false
+            referencedRelation: "financial_accounts"
+            referencedColumns: ["legal_entity_id", "id"]
+          },
+          {
+            foreignKeyName: "bank_statement_imports_organization_id_legal_entity_id_fkey"
+            columns: ["organization_id", "legal_entity_id"]
+            isOneToOne: false
+            referencedRelation: "legal_entities"
+            referencedColumns: ["organization_id", "id"]
+          },
+        ]
+      }
+      bank_statement_lines: {
+        Row: {
+          amount: number
+          dedupe_key: string
+          description: string
+          financial_account_id: string
+          id: string
+          import_id: string
+          legal_entity_id: string
+          line_date: string
+          matched_at: string | null
+          matched_by: string | null
+          organization_id: string
+          reference: string | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          dedupe_key: string
+          description: string
+          financial_account_id: string
+          id?: string
+          import_id: string
+          legal_entity_id: string
+          line_date: string
+          matched_at?: string | null
+          matched_by?: string | null
+          organization_id: string
+          reference?: string | null
+          status?: string
+        }
+        Update: {
+          amount?: number
+          dedupe_key?: string
+          description?: string
+          financial_account_id?: string
+          id?: string
+          import_id?: string
+          legal_entity_id?: string
+          line_date?: string
+          matched_at?: string | null
+          matched_by?: string | null
+          organization_id?: string
+          reference?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bank_statement_lines_legal_entity_id_financial_account_id_fkey"
+            columns: ["legal_entity_id", "financial_account_id"]
+            isOneToOne: false
+            referencedRelation: "financial_accounts"
+            referencedColumns: ["legal_entity_id", "id"]
+          },
+          {
+            foreignKeyName: "bank_statement_lines_legal_entity_id_import_id_fkey"
+            columns: ["legal_entity_id", "import_id"]
+            isOneToOne: false
+            referencedRelation: "bank_statement_imports"
+            referencedColumns: ["legal_entity_id", "id"]
+          },
+          {
+            foreignKeyName: "bank_statement_lines_organization_id_legal_entity_id_fkey"
+            columns: ["organization_id", "legal_entity_id"]
+            isOneToOne: false
+            referencedRelation: "legal_entities"
+            referencedColumns: ["organization_id", "id"]
+          },
+        ]
+      }
+      cash_transfers: {
+        Row: {
+          amount: number
+          charges: number
+          created_at: string
+          created_by: string
+          decided_reason: string | null
+          from_account_id: string | null
+          from_role: string | null
+          id: string
+          idempotency_key: string
+          journal_entry_id: string | null
+          legal_entity_id: string
+          note: string | null
+          organization_id: string
+          posted_at: string | null
+          posted_by: string | null
+          reference: string | null
+          reversal_journal_entry_id: string | null
+          reversal_reason: string | null
+          reversed_at: string | null
+          reversed_by: string | null
+          station_id: string | null
+          status: string
+          to_account_id: string | null
+          to_role: string | null
+          transfer_date: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          charges?: number
+          created_at?: string
+          created_by: string
+          decided_reason?: string | null
+          from_account_id?: string | null
+          from_role?: string | null
+          id?: string
+          idempotency_key: string
+          journal_entry_id?: string | null
+          legal_entity_id: string
+          note?: string | null
+          organization_id: string
+          posted_at?: string | null
+          posted_by?: string | null
+          reference?: string | null
+          reversal_journal_entry_id?: string | null
+          reversal_reason?: string | null
+          reversed_at?: string | null
+          reversed_by?: string | null
+          station_id?: string | null
+          status?: string
+          to_account_id?: string | null
+          to_role?: string | null
+          transfer_date: string
+        }
+        Update: {
+          amount?: number
+          charges?: number
+          created_at?: string
+          created_by?: string
+          decided_reason?: string | null
+          from_account_id?: string | null
+          from_role?: string | null
+          id?: string
+          idempotency_key?: string
+          journal_entry_id?: string | null
+          legal_entity_id?: string
+          note?: string | null
+          organization_id?: string
+          posted_at?: string | null
+          posted_by?: string | null
+          reference?: string | null
+          reversal_journal_entry_id?: string | null
+          reversal_reason?: string | null
+          reversed_at?: string | null
+          reversed_by?: string | null
+          station_id?: string | null
+          status?: string
+          to_account_id?: string | null
+          to_role?: string | null
+          transfer_date?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cash_transfers_journal_entry_id_fkey"
+            columns: ["journal_entry_id"]
+            isOneToOne: false
+            referencedRelation: "journal_entries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cash_transfers_legal_entity_id_from_account_id_fkey"
+            columns: ["legal_entity_id", "from_account_id"]
+            isOneToOne: false
+            referencedRelation: "financial_accounts"
+            referencedColumns: ["legal_entity_id", "id"]
+          },
+          {
+            foreignKeyName: "cash_transfers_legal_entity_id_to_account_id_fkey"
+            columns: ["legal_entity_id", "to_account_id"]
+            isOneToOne: false
+            referencedRelation: "financial_accounts"
+            referencedColumns: ["legal_entity_id", "id"]
+          },
+          {
+            foreignKeyName: "cash_transfers_organization_id_legal_entity_id_fkey"
+            columns: ["organization_id", "legal_entity_id"]
+            isOneToOne: false
+            referencedRelation: "legal_entities"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "cash_transfers_organization_id_legal_entity_id_station_id_fkey"
+            columns: ["organization_id", "legal_entity_id", "station_id"]
+            isOneToOne: false
+            referencedRelation: "stations"
+            referencedColumns: ["organization_id", "legal_entity_id", "id"]
+          },
+          {
+            foreignKeyName: "cash_transfers_reversal_journal_entry_id_fkey"
+            columns: ["reversal_journal_entry_id"]
+            isOneToOne: false
+            referencedRelation: "journal_entries"
             referencedColumns: ["id"]
           },
         ]
@@ -399,6 +737,105 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "stations"
             referencedColumns: ["organization_id", "legal_entity_id", "id"]
+          },
+        ]
+      }
+      difference_writeoffs: {
+        Row: {
+          amount: number
+          case_id: string | null
+          created_at: string
+          created_by: string
+          decided_reason: string | null
+          id: string
+          journal_entry_id: string | null
+          kind: string
+          legal_entity_id: string
+          organization_id: string
+          posted_at: string | null
+          posted_by: string | null
+          reason: string
+          reversal_journal_entry_id: string | null
+          reversal_reason: string | null
+          reversed_at: string | null
+          reversed_by: string | null
+          station_id: string
+          status: string
+          writeoff_date: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          case_id?: string | null
+          created_at?: string
+          created_by: string
+          decided_reason?: string | null
+          id?: string
+          journal_entry_id?: string | null
+          kind: string
+          legal_entity_id: string
+          organization_id: string
+          posted_at?: string | null
+          posted_by?: string | null
+          reason: string
+          reversal_journal_entry_id?: string | null
+          reversal_reason?: string | null
+          reversed_at?: string | null
+          reversed_by?: string | null
+          station_id: string
+          status?: string
+          writeoff_date: string
+        }
+        Update: {
+          amount?: number
+          case_id?: string | null
+          created_at?: string
+          created_by?: string
+          decided_reason?: string | null
+          id?: string
+          journal_entry_id?: string | null
+          kind?: string
+          legal_entity_id?: string
+          organization_id?: string
+          posted_at?: string | null
+          posted_by?: string | null
+          reason?: string
+          reversal_journal_entry_id?: string | null
+          reversal_reason?: string | null
+          reversed_at?: string | null
+          reversed_by?: string | null
+          station_id?: string
+          status?: string
+          writeoff_date?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "difference_writeoffs_case_id_fkey"
+            columns: ["case_id"]
+            isOneToOne: false
+            referencedRelation: "discrepancy_cases"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "difference_writeoffs_journal_entry_id_fkey"
+            columns: ["journal_entry_id"]
+            isOneToOne: false
+            referencedRelation: "journal_entries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "difference_writeoffs_organization_id_legal_entity_id_stati_fkey"
+            columns: ["organization_id", "legal_entity_id", "station_id"]
+            isOneToOne: false
+            referencedRelation: "stations"
+            referencedColumns: ["organization_id", "legal_entity_id", "id"]
+          },
+          {
+            foreignKeyName: "difference_writeoffs_reversal_journal_entry_id_fkey"
+            columns: ["reversal_journal_entry_id"]
+            isOneToOne: false
+            referencedRelation: "journal_entries"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -628,6 +1065,306 @@ export type Database = {
           },
         ]
       }
+      expense_categories: {
+        Row: {
+          account_id: string
+          created_at: string
+          id: string
+          is_active: boolean
+          legal_entity_id: string
+          name: string
+          organization_id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          account_id: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          legal_entity_id: string
+          name: string
+          organization_id: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          account_id?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          legal_entity_id?: string
+          name?: string
+          organization_id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "expense_categories_legal_entity_id_account_id_fkey"
+            columns: ["legal_entity_id", "account_id"]
+            isOneToOne: false
+            referencedRelation: "chart_of_accounts"
+            referencedColumns: ["legal_entity_id", "id"]
+          },
+          {
+            foreignKeyName: "expense_categories_organization_id_legal_entity_id_fkey"
+            columns: ["organization_id", "legal_entity_id"]
+            isOneToOne: false
+            referencedRelation: "legal_entities"
+            referencedColumns: ["organization_id", "id"]
+          },
+        ]
+      }
+      expense_templates: {
+        Row: {
+          amount: number
+          category_id: string
+          created_at: string
+          day_of_month: number
+          id: string
+          is_active: boolean
+          legal_entity_id: string
+          name: string
+          organization_id: string
+          payee: string
+          station_id: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          category_id: string
+          created_at?: string
+          day_of_month: number
+          id?: string
+          is_active?: boolean
+          legal_entity_id: string
+          name: string
+          organization_id: string
+          payee: string
+          station_id?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          amount?: number
+          category_id?: string
+          created_at?: string
+          day_of_month?: number
+          id?: string
+          is_active?: boolean
+          legal_entity_id?: string
+          name?: string
+          organization_id?: string
+          payee?: string
+          station_id?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "expense_templates_legal_entity_id_category_id_fkey"
+            columns: ["legal_entity_id", "category_id"]
+            isOneToOne: false
+            referencedRelation: "expense_categories"
+            referencedColumns: ["legal_entity_id", "id"]
+          },
+          {
+            foreignKeyName: "expense_templates_organization_id_legal_entity_id_fkey"
+            columns: ["organization_id", "legal_entity_id"]
+            isOneToOne: false
+            referencedRelation: "legal_entities"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "expense_templates_organization_id_legal_entity_id_station__fkey"
+            columns: ["organization_id", "legal_entity_id", "station_id"]
+            isOneToOne: false
+            referencedRelation: "stations"
+            referencedColumns: ["organization_id", "legal_entity_id", "id"]
+          },
+        ]
+      }
+      expenses: {
+        Row: {
+          amount: number
+          category_id: string
+          created_at: string
+          created_by: string
+          decided_reason: string | null
+          description: string
+          duplicate_note: string | null
+          expense_date: string
+          expense_number: number
+          financial_account_id: string | null
+          id: string
+          journal_entry_id: string | null
+          legal_entity_id: string
+          organization_id: string
+          paid_from: string
+          party_document_id: string | null
+          party_id: string | null
+          payee: string
+          posted_at: string | null
+          posted_by: string | null
+          reference: string | null
+          reversal_journal_entry_id: string | null
+          reversal_reason: string | null
+          reversed_at: string | null
+          reversed_by: string | null
+          station_id: string | null
+          status: string
+          submitted_at: string | null
+          tax_amount: number
+          tax_code_id: string | null
+          template_id: string | null
+          template_month: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          category_id: string
+          created_at?: string
+          created_by: string
+          decided_reason?: string | null
+          description: string
+          duplicate_note?: string | null
+          expense_date: string
+          expense_number?: never
+          financial_account_id?: string | null
+          id?: string
+          journal_entry_id?: string | null
+          legal_entity_id: string
+          organization_id: string
+          paid_from: string
+          party_document_id?: string | null
+          party_id?: string | null
+          payee: string
+          posted_at?: string | null
+          posted_by?: string | null
+          reference?: string | null
+          reversal_journal_entry_id?: string | null
+          reversal_reason?: string | null
+          reversed_at?: string | null
+          reversed_by?: string | null
+          station_id?: string | null
+          status?: string
+          submitted_at?: string | null
+          tax_amount?: number
+          tax_code_id?: string | null
+          template_id?: string | null
+          template_month?: string | null
+        }
+        Update: {
+          amount?: number
+          category_id?: string
+          created_at?: string
+          created_by?: string
+          decided_reason?: string | null
+          description?: string
+          duplicate_note?: string | null
+          expense_date?: string
+          expense_number?: never
+          financial_account_id?: string | null
+          id?: string
+          journal_entry_id?: string | null
+          legal_entity_id?: string
+          organization_id?: string
+          paid_from?: string
+          party_document_id?: string | null
+          party_id?: string | null
+          payee?: string
+          posted_at?: string | null
+          posted_by?: string | null
+          reference?: string | null
+          reversal_journal_entry_id?: string | null
+          reversal_reason?: string | null
+          reversed_at?: string | null
+          reversed_by?: string | null
+          station_id?: string | null
+          status?: string
+          submitted_at?: string | null
+          tax_amount?: number
+          tax_code_id?: string | null
+          template_id?: string | null
+          template_month?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "expenses_journal_entry_id_fkey"
+            columns: ["journal_entry_id"]
+            isOneToOne: false
+            referencedRelation: "journal_entries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expenses_legal_entity_id_category_id_fkey"
+            columns: ["legal_entity_id", "category_id"]
+            isOneToOne: false
+            referencedRelation: "expense_categories"
+            referencedColumns: ["legal_entity_id", "id"]
+          },
+          {
+            foreignKeyName: "expenses_legal_entity_id_financial_account_id_fkey"
+            columns: ["legal_entity_id", "financial_account_id"]
+            isOneToOne: false
+            referencedRelation: "financial_accounts"
+            referencedColumns: ["legal_entity_id", "id"]
+          },
+          {
+            foreignKeyName: "expenses_legal_entity_id_party_document_id_fkey"
+            columns: ["legal_entity_id", "party_document_id"]
+            isOneToOne: false
+            referencedRelation: "party_documents"
+            referencedColumns: ["legal_entity_id", "id"]
+          },
+          {
+            foreignKeyName: "expenses_legal_entity_id_party_id_fkey"
+            columns: ["legal_entity_id", "party_id"]
+            isOneToOne: false
+            referencedRelation: "parties"
+            referencedColumns: ["legal_entity_id", "id"]
+          },
+          {
+            foreignKeyName: "expenses_legal_entity_id_tax_code_id_fkey"
+            columns: ["legal_entity_id", "tax_code_id"]
+            isOneToOne: false
+            referencedRelation: "tax_codes"
+            referencedColumns: ["legal_entity_id", "id"]
+          },
+          {
+            foreignKeyName: "expenses_legal_entity_id_template_id_fkey"
+            columns: ["legal_entity_id", "template_id"]
+            isOneToOne: false
+            referencedRelation: "expense_templates"
+            referencedColumns: ["legal_entity_id", "id"]
+          },
+          {
+            foreignKeyName: "expenses_organization_id_legal_entity_id_fkey"
+            columns: ["organization_id", "legal_entity_id"]
+            isOneToOne: false
+            referencedRelation: "legal_entities"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "expenses_organization_id_legal_entity_id_station_id_fkey"
+            columns: ["organization_id", "legal_entity_id", "station_id"]
+            isOneToOne: false
+            referencedRelation: "stations"
+            referencedColumns: ["organization_id", "legal_entity_id", "id"]
+          },
+          {
+            foreignKeyName: "expenses_reversal_journal_entry_id_fkey"
+            columns: ["reversal_journal_entry_id"]
+            isOneToOne: false
+            referencedRelation: "journal_entries"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       feature_flags: {
         Row: {
           description: string
@@ -649,6 +1386,125 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      finance_approvals: {
+        Row: {
+          action: string
+          actor_id: string
+          created_at: string
+          id: string
+          legal_entity_id: string
+          organization_id: string
+          reason: string | null
+          subject: string
+          subject_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_id: string
+          created_at?: string
+          id?: string
+          legal_entity_id: string
+          organization_id: string
+          reason?: string | null
+          subject: string
+          subject_id: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string
+          created_at?: string
+          id?: string
+          legal_entity_id?: string
+          organization_id?: string
+          reason?: string | null
+          subject?: string
+          subject_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "finance_approvals_organization_id_legal_entity_id_fkey"
+            columns: ["organization_id", "legal_entity_id"]
+            isOneToOne: false
+            referencedRelation: "legal_entities"
+            referencedColumns: ["organization_id", "id"]
+          },
+        ]
+      }
+      financial_accounts: {
+        Row: {
+          account_id: string
+          account_number: string | null
+          bank_name: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          is_active: boolean
+          kind: string
+          legal_entity_id: string
+          name: string
+          organization_id: string
+          station_id: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          account_id: string
+          account_number?: string | null
+          bank_name?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_active?: boolean
+          kind: string
+          legal_entity_id: string
+          name: string
+          organization_id: string
+          station_id?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          account_id?: string
+          account_number?: string | null
+          bank_name?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_active?: boolean
+          kind?: string
+          legal_entity_id?: string
+          name?: string
+          organization_id?: string
+          station_id?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "financial_accounts_legal_entity_id_account_id_fkey"
+            columns: ["legal_entity_id", "account_id"]
+            isOneToOne: false
+            referencedRelation: "chart_of_accounts"
+            referencedColumns: ["legal_entity_id", "id"]
+          },
+          {
+            foreignKeyName: "financial_accounts_organization_id_legal_entity_id_fkey"
+            columns: ["organization_id", "legal_entity_id"]
+            isOneToOne: false
+            referencedRelation: "legal_entities"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "financial_accounts_organization_id_legal_entity_id_station_fkey"
+            columns: ["organization_id", "legal_entity_id", "station_id"]
+            isOneToOne: false
+            referencedRelation: "stations"
+            referencedColumns: ["organization_id", "legal_entity_id", "id"]
+          },
+        ]
       }
       fuel_deliveries: {
         Row: {
@@ -1930,6 +2786,285 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      parties: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          email: string | null
+          id: string
+          is_active: boolean
+          kind: string
+          legal_entity_id: string
+          name: string
+          organization_id: string
+          payment_terms_days: number
+          phone: string | null
+          tax_identification_number: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          email?: string | null
+          id?: string
+          is_active?: boolean
+          kind: string
+          legal_entity_id: string
+          name: string
+          organization_id: string
+          payment_terms_days?: number
+          phone?: string | null
+          tax_identification_number?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          email?: string | null
+          id?: string
+          is_active?: boolean
+          kind?: string
+          legal_entity_id?: string
+          name?: string
+          organization_id?: string
+          payment_terms_days?: number
+          phone?: string | null
+          tax_identification_number?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "parties_organization_id_legal_entity_id_fkey"
+            columns: ["organization_id", "legal_entity_id"]
+            isOneToOne: false
+            referencedRelation: "legal_entities"
+            referencedColumns: ["organization_id", "id"]
+          },
+        ]
+      }
+      party_allocations: {
+        Row: {
+          allocated_on: string
+          amount: number
+          created_at: string
+          created_by: string | null
+          credit_document_id: string
+          id: string
+          invoice_document_id: string
+          legal_entity_id: string
+          organization_id: string
+          voided_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          allocated_on: string
+          amount: number
+          created_at?: string
+          created_by?: string | null
+          credit_document_id: string
+          id?: string
+          invoice_document_id: string
+          legal_entity_id: string
+          organization_id: string
+          voided_at?: string | null
+        }
+        Update: {
+          allocated_on?: string
+          amount?: number
+          created_at?: string
+          created_by?: string | null
+          credit_document_id?: string
+          id?: string
+          invoice_document_id?: string
+          legal_entity_id?: string
+          organization_id?: string
+          voided_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "party_allocations_legal_entity_id_credit_document_id_fkey"
+            columns: ["legal_entity_id", "credit_document_id"]
+            isOneToOne: false
+            referencedRelation: "party_documents"
+            referencedColumns: ["legal_entity_id", "id"]
+          },
+          {
+            foreignKeyName: "party_allocations_legal_entity_id_invoice_document_id_fkey"
+            columns: ["legal_entity_id", "invoice_document_id"]
+            isOneToOne: false
+            referencedRelation: "party_documents"
+            referencedColumns: ["legal_entity_id", "id"]
+          },
+          {
+            foreignKeyName: "party_allocations_organization_id_legal_entity_id_fkey"
+            columns: ["organization_id", "legal_entity_id"]
+            isOneToOne: false
+            referencedRelation: "legal_entities"
+            referencedColumns: ["organization_id", "id"]
+          },
+        ]
+      }
+      party_documents: {
+        Row: {
+          amount: number
+          counter_account_id: string | null
+          created_at: string
+          created_by: string
+          decided_reason: string | null
+          description: string
+          doc_date: string
+          doc_type: string
+          due_date: string | null
+          financial_account_id: string | null
+          id: string
+          idempotency_key: string
+          journal_entry_id: string | null
+          legal_entity_id: string
+          number: string | null
+          organization_id: string
+          party_id: string
+          pending_allocations: Json | null
+          posted_at: string | null
+          posted_by: string | null
+          reversal_journal_entry_id: string | null
+          reversal_reason: string | null
+          reversed_at: string | null
+          reversed_by: string | null
+          side: string
+          source_expense_id: string | null
+          station_id: string | null
+          status: string
+          tax_amount: number
+          tax_code_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          counter_account_id?: string | null
+          created_at?: string
+          created_by: string
+          decided_reason?: string | null
+          description: string
+          doc_date: string
+          doc_type: string
+          due_date?: string | null
+          financial_account_id?: string | null
+          id?: string
+          idempotency_key: string
+          journal_entry_id?: string | null
+          legal_entity_id: string
+          number?: string | null
+          organization_id: string
+          party_id: string
+          pending_allocations?: Json | null
+          posted_at?: string | null
+          posted_by?: string | null
+          reversal_journal_entry_id?: string | null
+          reversal_reason?: string | null
+          reversed_at?: string | null
+          reversed_by?: string | null
+          side: string
+          source_expense_id?: string | null
+          station_id?: string | null
+          status: string
+          tax_amount?: number
+          tax_code_id?: string | null
+        }
+        Update: {
+          amount?: number
+          counter_account_id?: string | null
+          created_at?: string
+          created_by?: string
+          decided_reason?: string | null
+          description?: string
+          doc_date?: string
+          doc_type?: string
+          due_date?: string | null
+          financial_account_id?: string | null
+          id?: string
+          idempotency_key?: string
+          journal_entry_id?: string | null
+          legal_entity_id?: string
+          number?: string | null
+          organization_id?: string
+          party_id?: string
+          pending_allocations?: Json | null
+          posted_at?: string | null
+          posted_by?: string | null
+          reversal_journal_entry_id?: string | null
+          reversal_reason?: string | null
+          reversed_at?: string | null
+          reversed_by?: string | null
+          side?: string
+          source_expense_id?: string | null
+          station_id?: string | null
+          status?: string
+          tax_amount?: number
+          tax_code_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "party_documents_journal_entry_id_fkey"
+            columns: ["journal_entry_id"]
+            isOneToOne: false
+            referencedRelation: "journal_entries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "party_documents_legal_entity_id_counter_account_id_fkey"
+            columns: ["legal_entity_id", "counter_account_id"]
+            isOneToOne: false
+            referencedRelation: "chart_of_accounts"
+            referencedColumns: ["legal_entity_id", "id"]
+          },
+          {
+            foreignKeyName: "party_documents_legal_entity_id_financial_account_id_fkey"
+            columns: ["legal_entity_id", "financial_account_id"]
+            isOneToOne: false
+            referencedRelation: "financial_accounts"
+            referencedColumns: ["legal_entity_id", "id"]
+          },
+          {
+            foreignKeyName: "party_documents_legal_entity_id_party_id_fkey"
+            columns: ["legal_entity_id", "party_id"]
+            isOneToOne: false
+            referencedRelation: "parties"
+            referencedColumns: ["legal_entity_id", "id"]
+          },
+          {
+            foreignKeyName: "party_documents_legal_entity_id_tax_code_id_fkey"
+            columns: ["legal_entity_id", "tax_code_id"]
+            isOneToOne: false
+            referencedRelation: "tax_codes"
+            referencedColumns: ["legal_entity_id", "id"]
+          },
+          {
+            foreignKeyName: "party_documents_organization_id_legal_entity_id_fkey"
+            columns: ["organization_id", "legal_entity_id"]
+            isOneToOne: false
+            referencedRelation: "legal_entities"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "party_documents_organization_id_legal_entity_id_station_id_fkey"
+            columns: ["organization_id", "legal_entity_id", "station_id"]
+            isOneToOne: false
+            referencedRelation: "stations"
+            referencedColumns: ["organization_id", "legal_entity_id", "id"]
+          },
+          {
+            foreignKeyName: "party_documents_reversal_journal_entry_id_fkey"
+            columns: ["reversal_journal_entry_id"]
+            isOneToOne: false
+            referencedRelation: "journal_entries"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       pending_posting_events: {
         Row: {
@@ -3963,6 +5098,57 @@ export type Database = {
           },
         ]
       }
+      tax_codes: {
+        Row: {
+          applies_to: string
+          code: string
+          created_at: string
+          id: string
+          is_active: boolean
+          legal_entity_id: string
+          name: string
+          organization_id: string
+          rate_pct: number
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          applies_to: string
+          code: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          legal_entity_id: string
+          name: string
+          organization_id: string
+          rate_pct: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          applies_to?: string
+          code?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          legal_entity_id?: string
+          name?: string
+          organization_id?: string
+          rate_pct?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tax_codes_organization_id_legal_entity_id_fkey"
+            columns: ["organization_id", "legal_entity_id"]
+            isOneToOne: false
+            referencedRelation: "legal_entities"
+            referencedColumns: ["organization_id", "id"]
+          },
+        ]
+      }
     }
     Views: {
       ledger_lines_view: {
@@ -4112,6 +5298,10 @@ export type Database = {
         Args: { _entity: string; _org: string }
         Returns: Json
       }
+      allocate_party_credit: {
+        Args: { _amount: number; _credit: string; _invoice: string }
+        Returns: undefined
+      }
       approve_shift_reopen: {
         Args: { _reason: string; _shift: string }
         Returns: undefined
@@ -4133,6 +5323,10 @@ export type Database = {
         Args: { _as_of: string; _entity?: string; _org: string }
         Returns: Json
       }
+      bank_reconciliation: {
+        Args: { _account: string; _as_of?: string; _org: string }
+        Returns: Json
+      }
       case_assign: {
         Args: { _assignee: string; _case: string; _due?: string }
         Returns: undefined
@@ -4150,10 +5344,37 @@ export type Database = {
         Returns: undefined
       }
       case_view_perms: { Args: { _type: string }; Returns: string[] }
+      cash_flow_statement: {
+        Args: { _entity?: string; _from: string; _org: string; _to: string }
+        Returns: Json
+      }
+      cash_overview: { Args: { _entity: string; _org: string }; Returns: Json }
+      cash_side_label: {
+        Args: {
+          _account: string
+          _entity: string
+          _role: string
+          _station: string
+        }
+        Returns: string
+      }
+      cash_transfer_list: {
+        Args: {
+          _entity: string
+          _limit?: number
+          _org: string
+          _status?: string
+        }
+        Returns: Json
+      }
       chart_list: { Args: { _entity: string; _org: string }; Returns: Json }
       chart_volume: {
         Args: { _chart: string; _height_mm: number }
         Returns: number
+      }
+      closing_checklist: {
+        Args: { _org: string; _period: string }
+        Returns: Json
       }
       comparison_period: {
         Args: { _from: string; _to: string }
@@ -4162,6 +5383,10 @@ export type Database = {
       confirm_account_mappings: {
         Args: { _entity: string }
         Returns: undefined
+      }
+      consolidated_statements: {
+        Args: { _from: string; _org: string; _to: string }
+        Returns: Json
       }
       cost_apply: {
         Args: {
@@ -4222,9 +5447,21 @@ export type Database = {
         Args: { _approve: boolean; _chart: string; _reason?: string }
         Returns: undefined
       }
+      decide_cash_transfer: {
+        Args: { _approve: boolean; _id: string; _reason?: string }
+        Returns: string
+      }
       decide_delivery: {
         Args: { _approve: boolean; _delivery: string; _reason?: string }
         Returns: undefined
+      }
+      decide_difference_writeoff: {
+        Args: { _approve: boolean; _id: string; _reason?: string }
+        Returns: string
+      }
+      decide_expense: {
+        Args: { _approve: boolean; _id: string; _reason?: string }
+        Returns: string
       }
       decide_meter_event: {
         Args: { _approve: boolean; _event: string; _reason?: string }
@@ -4237,6 +5474,10 @@ export type Database = {
       decide_stock_adjustment: {
         Args: { _adjustment: string; _approve: boolean; _reason?: string }
         Returns: undefined
+      }
+      decide_supplier_payment: {
+        Args: { _approve: boolean; _doc: string; _reason?: string }
+        Returns: string
       }
       demo_litres: {
         Args: { _base: number; _d: string; _idx: number; _prod: number }
@@ -4258,7 +5499,169 @@ export type Database = {
         Returns: undefined
       }
       evidence_station: { Args: { _name: string }; Returns: string }
+      expense_duplicates: {
+        Args: {
+          _amount: number
+          _date: string
+          _entity: string
+          _payee: string
+          _reference: string
+          _self: string
+        }
+        Returns: Json
+      }
+      expense_from_template: {
+        Args: { _month: string; _template: string }
+        Returns: string
+      }
+      expense_list: {
+        Args: {
+          _entity?: string
+          _from?: string
+          _limit?: number
+          _offset?: number
+          _org: string
+          _station?: string
+          _status?: string
+          _to?: string
+        }
+        Returns: Json
+      }
+      expense_setup: { Args: { _entity: string; _org: string }; Returns: Json }
+      expense_summary: {
+        Args: {
+          _entity?: string
+          _from: string
+          _org: string
+          _station?: string
+          _to: string
+        }
+        Returns: Json
+      }
+      fin_account: {
+        Args: { _entity: string; _id: string }
+        Returns: {
+          account_id: string
+          account_number: string | null
+          bank_name: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          is_active: boolean
+          kind: string
+          legal_entity_id: string
+          name: string
+          organization_id: string
+          station_id: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "financial_accounts"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      fin_allocate: {
+        Args: {
+          _allocations: Json
+          _credit: Omit<
+            Database["public"]["Tables"]["party_documents"]["Row"],
+            Database["public"]["Tables"]["party_documents"]["ComputedFields"]
+          >
+        }
+        Returns: undefined
+      }
+      fin_amount: { Args: { _v: number; _what?: string }; Returns: number }
+      fin_approve: {
+        Args: {
+          _amount: number
+          _creator: string
+          _entity: string
+          _id: string
+          _org: string
+          _subject: string
+        }
+        Returns: boolean
+      }
+      fin_balance: { Args: { _account: string }; Returns: number }
+      fin_check_funds: {
+        Args: {
+          _out: number
+          f: Omit<
+            Database["public"]["Tables"]["financial_accounts"]["Row"],
+            Database["public"]["Tables"]["financial_accounts"]["ComputedFields"]
+          >
+        }
+        Returns: undefined
+      }
+      fin_difference_balance: {
+        Args: { _entity: string; _station: string }
+        Returns: number
+      }
+      fin_line: {
+        Args: {
+          _account: string
+          _credit: number
+          _debit: number
+          _memo: string
+          _station: string
+        }
+        Returns: Json
+      }
+      fin_money_accounts: { Args: { _entities: string[] }; Returns: string[] }
+      fin_post_cash_transfer: { Args: { _id: string }; Returns: string }
+      fin_post_expense: { Args: { _id: string }; Returns: string }
+      fin_post_party_document: { Args: { _doc: string }; Returns: string }
+      fin_ready: { Args: { _entity: string }; Returns: undefined }
+      fin_required_approvals: {
+        Args: { _amount: number; _entity: string; _subject: string }
+        Returns: number
+      }
+      fin_reverse: {
+        Args: { _journal: string; _org: string; _reason: string }
+        Returns: string
+      }
+      fin_setup: { Args: { _entity: string; _org: string }; Returns: Json }
+      fin_tax: {
+        Args: {
+          _amount: number
+          _entity: string
+          _side: string
+          _tax_code: string
+        }
+        Returns: number
+      }
+      fin_today: { Args: { _org: string }; Returns: string }
+      fin_view_entity: {
+        Args: { _entity: string; _org: string; _perm: string }
+        Returns: undefined
+      }
       finance_lines: {
+        Args: {
+          _entity_ids: string[]
+          _org: string
+          _org_wide: boolean
+          _station_ids: string[]
+        }
+        Returns: {
+          account_code: string
+          account_name: string
+          account_type: string
+          credit: number
+          debit: number
+          entry_date: string
+          journal_entry_id: string
+          pl_section: string
+          posted_at: string
+          product_id: string
+          quantity: number
+          station_id: string
+          subtype: string
+        }[]
+      }
+      finance_perf_lines: {
         Args: {
           _entity_ids: string[]
           _org: string
@@ -4311,6 +5714,10 @@ export type Database = {
           _station?: string
         }
         Returns: boolean
+      }
+      import_bank_statement: {
+        Args: { _account: string; _file_name: string; _lines: Json }
+        Returns: Json
       }
       inventory_cost_history: {
         Args: {
@@ -4397,6 +5804,11 @@ export type Database = {
           total_credit: string
           total_debit: string
         }[]
+      }
+      lock_period: { Args: { _period: string }; Returns: undefined }
+      match_bank_line: {
+        Args: { _journal_lines: string[]; _line: string }
+        Returns: undefined
       }
       money_category_perm: { Args: { _category: string }; Returns: string }
       my_access: { Args: { _org: string }; Returns: Json }
@@ -4673,7 +6085,22 @@ export type Database = {
         }
         Returns: string
       }
+      party_aging: {
+        Args: { _as_of?: string; _entity: string; _org: string; _side: string }
+        Returns: Json
+      }
+      party_list: {
+        Args: { _entity: string; _kind: string; _org: string }
+        Returns: Json
+      }
+      party_module: { Args: { _kind: string }; Returns: string }
+      party_open: { Args: { _as_of?: string; _doc: string }; Returns: number }
+      party_statement: { Args: { _org: string; _party: string }; Returns: Json }
       pct_change: { Args: { _cur: number; _prev: number }; Returns: string }
+      pending_approvals: {
+        Args: { _entity: string; _org: string }
+        Returns: Json
+      }
       period_list: { Args: { _entity: string; _org: string }; Returns: Json }
       perm_any_station_ids: { Args: { _perms: string[] }; Returns: string[] }
       perm_entity_ids: { Args: { _perm: string }; Returns: string[] }
@@ -4695,6 +6122,8 @@ export type Database = {
           trial_ends_at: string
         }[]
       }
+      post_cash_transfer: { Args: { _id: string }; Returns: string }
+      post_expense: { Args: { _id: string }; Returns: string }
       post_journal: {
         Args: {
           _actor: string
@@ -4723,6 +6152,10 @@ export type Database = {
       post_operational_event: {
         Args: { _event: string; _input?: Json }
         Returns: Json
+      }
+      post_year_end_close: {
+        Args: { _entity: string; _year: number }
+        Returns: string
       }
       posting_account: {
         Args: { _entity: string; _product?: string; _role: string }
@@ -4843,6 +6276,35 @@ export type Database = {
         }
         Returns: string
       }
+      record_party_document: {
+        Args: {
+          _account: string
+          _allocations?: Json
+          _amount: number
+          _date: string
+          _description: string
+          _doc_type: string
+          _due: string
+          _key: string
+          _number: string
+          _party: string
+          _station: string
+          _tax_code: string
+        }
+        Returns: string
+      }
+      record_party_payment: {
+        Args: {
+          _allocations?: Json
+          _amount: number
+          _date: string
+          _financial_account: string
+          _key: string
+          _party: string
+          _reference: string
+        }
+        Returns: string
+      }
       record_pump_reading: {
         Args: {
           _fuel_price_id?: string
@@ -4886,6 +6348,34 @@ export type Database = {
         Returns: string
       }
       remove_member_role: { Args: { _id: string }; Returns: undefined }
+      request_cash_transfer: {
+        Args: {
+          _amount: number
+          _charges: number
+          _date: string
+          _entity: string
+          _from_account: string
+          _from_role: string
+          _key: string
+          _note: string
+          _reference: string
+          _station: string
+          _to_account: string
+          _to_role: string
+        }
+        Returns: string
+      }
+      request_difference_writeoff: {
+        Args: {
+          _amount: number
+          _case: string
+          _date: string
+          _kind: string
+          _reason: string
+          _station: string
+        }
+        Returns: string
+      }
       request_shift_reopen: {
         Args: { _reason: string; _shift: string }
         Returns: undefined
@@ -4901,6 +6391,18 @@ export type Database = {
         }
         Returns: string
       }
+      reverse_cash_transfer: {
+        Args: { _id: string; _reason: string }
+        Returns: string
+      }
+      reverse_difference_writeoff: {
+        Args: { _id: string; _reason: string }
+        Returns: string
+      }
+      reverse_expense: {
+        Args: { _id: string; _reason: string }
+        Returns: string
+      }
       reverse_journal: {
         Args: { _date?: string; _entry: string; _reason: string }
         Returns: string
@@ -4908,6 +6410,10 @@ export type Database = {
       reverse_operational_posting: {
         Args: { _event: string; _reason: string }
         Returns: Json
+      }
+      reverse_party_document: {
+        Args: { _doc: string; _reason: string }
+        Returns: string
       }
       revoke_invitation: { Args: { _id: string }; Returns: undefined }
       role_grantable: {
@@ -4936,12 +6442,71 @@ export type Database = {
         }
         Returns: undefined
       }
+      save_approval_rule: {
+        Args: { _entity: string; _second_from: number; _subject: string }
+        Returns: undefined
+      }
       save_calibration_chart: {
         Args: {
           _notes?: string
           _points: Json
           _source_reference: string
           _tank: string
+        }
+        Returns: string
+      }
+      save_expense: {
+        Args: {
+          _amount: number
+          _category: string
+          _date: string
+          _description: string
+          _entity: string
+          _financial_account: string
+          _id: string
+          _paid_from: string
+          _party: string
+          _payee: string
+          _reference: string
+          _station: string
+          _tax_code: string
+        }
+        Returns: Json
+      }
+      save_expense_category: {
+        Args: {
+          _account: string
+          _active: boolean
+          _entity: string
+          _id: string
+          _name: string
+        }
+        Returns: string
+      }
+      save_expense_template: {
+        Args: {
+          _active: boolean
+          _amount: number
+          _category: string
+          _day: number
+          _entity: string
+          _id: string
+          _name: string
+          _payee: string
+          _station: string
+        }
+        Returns: string
+      }
+      save_financial_account: {
+        Args: {
+          _account_number: string
+          _active: boolean
+          _bank_name: string
+          _entity: string
+          _id: string
+          _kind: string
+          _name: string
+          _station: string
         }
         Returns: string
       }
@@ -4966,6 +6531,20 @@ export type Database = {
           _rollover_modulus?: number
           _station: string
           _status?: string
+        }
+        Returns: string
+      }
+      save_party: {
+        Args: {
+          _active: boolean
+          _email: string
+          _entity: string
+          _id: string
+          _kind: string
+          _name: string
+          _phone: string
+          _terms: number
+          _tin: string
         }
         Returns: string
       }
@@ -5023,12 +6602,25 @@ export type Database = {
         }
         Returns: string
       }
+      save_tax_code: {
+        Args: {
+          _active: boolean
+          _applies: string
+          _code: string
+          _entity: string
+          _id: string
+          _name: string
+          _rate: number
+        }
+        Returns: string
+      }
       scope_currency: {
         Args: { _entities: string[]; _org: string }
         Returns: string
       }
       seed_chart_additions: { Args: { _entity: string }; Returns: undefined }
       seed_chart_phase3: { Args: { _entity: string }; Returns: undefined }
+      seed_chart_phase3b: { Args: { _entity: string }; Returns: undefined }
       seed_default_chart: { Args: { _entity: string }; Returns: undefined }
       seed_demo_operations: {
         Args: Record<PropertyKey, never>
@@ -5143,6 +6735,10 @@ export type Database = {
       shift_submit: { Args: { _shift: string }; Returns: string }
       shift_view: { Args: { _shift: string }; Returns: Json }
       station_business_day: { Args: { _station: string }; Returns: Json }
+      submit_expense: {
+        Args: { _duplicate_note?: string; _id: string }
+        Returns: undefined
+      }
       sync_profile: {
         Args: {
           _email: string
@@ -5175,6 +6771,10 @@ export type Database = {
         }
         Returns: Json
       }
+      tax_report: {
+        Args: { _entity: string; _from: string; _org: string; _to: string }
+        Returns: Json
+      }
       trial_balance: {
         Args: {
           _entity?: string
@@ -5185,6 +6785,7 @@ export type Database = {
         }
         Returns: Json
       }
+      unmatch_bank_line: { Args: { _line: string }; Returns: undefined }
       user_can: {
         Args: { _perms: string[]; _station: string; _user: string }
         Returns: boolean
@@ -5193,6 +6794,11 @@ export type Database = {
       void_shift_record: {
         Args: { _id: string; _kind: string; _reason: string }
         Returns: undefined
+      }
+      writeoff_list: { Args: { _entity: string; _org: string }; Returns: Json }
+      year_end_status: {
+        Args: { _entity: string; _org: string }
+        Returns: Json
       }
     }
     Enums: {
