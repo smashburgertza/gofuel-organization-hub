@@ -65,10 +65,12 @@ function Postings() {
         <Panel>
           <Loadable query={query}>
             {(q) => (
-              <DataTable rows={q.rows} rowKey={(r) => r.id} empty="No operational records here. They appear when a shift report, delivery, transfer or stock adjustment is approved." minWidth={1040}
+              <DataTable rows={q.rows} rowKey={(r) => r.id} empty="No operational records here. They appear when a shift report, delivery, transfer or stock adjustment is approved." minWidth={900}
                 columns={[
                   { header: "Date", cell: (r) => <span className="whitespace-nowrap tabular-nums">{formatDate(r.business_date)}</span> },
-                  { header: "Record", cell: (r) => <><div className="font-medium">{POSTING_EVENT[r.event_type] ?? r.event_type}</div><div className="text-xs text-muted-foreground">{r.station_name}{r.detail ? ` · ${r.detail}` : ""}</div></> },
+                  { header: "Record", cell: (r) => <><div className="font-medium">{POSTING_EVENT[r.event_type] ?? r.event_type}</div><div className="text-xs text-muted-foreground">{r.station_name}{r.detail ? ` · ${r.detail}` : ""}</div>
+                    {r.difference !== null && <div className={cn("text-xs", /[1-9]/.test(r.difference) ? "font-medium text-warning" : "text-muted-foreground")}>
+                      {r.declared !== null ? `Declared ${formatAmount(r.declared)} · ` : ""}Difference {formatAmount(r.difference)}</div>}</> },
                   { header: "Litres", align: "right", cell: (r) => (r.litres ? formatQuantity(r.litres) : "") },
                   { header: "Amount", align: "right", cell: (r) => (r.amount ? formatAmount(r.amount) : "") },
                   { header: "Status", cell: (r) => {
@@ -77,7 +79,7 @@ function Postings() {
                       <div className="max-w-[320px] space-y-1">
                         <StatusPill tone={st.tone}>{st.label}</StatusPill>
                         {r.block && <p className={cn("text-xs", r.block.code === "before_start" ? "text-muted-foreground" : "text-warning")}>{r.block.message}</p>}
-                        {r.status === "posted" && <p className="text-xs text-muted-foreground">{r.posted_by ?? "—"}, {formatDateTime(r.posted_at, ws.org.timezone)}{r.posting_note ? ` · ${r.posting_note}` : ""}</p>}
+                        {r.status === "posted" && <p className="text-xs text-muted-foreground">{r.posted_by || "—"}, {formatDateTime(r.posted_at, ws.org.timezone)}{r.posting_note ? ` · ${r.posting_note}` : ""}</p>}
                         {r.status === "reversed" && <p className="text-xs text-muted-foreground">Reversed {formatDateTime(r.reversed_at, ws.org.timezone)}: {r.reversal_reason}</p>}
                         {r.status === "superseded" && r.superseded_reason && <p className="text-xs text-muted-foreground">{r.superseded_reason}</p>}
                       </div>

@@ -90,7 +90,7 @@ function Journals() {
                   { header: "Description", cell: (r) => <><div>{r.description}</div><div className="text-xs text-muted-foreground">{JOURNAL_SOURCE[r.source_type] ?? r.source_type.replace(/_/g, " ")} · {r.legal_entity_name}
                     {r.is_reversal ? " · reversal" : ""}{r.is_reversed ? " · reversed" : ""}</div></> },
                   { header: "Total", align: "right", cell: (r) => <Amount value={r.total_amount} /> },
-                  { header: "Posted", cell: (r) => <span className="text-xs text-muted-foreground">{r.posted_by ?? "—"}<br />{formatDateTime(r.posted_at, ws.org.timezone)}</span> },
+                  { header: "Posted", cell: (r) => <span className="text-xs text-muted-foreground">{r.posted_by || "—"}<br />{formatDateTime(r.posted_at, ws.org.timezone)}</span> },
                 ]} />
               <div className="mt-8 flex items-center justify-between text-sm">
                 <span className="text-muted-foreground tabular-nums">Page {page} of {formatCount(pages)}</span>

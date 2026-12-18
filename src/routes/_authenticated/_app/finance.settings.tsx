@@ -61,7 +61,7 @@ function AccountingSettings() {
               </Panel>
               <Panel title="Account mapping" description="The account each posting uses. Changing one withdraws the confirmation until it is confirmed again."
                 action={st.mappings_confirmed_at
-                  ? <StatusPill tone="success"><CheckCircle2 className="mr-1 size-3.5" />Confirmed by {st.mappings_confirmed_by ?? "—"}, {formatDateTime(st.mappings_confirmed_at, ws.org.timezone)}</StatusPill>
+                  ? <StatusPill tone="success"><CheckCircle2 className="mr-1 size-3.5" />Confirmed by {st.mappings_confirmed_by || "—"}, {formatDateTime(st.mappings_confirmed_at, ws.org.timezone)}</StatusPill>
                   : s.can_configure ? <Button size="sm" disabled={confirm.isPending || missing > 0} onClick={() => confirm.mutate(undefined)}>Confirm mapping</Button> : <StatusPill tone="warning">Not confirmed</StatusPill>}>
                 {missing > 0 && <div className="mb-3"><Notice tone="warning">{missing} posting {missing === 1 ? "account is" : "accounts are"} not mapped. Records that need them cannot be posted.</Notice></div>}
                 <div className="-m-4 overflow-x-auto">

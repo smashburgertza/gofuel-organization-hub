@@ -40,7 +40,7 @@ function Periods() {
                 columns={[
                   { header: "Period", cell: (r) => <><div className="font-medium">{r.name}</div><div className="text-xs text-muted-foreground">{formatDate(r.start_date)} – {formatDate(r.end_date)}</div></> },
                   { header: "Status", cell: (r) => <><StatusPill tone={r.status === "open" ? "warning" : "success"}>{r.status === "open" ? "Open" : r.status === "closed" ? "Closed" : "Locked"}</StatusPill>
-                    {r.closed_at && <div className="mt-1 text-xs text-muted-foreground">{r.closed_by ?? "—"}, {formatDateTime(r.closed_at, ws.org.timezone)}</div>}</> },
+                    {r.closed_at && <div className="mt-1 text-xs text-muted-foreground">{r.closed_by || "—"}, {formatDateTime(r.closed_at, ws.org.timezone)}</div>}</> },
                   { header: "Journals", align: "right", cell: (r) => formatCount(r.journal_count) },
                   { header: "Unposted records", align: "right", cell: (r) => (r.unposted > 0
                     ? <Link to="/finance/postings" className="font-semibold text-warning hover:underline">{formatCount(r.unposted)}</Link> : "0") },

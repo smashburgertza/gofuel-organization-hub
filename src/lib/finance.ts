@@ -42,7 +42,7 @@ export interface QueueRow {
   id: string; event_type: string; business_date: string; status: string; source_type: string; source_id: string;
   station_id: string; station_name: string; legal_entity_name: string; currency: string;
   block: { code: string; message: string } | null; needs_value: boolean; can_post: boolean; can_reverse: boolean;
-  litres: Dec | null; amount: Dec | null; detail: string | null;
+  litres: Dec | null; amount: Dec | null; declared: Dec | null; difference: Dec | null; detail: string | null;
   journal_entry_id: string | null; entry_number: number | null; posted_at: string | null; posted_by: string | null; posting_note: string | null;
   reversal_entry_number: number | null; reversed_at: string | null; reversal_reason: string | null; superseded_reason: string | null;
 }

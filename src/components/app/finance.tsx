@@ -84,7 +84,7 @@ export function JournalDialog({ id, onClose }: { id: string | null; onClose: () 
               <dl className="grid grid-cols-2 gap-x-4 gap-y-2 md:grid-cols-4">
                 {[
                   ["Date", formatDate(j.entry_date)], ["Legal entity", j.legal_entity_name], ["Source", JOURNAL_SOURCE[j.source_type] ?? j.source_type.replace(/_/g, " ")],
-                  ["Total", formatMoney(j.total_amount, j.currency)], ["Posted", formatDateTime(j.posted_at, ws.org.timezone)], ["Posted by", j.posted_by ?? "—"],
+                  ["Total", formatMoney(j.total_amount, j.currency)], ["Posted", formatDateTime(j.posted_at, ws.org.timezone)], ["Posted by", j.posted_by || "—"],
                   ["Period", j.period ? `${j.period.name} (${j.period.status})` : "—"],
                 ].map(([k, v]) => <div key={k}><dt className="text-xs text-muted-foreground">{k}</dt><dd className="font-medium">{v}</dd></div>)}
               </dl>
