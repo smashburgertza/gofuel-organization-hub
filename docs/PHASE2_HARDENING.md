@@ -125,4 +125,4 @@ Left behind by testing: two organizations named "Hardening Concurrency Test 2026
 7. Suspend or keep the two test organizations.
 
 ## Commit
-COMMIT_PLACEHOLDER
+Code, migrations, tests and results of this round are in commit `20e5f46ab72eab1dcac55a2a680415373d4b8ece` (branch history: `230535f`, `6d7c8fe`, `3aef89c`, `9f5c0b9` applied the migrations; this commit adds the screens, tests, results and documents). The commit that records this line follows it and changes only this file.
