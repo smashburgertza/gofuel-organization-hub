@@ -309,6 +309,20 @@
       "when": 1797879687977,
       "tag": "0043_app_tests_phase3_harness_table_count_after_platform",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1797881070760,
+      "tag": "0044_platform_trends",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1797881075030,
+      "tag": "0045_app_tests_platform_harness_trends",
+      "breakpoints": true
     }
   ]
 }

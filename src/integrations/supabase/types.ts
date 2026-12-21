@@ -6549,6 +6549,7 @@ export type Database = {
       }
       platform_tickets: { Args: Record<PropertyKey, never>; Returns: Json }
       platform_today: { Args: Record<PropertyKey, never>; Returns: string }
+      platform_trends: { Args: Record<PropertyKey, never>; Returns: Json }
       platform_update_ticket: {
         Args: {
           _assign_to_me: boolean

@@ -4,9 +4,10 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowRight } from "lucide-react";
 
 import { formatCount, formatDate, formatDateTime, formatMoney } from "@/lib/format";
-import { formatBytes, label, platformQuery, type Health, type InvoiceRow, type OrgRow, type Overview, type TicketRow, type UsageRow } from "@/lib/platform";
+import { formatBytes, label, platformQuery, type Health, type InvoiceRow, type OrgRow, type TicketRow, type UsageRow } from "@/lib/platform";
 import { Loadable } from "@/components/app/ops";
 import { Panel, StatusPill } from "@/components/app/page";
+import { Snapshot, TrendCharts } from "@/components/platform/dashboard-charts";
 import { Counts } from "@/components/platform/operations";
 import { Figure } from "@/components/platform/shared";
 import { Button } from "@/components/ui/button";
@@ -44,7 +45,6 @@ export function attention(orgs: OrgRow[], invoices: InvoiceRow[], tickets: Ticke
 }
 
 export function DashboardTab() {
-  const overview = useQuery(platformQuery<Overview>("overview", "platform_overview"));
   const orgs = useQuery(platformQuery<OrgRow[]>("orgs", "platform_org_list"));
   const invoices = useQuery(platformQuery<InvoiceRow[]>("invoices", "platform_invoices_list"));
   const tickets = useQuery(platformQuery<TicketRow[]>("tickets", "platform_tickets"));
@@ -59,23 +59,8 @@ export function DashboardTab() {
         <Button asChild size="sm" variant="outline"><Link to="/platform" search={{ tab: "support" }}>Support requests</Link></Button>
       </div>
 
-      <div className="mt-4">
-        <Loadable query={overview} height="h-44">
-          {(k) => (
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-              <Figure label="Customer organizations" value={formatCount(k.organizations)} note={`${formatCount(k.active)} paying · ${formatCount(k.trial)} on trial · ${formatCount(k.suspended)} suspended`} />
-              <Figure label="Active stations" value={formatCount(k.stations)} note={`${formatCount(k.billable_stations)} on a paying plan`} />
-              <Figure label="Recurring revenue per month" value={formatMoney(k.mrr, k.currency)} note={k.custom_priced > 0 ? `${formatCount(k.custom_priced)} custom-priced not included` : "Paying organizations × stations × plan price"} />
-              <Figure label="Recurring revenue per year" value={formatMoney(k.arr, k.currency)} note="Twelve months at today's plans" />
-              <Figure label="Owed to GoFuel" value={formatMoney(k.outstanding, k.currency)} note="Invoices issued and not fully paid" />
-              <Figure label="Overdue invoices" value={formatCount(k.overdue_invoices)} />
-              <Figure label="Open support requests" value={formatCount(k.open_tickets)} />
-              <Figure label="People with an account" value={health.data ? formatCount(health.data.people) : "…"} note={health.data ? `${formatCount(health.data.signups_7d)} new in 7 days` : "Loading"} />
-            </div>
-          )}
-        </Loadable>
-        <p className="mt-2 text-xs text-muted-foreground">Figures exclude the demonstration organization. Recurring revenue is what the plans would bill, not money received.</p>
-      </div>
+      <div className="mt-4"><Snapshot /></div>
+      <div className="mt-4"><TrendCharts /></div>
 
       <Panel className="mt-4" title="Needs attention" description="Overdue invoices, urgent requests, and customers that are suspended, ending a trial, or not fully set up.">
         <Loadable query={orgs} height="h-24">

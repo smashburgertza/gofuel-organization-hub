@@ -47,3 +47,7 @@ One organization, "ZZ Screen Check 1221-220413", with one station, suspended wit
 ## Layout and dashboard (21 December 2026)
 
 The sections are a side menu (black, collapsible to icons, a slide-in menu on phones) grouped as Overview, Customers, Platform and Control. `/platform` opens on **Dashboard**: the eight business figures from `platform_overview`, a "Needs attention" list (overdue invoices, high and urgent open requests, suspended customers, trials ending within 7 days or already ended, grace or expired subscriptions, customers with no owner or no active station), customers, most active customers, invoices waiting for payment, open requests, and counts of station records across all customers from `platform_health`. It adds no database function and shows no customer's sales, stock or money. The attention rules are tested in `src/test/platform-dashboard.test.ts`; the screen was checked at desktop and phone width.
+
+### Charts (21 December 2026)
+
+The dashboard now opens with a dark headline band (recurring revenue, with customers and stations over 12 months), six tiles and charts: activity in the last 30 days, invoiced and received per month, new customers per month, customers by subscription, stations by plan and by region. All of it comes from one read function, `platform_trends()` (`db/platform/02_trends.sql`): counts and GoFuel's own invoice money only, Tanzania business days and months, demonstration organization left out, Super Admin team only. `app_tests.platform_admin()` gained 10 checks for it (136 in total, all passing).

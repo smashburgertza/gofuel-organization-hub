@@ -44,6 +44,14 @@ export interface Health {
   audit_entries_24h: number; evidence_files: number; evidence_bytes: number; posting_queue: Record<string, number>; shifts: Record<string, number>;
   cases: Record<string, number>; suspended_people: { id: string; email: string; name: string }[];
 }
+export interface Trends {
+  currency: string;
+  months: { month: string; new_organizations: number; organizations: number; stations: number; invoiced: string; received: string }[];
+  days: { day: string; shifts: number; journals: number; changes: number; requests: number }[];
+  statuses: { status: string; organizations: number }[];
+  plans: { plan: string; organizations: number; stations: number }[];
+  regions: { region: string; stations: number }[];
+}
 export interface TeamRow { email: string; added_at: string; name: string | null; active: boolean; is_self: boolean }
 export interface MyTicket { ticket_no: string; subject: string; status: string; created_at: string; replies: { body: string; created_at: string }[] }
 

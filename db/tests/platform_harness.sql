@@ -12,6 +12,7 @@ declare
   demo uuid := 'd0000000-0000-4000-8000-000000000001';
   org uuid; ent uuid; s1 uuid; inv uuid; tk uuid; c1 uuid; c2 uuid; tok text; x text; m0 text; m1 text; pass int; fail int; today date; fn text;
   na text := 'ERR: Not allowed';
+  t0 jsonb; t1 jsonb;
 begin
   select (now() at time zone 'Africa/Dar_es_Salaam')::date into today;
   set constraints public.profiles_id_fkey deferred;
@@ -23,7 +24,7 @@ begin
   -- ================= who may call =================
   r := app_tests.chk(r, 'access.fixture_admin_is_recognised', app_tests.run_as(uAdm, 'select public.is_platform_admin()::text'), 'true');
   foreach fn in array array['platform_overview()', 'platform_org_list()', 'platform_invoices_list()', 'platform_usage()', 'platform_tickets()',
-                            'platform_price_caps_list()', 'platform_health()', 'platform_admin_list()', $q$platform_users('pf')$q$] loop
+                            'platform_price_caps_list()', 'platform_health()', 'platform_admin_list()', 'platform_trends()', $q$platform_users('pf')$q$] loop
     r := app_tests.chk(r, 'access.outsider_refused.' || split_part(fn, '(', 1), app_tests.run_as(uOut, 'select public.' || fn || '::text'), na);
   end loop;
   r := app_tests.chk(r, 'access.outsider_cannot_create_organization', app_tests.run_as(uOut, $q$select public.platform_create_organization('PF X', null, 'core', 0, null, 'a@pf.test')::text$q$), na);
@@ -32,6 +33,7 @@ begin
   r := app_tests.chk(r, 'access.internal_helper_not_callable', app_tests.run_as(uAdm, format($q$select public.platform_new_invitation(%L, 'a@pf.test')$q$, demo)), 'ERR: permission denied for function platform_new_invitation');
 
   -- ================= new customer organization =================
+  t0 := app_tests.run_as(uAdm, 'select public.platform_trends()::text')::jsonb;
   r := app_tests.chk(r, 'org.owner_email_must_be_valid', app_tests.run_as(uAdm, $q$select public.platform_create_organization('PF Fixture Client', 'PF Client Ltd', 'pro', 30, 2, 'not-an-email')::text$q$), 'ERR: Enter a valid email address for the owner');
   r := app_tests.chk(r, 'org.plan_must_exist', app_tests.run_as(uAdm, $q$select public.platform_create_organization('PF Fixture Client', 'PF Client Ltd', 'nope', 30, 2, 'owner@pf.test')::text$q$), 'ERR: Unknown plan');
   r := app_tests.chk(r, 'org.trial_length_checked', app_tests.run_as(uAdm, $q$select public.platform_create_organization('PF Fixture Client', 'PF Client Ltd', 'pro', 400, 2, 'owner@pf.test')::text$q$), 'ERR: The trial can last from 0 to 365 days');
@@ -164,6 +166,30 @@ begin
   r := app_tests.chk(r, 'usage.row_for_the_organization', app_tests.run_as(uAdm, format($q$select (e->>'stations') || '/' || (e->>'people') || '/' || (e->>'journals') || '/' || ((e->>'changes_30d')::int > 0)::text from jsonb_array_elements(public.platform_usage()) e where e->>'id' = %L$q$, org)), '2/1/0/true');
   r := app_tests.chk(r, 'usage.demo_organization_left_out', app_tests.run_as(uAdm, format($q$select count(*)::text from jsonb_array_elements(public.platform_usage()) e where e->>'id' = %L$q$, demo)), '0');
   r := app_tests.chk(r, 'health.figures_returned', app_tests.run_as(uAdm, $q$select ((q->>'tables')::int >= 82)::text || '/' || ((q->>'database_bytes')::bigint > 0)::text || '/' || ((q->>'people')::int >= 3)::text || '/' || jsonb_typeof(q->'posting_queue') from public.platform_health() q$q$), 'true/true/true/object');
+
+  -- ================= dashboard charts =================
+  t1 := app_tests.run_as(uAdm, 'select public.platform_trends()::text')::jsonb;
+  r := app_tests.chk(r, 'trends.twelve_months_and_thirty_days_ending_today', jsonb_array_length(t1->'months')::text || '/' || jsonb_array_length(t1->'days')::text || '/' || (t1->'months'->11->>'month') || '/' || (t1->'days'->29->>'day')
+        || '/' || (t1->'months'->0->>'month') || '/' || (t1->'days'->0->>'day'),
+        '12/30/' || to_char(today, 'YYYY-MM') || '/' || today::text || '/' || to_char(date_trunc('month', today::timestamp) - interval '11 months', 'YYYY-MM') || '/' || (today - 29)::text);
+  r := app_tests.chk(r, 'trends.this_month_counts_the_new_organization_and_its_two_stations',
+        ((t1->'months'->11->>'new_organizations')::int - (t0->'months'->11->>'new_organizations')::int)::text || '/' || ((t1->'months'->11->>'organizations')::int - (t0->'months'->11->>'organizations')::int)::text
+        || '/' || ((t1->'months'->11->>'stations')::int - (t0->'months'->11->>'stations')::int)::text, '1/1/2');
+  r := app_tests.chk(r, 'trends.earlier_months_unchanged', ((t1->'months'->10) = (t0->'months'->10))::text, 'true');
+  r := app_tests.chk(r, 'trends.invoiced_leaves_out_the_cancelled_invoice_and_received_is_what_was_paid',
+        ((t1->'months'->11->>'invoiced')::numeric - (t0->'months'->11->>'invoiced')::numeric)::text || '/' || ((t1->'months'->11->>'received')::numeric - (t0->'months'->11->>'received')::numeric)::text, '200000.00/100000.00');
+  r := app_tests.chk(r, 'trends.today_shows_activity_and_the_support_requests',
+        (((t1->'days'->29->>'changes')::int - (t0->'days'->29->>'changes')::int) > 0)::text || '/' || (((t1->'days'->29->>'requests')::int - (t0->'days'->29->>'requests')::int) >= 1)::text
+        || '/' || ((t1->'days'->29->>'shifts')::int - (t0->'days'->29->>'shifts')::int)::text, 'true/true/0');
+  r := app_tests.chk(r, 'trends.statuses_add_up_to_the_overview_count', (select sum((e->>'organizations')::int)::text from jsonb_array_elements(t1->'statuses') e), app_tests.run_as(uAdm, $q$select public.platform_overview()->>'organizations'$q$));
+  r := app_tests.chk(r, 'trends.plan_row_gains_the_organization_and_its_stations',
+        (select ((e->>'organizations')::int - coalesce((select (b->>'organizations')::int from jsonb_array_elements(t0->'plans') b where b->>'plan' = 'GoFuel Core'), 0))::text || '/'
+              || ((e->>'stations')::int - coalesce((select (b->>'stations')::int from jsonb_array_elements(t0->'plans') b where b->>'plan' = 'GoFuel Core'), 0))::text
+           from jsonb_array_elements(t1->'plans') e where e->>'plan' = 'GoFuel Core'), '1/2');
+  r := app_tests.chk(r, 'trends.regions_count_active_stations_and_name_the_missing_ones',
+        (select string_agg(((e->>'stations')::int - coalesce((select (b->>'stations')::int from jsonb_array_elements(t0->'regions') b where b->>'region' = e->>'region'), 0))::text, '/' order by e->>'region')
+           from jsonb_array_elements(t1->'regions') e where e->>'region' in ('Dar es Salaam', 'Not set')), '1/1');
+  r := app_tests.chk(r, 'trends.anonymous_cannot_call', app_tests.run_anon('select public.platform_trends()::text'), 'ERR: permission denied for function platform_trends');
 
   -- ================= the Super Admin team =================
   r := app_tests.chk(r, 'team.outsider_is_not_an_admin_before', app_tests.run_as(uOut, 'select public.is_platform_admin()::text'), 'false');
