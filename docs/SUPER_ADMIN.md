@@ -43,3 +43,7 @@ One organization, "ZZ Screen Check 1221-220413", with one station, suspended wit
 3. Should GoFuel invoices carry VAT, and at what rate?
 4. Should there be a support role that cannot change plans, prices or the team?
 5. Should stations compare their prices with the published caps entered here instead of their own?
+
+## Layout and dashboard (21 December 2026)
+
+The sections are a side menu (black, collapsible to icons, a slide-in menu on phones) grouped as Overview, Customers, Platform and Control. `/platform` opens on **Dashboard**: the eight business figures from `platform_overview`, a "Needs attention" list (overdue invoices, high and urgent open requests, suspended customers, trials ending within 7 days or already ended, grace or expired subscriptions, customers with no owner or no active station), customers, most active customers, invoices waiting for payment, open requests, and counts of station records across all customers from `platform_health`. It adds no database function and shows no customer's sales, stock or money. The attention rules are tested in `src/test/platform-dashboard.test.ts`; the screen was checked at desktop and phone width.

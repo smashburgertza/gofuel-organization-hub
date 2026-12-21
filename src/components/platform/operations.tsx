@@ -101,7 +101,7 @@ export function ComplianceTab() {
   );
 }
 
-function Counts({ title, counts, empty }: { title: string; counts: Record<string, number>; empty: string }) {
+export function Counts({ title, counts, empty }: { title: string; counts: Record<string, number>; empty: string }) {
   const rows = Object.entries(counts).sort(([a], [b]) => a.localeCompare(b));
   return (
     <Panel title={title}>
