@@ -82,3 +82,6 @@ Not run: lint; a formal accessibility audit; period close racing a posting.
 - Browser: `db/tests/browser/phase3b_check.py`, two people (owner and finance manager), 17 checks, desktop and phone.
 - Unit: `src/test/money.test.ts` (statement file reading, CSV text), `src/test/nav.test.ts` (which screens are live).
 - Not automated: simultaneous sessions for stage 2; see `docs/PHASE3_STAGE2.md` section 7.
+
+## Super Admin suite (21 December 2026)
+`select app_tests.platform_admin();` (source `db/tests/platform_harness.sql`), 126 checks in one rolled-back transaction with its own Super Admin, invited owner and outsider: who may call each function, creation of an organization with its owner invitation, stations and the station limit, read-only suspension, subscription and recurring revenue, invoices and payments, support requests both ways, people lookup and account suspension, published price caps, usage and system figures, the Super Admin team, and exposure (row-level security, grants, anonymous access, pinned search path). On screen: `db/tests/browser/platform_check.py` (16 checks, desktop) and `db/tests/browser/platform_phone_check.py` (7 checks, 390 px).

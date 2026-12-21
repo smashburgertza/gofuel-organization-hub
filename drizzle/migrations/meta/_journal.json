@@ -302,6 +302,13 @@
       "when": 1797879410755,
       "tag": "0042_app_tests_platform_admin_harness",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1797879687977,
+      "tag": "0043_app_tests_phase3_harness_table_count_after_platform",
+      "breakpoints": true
     }
   ]
 }

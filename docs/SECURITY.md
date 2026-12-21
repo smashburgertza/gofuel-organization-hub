@@ -9,7 +9,7 @@ Email and password with email confirmation, password reset, and invitation-based
 - A person sees only organizations they belong to, and only the legal entities and stations their roles or station assignments cover. Ledger rows need `ledger.view` at the matching scope.
 - Role management goes through RPCs that require `users.manage`, refuse granting or removing a role with more access than the caller's own, refuse changing one's own status, and keep at least one owner.
 - Suspended members and suspended accounts lose all access immediately.
-- Platform administrators see organization names, plans and counts only; they have no policy on customer business tables. Time-limited, audited support access is planned for Phase 9.
+- Platform administrators (Super Admins) see organization names, plans, counts, stations, and the names, emails and roles of people; they have no policy on customer business tables (accounts, journals, shifts, stock). Their own records (invoices to customers, payments, support requests and notes, published price caps) have no grants for application users and are reached only through `platform_*` functions that check `is_platform_admin()`. Customers do not see the audit entries of those records. Time-limited, audited support access to a customer's records is still planned for Phase 9.
 - Column-level grants limit which fields can be changed directly (for example nobody can change `is_demo`, `status` or `organization_id` from the application).
 
 ## Audit trail (built)
@@ -26,7 +26,7 @@ Findings and fixes; migration names and counts are in `IMPLEMENTATION_STATUS.md`
 - **Least privilege.** All table privileges for anonymous and signed-in roles were revoked and re-granted table by table and column by column. Anonymous visitors have no table access and can call only `get_invitation`. The invitation token hash is not readable. Default privileges for new tables are revoked, so a new table is closed until granted.
 - **Self-escalation.** A person cannot verify their own email, change their own status, grant themselves a role or grant a role wider than their own.
 - **Functions.** Every security-definer function has a fixed search path. Internal functions (`post_journal`, `sync_profile`, `assert_scope`, `finance_scope`, `finance_lines`, `scope_currency`) cannot be called by application users.
-- **Platform administrator.** `is_platform_admin` requires the exact address, a confirmed email and an account that is not suspended. The grant is made by the server when the sign-in system reports the email confirmed. There is no application call that grants it.
+- **Platform administrator.** `is_platform_admin` requires the exact address, a confirmed email and an account that is not suspended. The grant is made by the server when the sign-in system reports the email confirmed. Since 21 December 2026 an existing Super Admin can add or remove an address with `platform_grant_admin` / `platform_revoke_admin` (audited, a reason is required to remove, nobody can remove themselves); nobody else can, and the grant table is still not writable directly.
 - **Repository.** The tracked `.env` holds only the public project address and publishable key. The server-only key is read from the server environment in `client.server.ts`, which no browser code imports. Nothing needs rotating.
 - **Not covered:** multi-factor sign-in is not built; two-session concurrency was not tested; no security scan by a third party has been run.
 
@@ -74,3 +74,8 @@ Full role and action matrix, tests and results: `docs/PHASE2_HARDENING.md`.
 - Internal functions (`fin_post_expense`, `fin_post_cash_transfer`, `fin_post_party_document`, `fin_reverse`, `fin_approve`, `fin_allocate`) are not executable by application users. Asserted in the stage 2 suite.
 - Bank statements are parsed in the browser and validated again in the database; at most 2,000 lines per import; nothing in a file can post to the ledger.
 - Not built: receipt attachments for expenses, export permissions on downloads (CSV is produced from what the person can already see).
+
+## Suspension (21 December 2026)
+- `organizations.status = 'suspended'` makes the organization read-only: the four permission helpers return only permissions ending in `.view` or `.export` for it. Only a Super Admin can suspend or reactivate, with a reason the customer sees.
+- A Super Admin can suspend a person's account (`platform_set_user_suspended`); a suspended account reads nothing. Members of the Super Admin team cannot be suspended, and nobody can suspend themselves.
+- `organizations.station_limit` is enforced by a trigger on `stations` for customers and Super Admins alike.

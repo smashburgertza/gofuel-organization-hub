@@ -29,5 +29,11 @@ The owner chose autopilot on 19 December 2026: phases follow each other without 
 - [ ] Phase 1 owner gates (administrator sign-in, email delivery, multi-factor sign-in)
 - [ ] Phase 2 hardening owner decisions 2–7
 
+## Super Admin suite — done 21 December 2026 (`docs/SUPER_ADMIN.md`)
+- [x] Organizations, stations, plan and trial, station limit, read-only suspension, owner invitations
+- [x] Invoices and payments by hand, recurring revenue; usage; support both ways; people lookup; published prices; system figures; team
+- [ ] Waiting on the owner: decisions 1–5 in `docs/SUPER_ADMIN.md`
+- [ ] Not built: AI usage (Phase 5), connections and online payment (Phase 8–9), limited support role, support access to customer records (Phase 9)
+
 ## Next
 - [ ] Phase 4 — Procurement and Corporate Accounts (not started)

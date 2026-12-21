@@ -107,3 +107,10 @@ Sources: `db/phase2/07_hardening_access_evidence.sql` (0018), `08_hardening_engi
 | `difference_writeoffs` | Write-offs of shortages and overs under review, optionally linked to `discrepancy_cases` |
 
 Every table carries `organization_id` and `legal_entity_id` with composite foreign keys. Read functions: `fin_setup`, `cash_overview`, `cash_transfer_list`, `bank_reconciliation`, `expense_setup`, `expense_list`, `expense_summary`, `party_list`, `party_statement`, `party_aging`, `writeoff_list`, `pending_approvals`, `cash_flow_statement`, `tax_report`, `closing_checklist`, `year_end_status`, `consolidated_statements`.
+
+## Super Admin suite (migration 0041)
+- `organizations`: `station_limit`, `suspended_at`, `suspended_reason`.
+- `platform_invoices` (one per organization and period; `amount = station_count × unit_price`; status issued, paid, void) and `platform_payments` (amount, date, method, reference; part payments allowed).
+- `support_tickets` (source customer or platform, priority, status, assignee) and `support_ticket_notes` (internal, or shown to the customer).
+- `platform_price_caps` (region, product, maximum price per litre, dates, source, withdrawal). Not read by stations yet.
+- No grants for application users on these five tables; all access is through `platform_*` functions, `raise_support_ticket` and `my_support_tickets`. Readable source: `db/platform/01_super_admin.sql`.

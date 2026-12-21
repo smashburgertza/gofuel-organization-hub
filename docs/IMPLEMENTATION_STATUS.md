@@ -1,6 +1,20 @@
 # Implementation status
 
-Last updated: 19 December 2026 (Phase 3 stage 2)
+Last updated: 21 December 2026 (Super Admin suite)
+
+## Super Admin suite (21 December 2026)
+Built at the owner's request outside the phase order; full report in `docs/SUPER_ADMIN.md` (migrations 0041–0043). The Platform area now has: Organizations (create with owner invitation, stations, plan, trial, station limit, suspend and reactivate), Billing (invoices and payments recorded by hand, recurring revenue), Plans and prices, Usage, Support (requests both ways, people lookup, account suspension), Prices and connections, System, Team, Feature switches, Audit log. Members of an organization have "Contact support" in the account menu.
+
+| Suite | Result |
+| --- | --- |
+| Super Admin database suite | 126 passed, 0 failed (first run) |
+| Phase 3 stage 2 / stage 1 regression | 156 / 109 passed, 0 failed |
+| Phase 2 / Phase 1 regression | 400 / 225 passed, 0 failed |
+| Browser, desktop | 16 passed, 0 failed (after one correction to the script) |
+| Browser, phone | 7 passed, 0 failed (after one layout fix) |
+| Unit tests | see `docs/SUPER_ADMIN.md` |
+
+Not built: AI usage and allowances (no AI feature exists yet), online payment, automatic emails, connections to outside services, a limited support role, access to a customer's records for support, stations reading the published price caps.
 
 **Phase 3 (Accounting and Financial Control): every item of the specification's Phase 3 list has a built and tested part (stages 1 and 2). Not published, not production ready, not reviewed by an accountant. Details still not built and what is not verified are listed in `docs/PHASE3_STAGE2.md` sections 6 and 7.** The owner closed the Phase 2 gate on 19 December 2026 and, the same day, chose autopilot: work moves from phase to phase without a go-ahead message and pauses only for business decisions. Phase 4 has not been started.
 

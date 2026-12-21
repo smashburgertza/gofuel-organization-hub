@@ -78,15 +78,14 @@ export function BillingTab() {
           and recording a payment does not change a subscription: change it under Organizations.
         </Notice>
       </div>
-      <Panel className="mt-4" title="Invoices to customers" description="One invoice per organization and period. A payment can be part of the amount; an invoice with a payment cannot be cancelled."
-        action={
-          <div className="flex items-center gap-2">
-            <Select value={orgId} onValueChange={setOrgId}>
-              <SelectTrigger className="h-9 w-56" aria-label="Organization to invoice"><SelectValue placeholder="Choose organization…" /></SelectTrigger>
-              <SelectContent>{customers.map((o) => <SelectItem key={o.id} value={o.id}>{o.name}</SelectItem>)}</SelectContent>
-            </Select>
-            <Button size="sm" disabled={!org} onClick={() => setIssuing(true)}>New invoice</Button>
-          </div>}>
+      <Panel className="mt-4" title="Invoices to customers" description="One invoice per organization and period. A payment can be part of the amount; an invoice with a payment cannot be cancelled.">
+        <div className="mb-8 flex flex-wrap items-center gap-2">
+          <Select value={orgId} onValueChange={setOrgId}>
+            <SelectTrigger className="h-9 w-full sm:w-64" aria-label="Organization to invoice"><SelectValue placeholder="Choose organization…" /></SelectTrigger>
+            <SelectContent>{customers.map((o) => <SelectItem key={o.id} value={o.id}>{o.name}</SelectItem>)}</SelectContent>
+          </Select>
+          <Button size="sm" disabled={!org} onClick={() => setIssuing(true)}>New invoice</Button>
+        </div>
         <Loadable query={invoices}>{(rows) => <DataTable columns={columns} rows={rows} rowKey={(i) => i.id} empty="No invoices yet." minWidth={1040} />}</Loadable>
       </Panel>
 

@@ -168,7 +168,7 @@ function OrgPanel({ org, plans, onClose, onInvite }: {
                 <ul className="mt-1 divide-y text-sm">
                   {d.people.map((p) => (
                     <li key={p.id} className="py-1.5">
-                      <span className="font-semibold">{p.name || p.email}</span> <span className="text-muted-foreground">{p.email} · {p.roles || "No role"}</span>
+                      <span className="font-semibold">{p.name || p.email}</span> <span className="text-muted-foreground">{p.name ? `${p.email} · ` : "· "}{p.roles || "No role"}</span>
                       {(p.suspended || p.status !== "active") && <span className="ml-2"><StatusPill tone="warning">{p.suspended ? "Account suspended" : label(p.status)}</StatusPill></span>}
                     </li>
                   ))}
