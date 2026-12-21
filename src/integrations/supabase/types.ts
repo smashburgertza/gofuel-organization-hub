@@ -2754,7 +2754,10 @@ export type Database = {
           id: string
           is_demo: boolean
           name: string
+          station_limit: number | null
           status: string
+          suspended_at: string | null
+          suspended_reason: string | null
           timezone: string
           updated_at: string
         }
@@ -2768,7 +2771,10 @@ export type Database = {
           id?: string
           is_demo?: boolean
           name: string
+          station_limit?: number | null
           status?: string
+          suspended_at?: string | null
+          suspended_reason?: string | null
           timezone?: string
           updated_at?: string
         }
@@ -2781,7 +2787,10 @@ export type Database = {
           id?: string
           is_demo?: boolean
           name?: string
+          station_limit?: number | null
           status?: string
+          suspended_at?: string | null
+          suspended_reason?: string | null
           timezone?: string
           updated_at?: string
         }
@@ -3234,6 +3243,182 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      platform_invoices: {
+        Row: {
+          amount: number
+          created_at: string
+          currency_code: string
+          due_date: string
+          id: string
+          invoice_no: string
+          issued_by: string
+          note: string | null
+          organization_id: string
+          period_end: string
+          period_start: string
+          plan_name: string
+          station_count: number
+          status: string
+          unit_price: number
+          void_reason: string | null
+          voided_at: string | null
+          voided_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          currency_code?: string
+          due_date: string
+          id?: string
+          invoice_no: string
+          issued_by: string
+          note?: string | null
+          organization_id: string
+          period_end: string
+          period_start: string
+          plan_name?: string
+          station_count: number
+          status?: string
+          unit_price: number
+          void_reason?: string | null
+          voided_at?: string | null
+          voided_by?: string | null
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          currency_code?: string
+          due_date?: string
+          id?: string
+          invoice_no?: string
+          issued_by?: string
+          note?: string | null
+          organization_id?: string
+          period_end?: string
+          period_start?: string
+          plan_name?: string
+          station_count?: number
+          status?: string
+          unit_price?: number
+          void_reason?: string | null
+          voided_at?: string | null
+          voided_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "platform_invoices_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      platform_payments: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          invoice_id: string
+          method: string
+          organization_id: string
+          paid_on: string
+          recorded_by: string
+          reference: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          id?: string
+          invoice_id: string
+          method: string
+          organization_id: string
+          paid_on: string
+          recorded_by: string
+          reference: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          invoice_id?: string
+          method?: string
+          organization_id?: string
+          paid_on?: string
+          recorded_by?: string
+          reference?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "platform_payments_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "platform_invoices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "platform_payments_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      platform_price_caps: {
+        Row: {
+          cap_price: number
+          country_code: string
+          created_at: string
+          currency_code: string
+          effective_from: string
+          effective_to: string | null
+          entered_by: string
+          id: string
+          product_code: string
+          region: string
+          source_reference: string
+          withdrawn_at: string | null
+          withdrawn_by: string | null
+          withdrawn_reason: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          cap_price: number
+          country_code?: string
+          created_at?: string
+          currency_code?: string
+          effective_from: string
+          effective_to?: string | null
+          entered_by: string
+          id?: string
+          product_code: string
+          region: string
+          source_reference: string
+          withdrawn_at?: string | null
+          withdrawn_by?: string | null
+          withdrawn_reason?: string | null
+        }
+        Update: {
+          cap_price?: number
+          country_code?: string
+          created_at?: string
+          currency_code?: string
+          effective_from?: string
+          effective_to?: string | null
+          entered_by?: string
+          id?: string
+          product_code?: string
+          region?: string
+          source_reference?: string
+          withdrawn_at?: string | null
+          withdrawn_by?: string | null
+          withdrawn_reason?: string | null
+        }
+        Relationships: []
       }
       posting_events: {
         Row: {
@@ -4774,6 +4959,105 @@ export type Database = {
           },
         ]
       }
+      support_ticket_notes: {
+        Row: {
+          author_id: string
+          body: string
+          created_at: string
+          id: string
+          ticket_id: string
+          visible_to_customer: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          author_id: string
+          body: string
+          created_at?: string
+          id?: string
+          ticket_id: string
+          visible_to_customer?: boolean
+        }
+        Update: {
+          author_id?: string
+          body?: string
+          created_at?: string
+          id?: string
+          ticket_id?: string
+          visible_to_customer?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "support_ticket_notes_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "support_tickets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      support_tickets: {
+        Row: {
+          assigned_to: string | null
+          contact_email: string
+          contact_name: string
+          created_at: string
+          description: string
+          id: string
+          organization_id: string | null
+          priority: string
+          raised_by: string | null
+          resolved_at: string | null
+          source: string
+          status: string
+          subject: string
+          ticket_no: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          assigned_to?: string | null
+          contact_email?: string
+          contact_name?: string
+          created_at?: string
+          description: string
+          id?: string
+          organization_id?: string | null
+          priority?: string
+          raised_by?: string | null
+          resolved_at?: string | null
+          source: string
+          status?: string
+          subject: string
+          ticket_no: string
+          updated_at?: string
+        }
+        Update: {
+          assigned_to?: string | null
+          contact_email?: string
+          contact_name?: string
+          created_at?: string
+          description?: string
+          id?: string
+          organization_id?: string | null
+          priority?: string
+          raised_by?: string | null
+          resolved_at?: string | null
+          source?: string
+          status?: string
+          subject?: string
+          ticket_no?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "support_tickets_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tank_book_balances: {
         Row: {
           last_movement_at: string | null
@@ -5812,6 +6096,7 @@ export type Database = {
       }
       money_category_perm: { Args: { _category: string }; Returns: string }
       my_access: { Args: { _org: string }; Returns: Json }
+      my_support_tickets: { Args: { _org: string }; Returns: Json }
       nozzle_current_reading: {
         Args: { _nozzle: string }
         Returns: Record<string, unknown>
@@ -6106,6 +6391,97 @@ export type Database = {
       perm_entity_ids: { Args: { _perm: string }; Returns: string[] }
       perm_org_ids: { Args: { _perm: string }; Returns: string[] }
       perm_station_ids: { Args: { _perm: string }; Returns: string[] }
+      platform_add_station: {
+        Args: {
+          _code: string
+          _entity: string
+          _name: string
+          _org: string
+          _region: string
+        }
+        Returns: string
+      }
+      platform_add_ticket_note: {
+        Args: { _body: string; _ticket: string; _visible: boolean }
+        Returns: string
+      }
+      platform_admin_list: { Args: Record<PropertyKey, never>; Returns: Json }
+      platform_create_organization: {
+        Args: {
+          _legal_entity_name: string
+          _name: string
+          _owner_email: string
+          _plan_key: string
+          _station_limit: number
+          _trial_days: number
+        }
+        Returns: Json
+      }
+      platform_create_ticket: {
+        Args: {
+          _contact_email: string
+          _contact_name: string
+          _description: string
+          _org: string
+          _priority: string
+          _subject: string
+        }
+        Returns: string
+      }
+      platform_grant_admin: { Args: { _email: string }; Returns: undefined }
+      platform_guard: { Args: Record<PropertyKey, never>; Returns: undefined }
+      platform_health: { Args: Record<PropertyKey, never>; Returns: Json }
+      platform_invite_owner: {
+        Args: { _email: string; _org: string }
+        Returns: string
+      }
+      platform_invoices_list: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      platform_issue_invoice: {
+        Args: {
+          _due_date: string
+          _note?: string
+          _org: string
+          _period_end: string
+          _period_start: string
+          _station_count: number
+          _unit_price: number
+        }
+        Returns: string
+      }
+      platform_new_invitation: {
+        Args: { _mail: string; _org: string }
+        Returns: string
+      }
+      platform_org: {
+        Args: { _org: string }
+        Returns: {
+          country_code: string
+          created_at: string
+          created_by: string | null
+          currency_code: string
+          default_locale: string
+          id: string
+          is_demo: boolean
+          name: string
+          station_limit: number | null
+          status: string
+          suspended_at: string | null
+          suspended_reason: string | null
+          timezone: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "organizations"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      platform_org_detail: { Args: { _org: string }; Returns: Json }
+      platform_org_list: { Args: Record<PropertyKey, never>; Returns: Json }
       platform_organizations: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -6121,6 +6497,76 @@ export type Database = {
           subscription_status: string
           trial_ends_at: string
         }[]
+      }
+      platform_overview: { Args: Record<PropertyKey, never>; Returns: Json }
+      platform_price_caps_list: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      platform_record_payment: {
+        Args: {
+          _amount: number
+          _invoice: string
+          _method: string
+          _paid_on: string
+          _reference: string
+        }
+        Returns: string
+      }
+      platform_revoke_admin: {
+        Args: { _email: string; _reason: string }
+        Returns: undefined
+      }
+      platform_revoke_invitation: { Args: { _id: string }; Returns: undefined }
+      platform_save_price_cap: {
+        Args: {
+          _from: string
+          _price: number
+          _product: string
+          _region: string
+          _source: string
+        }
+        Returns: string
+      }
+      platform_set_org_status: {
+        Args: { _org: string; _reason: string; _status: string }
+        Returns: undefined
+      }
+      platform_set_subscription: {
+        Args: {
+          _org: string
+          _period_end: string
+          _plan_key: string
+          _station_limit: number
+          _status: string
+          _trial_ends: string
+        }
+        Returns: undefined
+      }
+      platform_set_user_suspended: {
+        Args: { _reason: string; _suspended: boolean; _user: string }
+        Returns: undefined
+      }
+      platform_tickets: { Args: Record<PropertyKey, never>; Returns: Json }
+      platform_today: { Args: Record<PropertyKey, never>; Returns: string }
+      platform_update_ticket: {
+        Args: {
+          _assign_to_me: boolean
+          _priority: string
+          _status: string
+          _ticket: string
+        }
+        Returns: undefined
+      }
+      platform_usage: { Args: Record<PropertyKey, never>; Returns: Json }
+      platform_users: { Args: { _search: string }; Returns: Json }
+      platform_void_invoice: {
+        Args: { _invoice: string; _reason: string }
+        Returns: undefined
+      }
+      platform_withdraw_price_cap: {
+        Args: { _id: string; _reason: string }
+        Returns: undefined
       }
       post_cash_transfer: { Args: { _id: string }; Returns: string }
       post_expense: { Args: { _id: string }; Returns: string }
@@ -6217,6 +6663,10 @@ export type Database = {
           _to: string
         }
         Returns: Json
+      }
+      raise_support_ticket: {
+        Args: { _description: string; _org: string; _subject: string }
+        Returns: string
       }
       ratio_text: {
         Args: { _den: number; _factor: number; _num: number; _scale: number }

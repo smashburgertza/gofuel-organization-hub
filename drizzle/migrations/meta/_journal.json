@@ -288,6 +288,20 @@
       "when": 1797637691267,
       "tag": "0040_phase3b_test_harness_lists",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1797879396911,
+      "tag": "0041_platform_super_admin_suite",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1797879410755,
+      "tag": "0042_app_tests_platform_admin_harness",
+      "breakpoints": true
     }
   ]
 }

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import {
-  Bell, Building2, Check, ChevronDown, ChevronsUpDown, Fuel, Landmark, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Search,
+  Bell, Building2, Check, ChevronDown, ChevronsUpDown, Fuel, Landmark, LifeBuoy, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Search,
   ShieldCheck,
 } from "lucide-react";
 
@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { NAV, type NavItem, type NavSection } from "@/lib/nav";
 import { useWorkspace } from "@/lib/workspace";
 import { Brand } from "@/components/app/brand";
+import { SupportDialog } from "@/components/app/support-dialog";
 import { Button } from "@/components/ui/button";
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import {
@@ -178,6 +179,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [supportOpen, setSupportOpen] = useState(false);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -334,6 +336,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   <Link to="/platform"><ShieldCheck /> Platform administration</Link>
                 </DropdownMenuItem>
               )}
+              {!ws.org.isDemo && <DropdownMenuItem onSelect={() => setSupportOpen(true)}><LifeBuoy /> Contact support</DropdownMenuItem>}
               <DropdownMenuItem onSelect={() => void signOut()}><LogOut /> Sign out</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -346,6 +349,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         )}
 
         <main className="flex-1 px-3 py-5 md:px-6">{children}</main>
+        <SupportDialog orgId={ws.org.id} open={supportOpen} onOpenChange={setSupportOpen} />
       </div>
 
       <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />

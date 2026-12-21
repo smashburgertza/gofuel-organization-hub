@@ -6,20 +6,27 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { platformAdminQuery } from "@/lib/workspace";
-import { formatDate, formatDateTime, formatMoney } from "@/lib/format";
+import { formatDateTime, formatMoney } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { pageHead } from "@/lib/head";
 import { Brand } from "@/components/app/brand";
+import { BillingTab } from "@/components/platform/billing";
+import { ComplianceTab, HealthTab, TeamTab, UsageTab } from "@/components/platform/operations";
+import { OrganizationsTab } from "@/components/platform/organizations";
+import { SupportTab } from "@/components/platform/support";
 import { useSignOut } from "@/components/app/app-shell";
-import { ErrorState, errorMessage, Panel, StatusPill } from "@/components/app/page";
+import { ErrorState, errorMessage, Panel } from "@/components/app/page";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 
-const TABS = ["organizations", "plans", "features", "audit"] as const;
+const TABS = ["organizations", "billing", "plans", "usage", "support", "compliance", "health", "team", "features", "audit"] as const;
 type Tab = (typeof TABS)[number];
-const TAB_LABEL: Record<Tab, string> = { organizations: "Organizations", plans: "Plans and prices", features: "Feature switches", audit: "Platform audit log" };
+const TAB_LABEL: Record<Tab, string> = {
+  organizations: "Organizations", billing: "Billing", plans: "Plans and prices", usage: "Usage", support: "Support",
+  compliance: "Prices and connections", health: "System", team: "Team", features: "Feature switches", audit: "Audit log",
+};
 type Plan = Database["public"]["Tables"]["subscription_plans"]["Row"];
 
 export const Route = createFileRoute("/_authenticated/platform")({
@@ -27,7 +34,7 @@ export const Route = createFileRoute("/_authenticated/platform")({
     const tab = s["tab"];
     return typeof tab === "string" && (TABS as readonly string[]).includes(tab) ? { tab: tab as Tab } : {};
   },
-  head: () => pageHead("Platform administration", "GoFuel AI platform administration: organizations, plans and feature switches."),
+  head: () => pageHead("Platform administration", "GoFuel AI platform administration: organizations, billing, support, prices, system figures and the team."),
   component: PlatformPage,
 });
 
@@ -47,7 +54,7 @@ function PlatformPage() {
           <Button variant="ghost" className="text-white hover:bg-white/10 hover:text-white" onClick={() => void signOut()}>Sign out</Button>
         </div>
       </header>
-      <main className="mx-auto max-w-6xl px-5 py-6">
+      <main className="mx-auto max-w-7xl px-5 py-6">
         {admin.isPending ? <Skeleton className="h-64 rounded-xl" /> : admin.data !== true ? (
           <div className="mx-auto mt-10 max-w-md rounded-xl border bg-card p-8 text-center">
             <h1 className="text-lg font-semibold">Platform administrators only</h1>
@@ -57,7 +64,7 @@ function PlatformPage() {
         ) : (
           <>
             <h1 className="border-l-4 border-primary pl-3 text-2xl font-bold tracking-tight">Platform administration</h1>
-            <p className="mt-1 pl-4 text-sm text-muted-foreground">Customer organizations, plans and platform settings. Customer business records are not visible here.</p>
+            <p className="mt-1 pl-4 text-sm text-muted-foreground">Customer organizations, billing, support and platform settings. Customer business records are not visible here.</p>
             <nav className="mt-5 flex flex-wrap gap-1 border-b" aria-label="Platform sections">
               {TABS.map((t) => (
                 <Link key={t} to="/platform" search={{ tab: t }} className={cn("-mb-px border-b-2 px-3 py-2 text-sm font-medium", t === tab ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}>
@@ -66,7 +73,13 @@ function PlatformPage() {
               ))}
             </nav>
             <div className="mt-5">
-              {tab === "organizations" && <Organizations />}
+              {tab === "organizations" && <OrganizationsTab />}
+              {tab === "billing" && <BillingTab />}
+              {tab === "usage" && <UsageTab />}
+              {tab === "support" && <SupportTab />}
+              {tab === "compliance" && <ComplianceTab />}
+              {tab === "health" && <HealthTab />}
+              {tab === "team" && <TeamTab />}
               {tab === "plans" && <Plans />}
               {tab === "features" && <Features />}
               {tab === "audit" && <PlatformAudit />}
@@ -75,64 +88,6 @@ function PlatformPage() {
         )}
       </main>
     </div>
-  );
-}
-
-function Organizations() {
-  const query = useQuery({
-    queryKey: ["platform", "organizations"],
-    queryFn: async () => {
-      const { data, error } = await supabase.rpc("platform_organizations");
-      if (error) throw error;
-      return data ?? [];
-    },
-  });
-  if (query.isError) return <ErrorState message={errorMessage(query.error)} onRetry={() => void query.refetch()} />;
-  if (!query.data) return <Skeleton className="h-48 rounded-xl" />;
-  const real = query.data.filter((o) => !o.is_demo);
-  const stats: [string, number][] = [
-    ["Customer organizations", real.length],
-    ["Active subscriptions", real.filter((o) => o.subscription_status === "active").length],
-    ["On trial", real.filter((o) => o.subscription_status === "trial").length],
-    ["Stations", real.reduce((a, o) => a + Number(o.station_count), 0)],
-  ];
-  return (
-    <>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        {stats.map(([label, value]) => (
-          <div key={label} className="rounded-xl border bg-card p-4 shadow-card">
-            <div className="text-xs font-medium text-muted-foreground">{label}</div>
-            <div className="mt-1 text-2xl font-bold tabular-nums">{value}</div>
-          </div>
-        ))}
-      </div>
-      <p className="mt-2 text-xs text-muted-foreground">Counts exclude the demonstration organization. Recurring revenue, churn and billing appear with subscription billing in Phase 9.</p>
-      <Panel className="mt-4" title="Organizations">
-        <div className="-mx-4 overflow-x-auto">
-          <table className="w-full min-w-[720px] text-sm">
-            <thead>
-              <tr className="border-b bg-secondary text-left text-xs font-semibold text-muted-foreground">
-                <th className="px-4 py-2">Organization</th><th className="px-4 py-2">Plan</th><th className="px-4 py-2">Subscription</th>
-                <th className="px-4 py-2 text-right">Stations</th><th className="px-4 py-2 text-right">People</th><th className="px-4 py-2">Created</th>
-              </tr>
-            </thead>
-            <tbody>
-              {query.data.map((o) => (
-                <tr key={o.id} className="border-b last:border-0">
-                  <td className="px-4 py-2.5 font-semibold">{o.name}{o.is_demo && <span className="ml-2 rounded bg-accent px-1.5 text-[10px] font-semibold text-gold-deep">DEMO</span>}</td>
-                  <td className="px-4 py-2.5">{o.plan_name ?? "—"}</td>
-                  <td className="px-4 py-2.5">{o.subscription_status ? <StatusPill tone={o.subscription_status === "active" ? "success" : o.subscription_status === "trial" ? "gold" : "warning"}>{o.subscription_status}</StatusPill> : "—"}
-                    {o.subscription_status === "trial" && o.trial_ends_at && <span className="ml-2 text-xs text-muted-foreground">until {formatDate(o.trial_ends_at)}</span>}</td>
-                  <td className="px-4 py-2.5 text-right tabular-nums">{Number(o.station_count)}</td>
-                  <td className="px-4 py-2.5 text-right tabular-nums">{Number(o.member_count)}</td>
-                  <td className="whitespace-nowrap px-4 py-2.5 tabular-nums">{formatDate(o.created_at)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </Panel>
-    </>
   );
 }
 
@@ -232,7 +187,8 @@ function PlatformAudit() {
     queryKey: ["platform", "audit"],
     queryFn: async () => {
       const { data, error } = await supabase.from("audit_logs").select("id, created_at, action, table_name, record_id, source")
-        .in("table_name", ["subscription_plans", "subscriptions", "feature_flags", "platform_admins", "organizations"])
+        .in("table_name", ["subscription_plans", "subscriptions", "feature_flags", "platform_admins", "platform_admin_grants", "organizations", "platform_invoices", "platform_payments",
+          "support_tickets", "support_ticket_notes", "platform_price_caps", "platform_people"])
         .order("created_at", { ascending: false }).limit(100);
       if (error) throw error;
       return data ?? [];
