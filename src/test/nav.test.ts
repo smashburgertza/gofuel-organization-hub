@@ -2,7 +2,7 @@ import { QueryClient } from "@tanstack/react-query";
 import { createRouter, rootRouteId } from "@tanstack/react-router";
 import { describe, expect, it } from "vitest";
 
-import { NAV, PHASE_NAMES, findNavItem } from "@/lib/nav";
+import { NAV, PHASE_NAMES, findNavItem, visibleNav } from "@/lib/nav";
 import { routeTree } from "@/routeTree.gen";
 
 describe("navigation registry", () => {
@@ -70,5 +70,19 @@ describe("navigation registry", () => {
       const slugs = section.items.map((i) => i.slug);
       expect(new Set(slugs).size, section.title).toBe(slugs.length);
     }
+  });
+});
+
+describe("commercial navigation", () => {
+  it("shows only implemented non-alias pages even for an owner", () => {
+    const items = visibleNav(() => true).flatMap((section) => section.items);
+    expect(items.length).toBeGreaterThan(0);
+    expect(items.every((item) => item.live && !item.alias)).toBe(true);
+  });
+  it("keeps navigation within the member's existing permissions", () => {
+    const sections = visibleNav((permission) => permission === "operations.view");
+    expect(sections.length).toBeGreaterThan(0);
+    expect(sections.flatMap((section) => section.items).every((item) => item.module === "operations")).toBe(true);
+    expect(visibleNav(() => false)).toEqual([]);
   });
 });
