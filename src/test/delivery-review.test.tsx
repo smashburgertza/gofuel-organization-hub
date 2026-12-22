@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
+import { DecideButtons } from "@/components/app/ops";
 import { DeliveryReview, type DeliveryReviewRow } from "@/components/app/delivery-review";
 
 const row: DeliveryReviewRow = {
@@ -38,6 +39,33 @@ describe("delivery review", () => {
     expect(card.getByText("999.875")).toBeInTheDocument();
     expect(card.getByText("-0.125")).toBeInTheDocument();
     expect(within(screen.getByRole("table")).getByRole("columnheader", { name: "Measured vs note (L)" })).toBeInTheDocument();
+  });
+
+  it("filters loaded delivery decisions and exceptions together", () => {
+    renderReview([
+      row,
+      { ...row, id: "recorded", delivery_note_number: "DN-201", status: "recorded", safety_exception: true },
+      { ...row, id: "recorded-2", delivery_note_number: "DN-202", status: "recorded" },
+      { ...row, id: "rejected", delivery_note_number: "DN-203", status: "rejected", measurement_status: "unverified" },
+    ]);
+    fireEvent.click(screen.getByRole("button", { name: "Awaiting review (2)" }));
+    expect(screen.getByRole("status")).toHaveTextContent("Showing 2 of 4");
+    fireEvent.click(screen.getByRole("checkbox", { name: "Measurement or capacity exceptions" }));
+    expect(screen.getByRole("status")).toHaveTextContent("Showing 1 of 4");
+    expect(within(screen.getByRole("article")).getByText("DN-201")).toBeInTheDocument();
+    expect(within(screen.getByRole("article")).getByText("Above safe capacity")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+    expect(screen.getByRole("status")).toHaveTextContent("Showing 4 of 4");
+  });
+
+  it("prevents approval of a capacity exception while preserving rejection", () => {
+    const onDecide = vi.fn();
+    render(<DecideButtons onDecide={onDecide} pending={false} approveDisabled />);
+    const approve = screen.getByRole("button", { name: "Approve" });
+    expect(approve).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Reject" })).toBeEnabled();
+    fireEvent.click(approve);
+    expect(onDecide).not.toHaveBeenCalled();
   });
 
   it("searches supplier, delivery note and references and can isolate missing order details", () => {

@@ -71,7 +71,7 @@ function Deliveries() {
             {(rows) => (
               <DeliveryReview rows={rows} tankName={fuel.tankName} recordedBy={who} timeZone={ws.org.timezone} limit={DELIVERY_LIMIT}
                 actions={(row) => row.status === "recorded" && ws.can("inventory.approve", scopeOf(row.station_id)) && row.recorded_by !== ws.user.id
-                  ? <DecideButtons pending={decide.isPending} reasonRequiredToApprove={row.measurement_status === "unverified"}
+                  ? <DecideButtons pending={decide.isPending} approveDisabled={row.safety_exception} reasonRequiredToApprove={row.measurement_status === "unverified"}
                       onDecide={(approve, reason) => decide.mutate({ id: row.id, approve, reason })} />
                   : null} />
             )}

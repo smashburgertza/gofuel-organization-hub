@@ -67,13 +67,23 @@ export function DeliveryReview({ rows, tankName, recordedBy, timeZone, actions, 
 }) {
   const [search, setSearch] = useState("");
   const [missingOrderDetails, setMissingOrderDetails] = useState(false);
+  const [decision, setDecision] = useState("all");
+  const [exceptionsOnly, setExceptionsOnly] = useState(false);
+  const decisions = [
+    { key: "all", label: "All deliveries" },
+    { key: "recorded", label: "Awaiting review" },
+    { key: "approved", label: "Approved" },
+    { key: "rejected", label: "Rejected" },
+  ];
   const terms = search.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const filtered = rows.filter((row) => {
+    if (decision !== "all" && row.status !== decision) return false;
+    if (exceptionsOnly && !row.safety_exception && row.measurement_status === "measured") return false;
     if (missingOrderDetails && row.supplier_reference?.trim() && row.ordered_litres !== null) return false;
     const searchable = [row.delivery_note_number, row.supplier_name, row.supplier_reference];
     return terms.every((term) => searchable.some((value) => value?.toLowerCase().includes(term)));
   });
-  const hasFilters = terms.length > 0 || missingOrderDetails;
+  const hasFilters = terms.length > 0 || missingOrderDetails || decision !== "all" || exceptionsOnly;
   const empty = hasFilters ? "No deliveries match these filters." : "No deliveries recorded.";
   const finished = (row: DeliveryReviewRow) => row.finished_at ? formatDateTime(row.finished_at, timeZone) : "Time not recorded";
   const status = (row: DeliveryReviewRow) => (
@@ -88,6 +98,14 @@ export function DeliveryReview({ rows, tankName, recordedBy, timeZone, actions, 
   return (
     <>
       <div className="mb-4 space-y-3">
+        <div role="group" aria-label="Delivery decision status" className="flex flex-wrap gap-2">
+          {decisions.map(({ key, label }) => (
+            <Button key={key} type="button" variant={decision === key ? "default" : "outline"}
+              aria-pressed={decision === key} className="min-h-11 whitespace-normal" onClick={() => setDecision(key)}>
+              {label} ({rows.filter((row) => key === "all" || row.status === key).length})
+            </Button>
+          ))}
+        </div>
         <div className="space-y-1">
           <Label htmlFor="delivery-search">Find deliveries</Label>
           <Input id="delivery-search" type="search" className="h-11 sm:max-w-md" value={search}
@@ -103,8 +121,13 @@ export function DeliveryReview({ rows, tankName, recordedBy, timeZone, actions, 
               onChange={(event) => setMissingOrderDetails(event.target.checked)} />
             Missing reference or ordered quantity
           </label>
+          <label className="flex min-h-11 items-center gap-2 text-sm">
+            <input type="checkbox" className="size-4 accent-primary" checked={exceptionsOnly}
+              onChange={(event) => setExceptionsOnly(event.target.checked)} />
+            Measurement or capacity exceptions
+          </label>
           {hasFilters && (
-            <Button type="button" variant="ghost" className="min-h-11" onClick={() => { setSearch(""); setMissingOrderDetails(false); }}>
+            <Button type="button" variant="ghost" className="min-h-11" onClick={() => { setSearch(""); setMissingOrderDetails(false); setDecision("all"); setExceptionsOnly(false); }}>
               Clear filters
             </Button>
           )}

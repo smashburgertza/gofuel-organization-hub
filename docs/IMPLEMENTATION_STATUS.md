@@ -2,6 +2,10 @@
 
 Last updated: 22 December 2026 (UX foundation)
 
+## Fuel receiving review UX (22 December 2026)
+
+While Phase 4A procurement backend work is being prepared separately, the existing delivery review now filters its loaded records by decision status and measurement/capacity exceptions, combines these with supplier/reference search and missing-order-detail filters, and disables the approval action for above-safe-capacity exceptions while retaining rejection. The server's existing refusal remains authoritative. The screen still uses the existing fuel delivery records; no purchase order or goods receipt is simulated. Local checks: 56 unit tests, TypeScript and build passed; signed-in browser and database acceptance tests not rerun for this frontend-only change.
+
 ## Accounting approval queue UX (22 December 2026)
 
 On the development branch: responsive approval records, explicit registered-company scope, search by description/person/station, and filters for all records, records ready for the signed-in member's decision, records ready to post, and records without an available action. Dashboard task links open the matching filter. The UI preserves exact decimal amounts and the RPC's per-record flags; unsupported subjects, inconsistent states and self-approval never expose a decision button. No database, approval policy, generated files, or live app changes were made.

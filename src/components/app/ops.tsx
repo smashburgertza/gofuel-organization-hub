@@ -260,20 +260,20 @@ export function FormDialog({ open, onOpenChange, title, description, fields, ini
 }
 
 /** Approve or reject with a reason; the server refuses a decision by the person who entered the record. */
-export function DecideButtons({ onDecide, pending, reasonRequiredToApprove = false }: {
-  onDecide: (approve: boolean, reason: string) => void; pending: boolean; reasonRequiredToApprove?: boolean;
+export function DecideButtons({ onDecide, pending, reasonRequiredToApprove = false, approveDisabled = false }: {
+  onDecide: (approve: boolean, reason: string) => void; pending: boolean; reasonRequiredToApprove?: boolean; approveDisabled?: boolean;
 }) {
   const [mode, setMode] = useState<"approve" | "reject" | null>(null);
   return (
     <>
       <div className="flex justify-end gap-1.5">
-        <Button size="sm" disabled={pending} onClick={() => (reasonRequiredToApprove ? setMode("approve") : onDecide(true, ""))}>Approve</Button>
+        <Button size="sm" disabled={pending || approveDisabled} onClick={() => (reasonRequiredToApprove ? setMode("approve") : onDecide(true, ""))}>Approve</Button>
         <Button size="sm" variant="outline" disabled={pending} onClick={() => setMode("reject")}>Reject</Button>
       </div>
       <FormDialog open={mode !== null} onOpenChange={(o) => !o && setMode(null)} pending={pending}
         title={mode === "approve" ? "Approve" : "Reject"} description="Your decision and reason are recorded and cannot be changed."
         fields={[{ name: "reason", label: "Reason", type: "textarea", required: true }]} submitLabel={mode === "approve" ? "Approve" : "Reject"}
-        onSubmit={(v) => { onDecide(mode === "approve", v["reason"] ?? ""); setMode(null); }} />
+        onSubmit={(v) => { if (mode === "approve" && approveDisabled) return; onDecide(mode === "approve", v["reason"] ?? ""); setMode(null); }} />
     </>
   );
 }
