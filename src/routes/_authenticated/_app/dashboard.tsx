@@ -61,12 +61,13 @@ function DashboardPage() {
       </div>
     );
   }
-  if (query.isError) return <div>{header}<ErrorState message={errorMessage(query.error)} onRetry={() => void query.refetch()} /></div>;
+  if (query.isError) return <div>{header}<RoleHome profile={profile} /><ErrorState message={errorMessage(query.error)} onRetry={() => void query.refetch()} /></div>;
   if (!query.data) {
     return (
       <div>
         {header}
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4"><KpiSkeleton count={12} /></div>
+        <RoleHome profile={profile} />
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4"><KpiSkeleton count={9} /></div>
         <div className="mt-4 grid gap-4 xl:grid-cols-2"><Skeleton className="h-72 rounded-xl" /><Skeleton className="h-72 rounded-xl" /></div>
       </div>
     );
