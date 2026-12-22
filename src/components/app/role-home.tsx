@@ -28,7 +28,7 @@ export function RoleHome({ profile }: { profile: HomeProfile }) {
         <h2 className="mt-1 text-xl font-bold tracking-tight">{copy[profile].title}</h2>
         <p className="mt-1 text-sm text-muted-foreground">{copy[profile].detail}</p>
       </div>
-      {profile === "manager" && ws.canAnywhere("operations.view") && <ManagerSnapshot />}
+      {(profile === "manager" || profile === "owner") && ws.canAnywhere("operations.view") && <ManagerSnapshot />}
       <Panel title="Quick actions" description="Only actions available to your role are listed here.">
         {actions.length === 0 ? <p className="text-sm text-muted-foreground">No shortcuts are available for your current role. Use the navigation to find other permitted screens.</p> : (
           <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2 lg:grid-cols-3">
