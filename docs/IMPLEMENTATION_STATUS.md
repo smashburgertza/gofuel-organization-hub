@@ -1,6 +1,14 @@
 # Implementation status
 
-Last updated: 21 December 2026 (Super Admin suite)
+Last updated: 22 December 2026 (UX foundation)
+
+## UX foundation (22 December 2026)
+
+The development branch now limits navigation and search to implemented screens the member may view, indexes those screens by route, module, plain-language aliases and selected Kiswahili terms, and uses "registered company" in the main user-facing scope controls. The shared operational and financial form dialog now warns before discarding edited values, protects browser close/reload, prevents closure while saving, and fits narrow phone viewports. New organizations receive a concrete first-station setup guide; the onboarding page explains the next three setup steps. Core shell, search, scope and form controls have English/Kiswahili labels.
+
+Verification on the development branch: 46 unit tests passed; TypeScript check passed; production build passed; focused lint reported 0 errors and 6 pre-existing fast-refresh warnings; unauthenticated local browser smoke test passed at a 360 × 800 viewport. Signed-in browser suites were not rerun because their stored test sessions were not available in this workspace, and no live or production financial data was accessed.
+
+Phase 4 remains unstarted because the generated client has no purchase-order, supplier-costing, corporate-credit, vehicle, driver, limit or authorization RPCs. The dependency-ordered frontend/backend split and four compact Lovable-owned backend tasks are recorded in `docs/V1_DELIVERY_PLAN.md`. No Lovable task was initiated and no credit spend was authorized.
 
 ## Super Admin suite (21 December 2026)
 Built at the owner's request outside the phase order; full report in `docs/SUPER_ADMIN.md` (migrations 0041–0043). The Platform area now has: Organizations (create with owner invitation, stations, plan, trial, station limit, suspend and reactivate), Billing (invoices and payments recorded by hand, recurring revenue), Plans and prices, Usage, Support (requests both ways, people lookup, account suspension), Prices and connections, System, Team, Feature switches, Audit log. Members of an organization have "Contact support" in the account menu.

@@ -50,6 +50,8 @@ export interface NavItem {
   live?: LivePath;
   /** Reached from another working screen (a detail or a filtered view); registered here but not listed in the sidebar. */
   alias?: boolean;
+  /** Plain-language and bilingual terms that help people find this screen. */
+  keywords?: readonly string[];
 }
 
 export interface NavSection {
@@ -59,7 +61,7 @@ export interface NavSection {
   items: NavItem[];
 }
 
-type ItemSpec = string | { t: string; p?: number; live?: LivePath; m?: string; alias?: boolean };
+type ItemSpec = string | { t: string; p?: number; live?: LivePath; m?: string; alias?: boolean; k?: readonly string[] };
 
 export function slugify(title: string): string {
   return title.toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -75,6 +77,7 @@ function section(title: string, icon: LucideIcon, module: string, phase: number,
       const item: NavItem = { title: s.t, slug: slugify(s.t), phase: s.p ?? phase, module: s.m ?? module };
       if (s.live) item.live = s.live;
       if (s.alias) item.alias = true;
+      if (s.k) item.keywords = s.k;
       return item;
     }),
   };
@@ -82,14 +85,14 @@ function section(title: string, icon: LucideIcon, module: string, phase: number,
 
 export const NAV: NavSection[] = [
   section("Overview", LayoutDashboard, "dashboard", 1, [
-    { t: "Executive Dashboard", live: "/dashboard" },
+    { t: "Executive Dashboard", live: "/dashboard", k: ["home", "overview", "mwanzo", "muhtasari"] },
     { t: "AI Priority Inbox", p: 5 },
-    { t: "Pending Approvals", p: 3, live: "/finance/approvals", m: "finance" },
+    { t: "Pending Approvals", p: 3, live: "/finance/approvals", m: "finance", k: ["tasks", "decisions", "idhini", "maamuzi"] },
     { t: "Notifications", p: 8 },
     { t: "Business Activity", p: 5 },
   ]),
   section("Stations", MapPin, "stations", 2, [
-    { t: "All Stations", p: 1, live: "/stations" },
+    { t: "All Stations", p: 1, live: "/stations", k: ["sites", "branches", "vituo"] },
     { t: "Station Overview", live: "/stations/overview" },
     { t: "Station Performance", live: "/stations/performance", m: "operations" },
     { t: "Station Configuration", live: "/stations/configuration", m: "operations" },
@@ -217,7 +220,7 @@ export const NAV: NavSection[] = [
   ]),
   section("Settings", Settings, "organization", 1, [
     { t: "Organization Settings", live: "/settings/organization" },
-    { t: "Legal Entities", live: "/settings/legal-entities", m: "legal_entities" },
+    { t: "Registered Companies", live: "/settings/legal-entities", m: "legal_entities", k: ["legal entities", "businesses", "companies", "kampuni"] },
     { t: "Users", live: "/settings/users", m: "users" },
     { t: "Roles and Permissions", live: "/settings/roles", m: "roles" },
     { t: "Approval Workflows", p: 3, live: "/finance/approvals", m: "finance", alias: true }, { t: "Products", p: 2, live: "/settings/products", m: "inventory" }, { t: "Payment Methods", p: 3 },
@@ -240,4 +243,11 @@ export function visibleNav(canAnywhere: (permission: string) => boolean): NavSec
     ...section,
     items: section.items.filter((item) => !!item.live && !item.alias && canAnywhere(`${item.module}.view`)),
   })).filter((section) => section.items.length > 0);
+}
+
+/** Text indexed by the command palette. Routes remain filtered by `visibleNav` first. */
+export function navSearchValue(section: NavSection, item: NavItem): string {
+  return [section.title, item.title, item.module, item.live, item.slug, ...(item.keywords ?? [])]
+    .filter(Boolean)
+    .join(" ");
 }

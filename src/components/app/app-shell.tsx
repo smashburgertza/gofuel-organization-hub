@@ -8,7 +8,7 @@ import {
 
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
-import { visibleNav, type NavItem, type NavSection } from "@/lib/nav";
+import { navSearchValue, visibleNav, type NavItem, type NavSection } from "@/lib/nav";
 import { useWorkspace } from "@/lib/workspace";
 import { useLanguage } from "@/lib/language-context";
 import { Brand } from "@/components/app/brand";
@@ -129,17 +129,18 @@ function SidebarNav({ collapsed, onExpand, onNavigate }: { collapsed: boolean; o
 function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const sections = useVisibleNav();
   const navigate = useNavigate();
+  const { t } = useLanguage();
   return (
     <CommandDialog open={open} onOpenChange={onOpenChange}>
-      <CommandInput placeholder="Search screens…" />
+      <CommandInput placeholder={t("searchScreens")} />
       <CommandList>
-        <CommandEmpty>No screen matches that search.</CommandEmpty>
+        <CommandEmpty>{t("noSearchResults")}</CommandEmpty>
         {sections.map((section) => (
           <CommandGroup key={section.slug} heading={section.title}>
             {section.items.map((item) => (
               <CommandItem
                 key={item.slug}
-                value={`${section.title} ${item.title}`}
+                value={navSearchValue(section, item)}
                 onSelect={() => {
                   onOpenChange(false);
                   if (item.live) void navigate({ to: item.live });
@@ -251,7 +252,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <button type="button" className="flex min-w-0 items-center gap-2 rounded-md border bg-background px-2.5 py-1.5 text-left hover:bg-secondary" aria-label="Switch organization">
                 <Building2 className="size-4 shrink-0 text-gold-deep" />
                 <span className="min-w-0">
-                  <span className="hidden text-[10px] leading-none text-muted-foreground sm:block">Organization</span>
+                  <span className="hidden text-[10px] leading-none text-muted-foreground sm:block">{t("organization")}</span>
                   <span className="block max-w-[120px] truncate text-[13px] font-semibold leading-tight sm:max-w-[200px]">{ws.org.name}</span>
                 </span>
                 <ChevronsUpDown className="size-3.5 shrink-0 text-muted-foreground" />
@@ -274,12 +275,12 @@ export function AppShell({ children }: { children: ReactNode }) {
           {ws.entities.length > 1 && (
             <div className="hidden xl:block">
               <Select value={ws.entityId ?? "all"} onValueChange={(v) => ws.setEntityId(v === "all" ? null : v)}>
-                <SelectTrigger className="h-9 w-[200px] bg-background text-[13px]" aria-label="Legal entity filter">
+                <SelectTrigger className="h-9 w-[200px] bg-background text-[13px]" aria-label={t("companyFilter")}>
                   <Landmark className="mr-1 size-4 shrink-0 text-gold-deep" />
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All legal entities ({ws.entities.length})</SelectItem>
+                  <SelectItem value="all">{t("allCompanies")} ({ws.entities.length})</SelectItem>
                   {ws.entities.map((e) => <SelectItem key={e.id} value={e.id}>{e.name}</SelectItem>)}
                 </SelectContent>
               </Select>
@@ -306,7 +307,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             aria-label="Search screens"
           >
             <Search className="size-4" />
-            <span className="hidden flex-1 text-left md:block">Search screens…</span>
+            <span className="hidden flex-1 text-left md:block">{t("searchScreens")}</span>
             <kbd className="hidden rounded border bg-secondary px-1.5 text-[10px] font-medium md:block">⌘K</kbd>
           </button>
 
@@ -315,10 +316,10 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Button variant="ghost" size="icon" className="xl:hidden shrink-0" aria-label="Filter stations and companies"><SlidersHorizontal /></Button>
             </PopoverTrigger>
             <PopoverContent align="end" className="w-72 space-y-3">
-              <p className="font-semibold">Business scope</p>
-              {ws.entities.length > 1 && <div className="space-y-1"><label className="text-xs text-muted-foreground">Legal entity</label><Select value={ws.entityId ?? "all"} onValueChange={(v) => ws.setEntityId(v === "all" ? null : v)}><SelectTrigger aria-label="Mobile legal entity filter"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All legal entities</SelectItem>{ws.entities.map((e) => <SelectItem key={e.id} value={e.id}>{e.name}</SelectItem>)}</SelectContent></Select></div>}
-              <div className="space-y-1"><label className="text-xs text-muted-foreground">Station</label><Select value={ws.stationId ?? "all"} onValueChange={(v) => ws.setStationId(v === "all" ? null : v)}><SelectTrigger aria-label="Mobile station filter"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All stations</SelectItem>{shellStations.map((st) => <SelectItem key={st.id} value={st.id}>{st.name}</SelectItem>)}</SelectContent></Select></div>
-              <Button className="w-full" onClick={() => setScopeOpen(false)}>Done</Button>
+              <p className="font-semibold">{t("businessScope")}</p>
+              {ws.entities.length > 1 && <div className="space-y-1"><label className="text-xs text-muted-foreground">{t("registeredCompany")}</label><Select value={ws.entityId ?? "all"} onValueChange={(v) => ws.setEntityId(v === "all" ? null : v)}><SelectTrigger aria-label={t("companyFilter")}><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">{t("allCompanies")}</SelectItem>{ws.entities.map((e) => <SelectItem key={e.id} value={e.id}>{e.name}</SelectItem>)}</SelectContent></Select></div>}
+              <div className="space-y-1"><label className="text-xs text-muted-foreground">{t("station")}</label><Select value={ws.stationId ?? "all"} onValueChange={(v) => ws.setStationId(v === "all" ? null : v)}><SelectTrigger aria-label={t("stationFilter")}><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">{t("allStations")}</SelectItem>{shellStations.map((st) => <SelectItem key={st.id} value={st.id}>{st.name}</SelectItem>)}</SelectContent></Select></div>
+              <Button className="w-full" onClick={() => setScopeOpen(false)}>{t("done")}</Button>
             </PopoverContent>
           </Popover>
           <Popover>
@@ -370,7 +371,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         )}
 
-        <div className="flex flex-wrap gap-x-3 gap-y-1 border-b bg-card px-3 py-2 text-xs text-muted-foreground md:hidden"><span>{ws.entities.find((e) => e.id === ws.entityId)?.name ?? "All legal entities"}</span><span>·</span><span>{shellStations.find((st) => st.id === ws.stationId)?.name ?? "All stations"}</span></div>
+        <div className="flex flex-wrap gap-x-3 gap-y-1 border-b bg-card px-3 py-2 text-xs text-muted-foreground md:hidden"><span>{ws.entities.find((e) => e.id === ws.entityId)?.name ?? t("allCompanies")}</span><span>·</span><span>{shellStations.find((st) => st.id === ws.stationId)?.name ?? t("allStations")}</span></div>
         <main className="flex-1 px-3 py-5 md:px-6">{children}</main>
         <nav aria-label="Mobile quick navigation" className="fixed inset-x-0 bottom-0 z-30 flex justify-around border-t bg-card pb-[env(safe-area-inset-bottom)] lg:hidden">
           <Link to={home} aria-current={pathname === home && !tasksActive ? "page" : undefined} className={cn("flex min-h-14 min-w-16 flex-col items-center justify-center gap-1 text-xs", pathname === home && !tasksActive ? "font-semibold text-gold-deep" : "text-muted-foreground")}><House className="size-5" />{t("home")}</Link>

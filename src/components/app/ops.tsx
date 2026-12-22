@@ -9,6 +9,10 @@ import { useWorkspace, type StationRow } from "@/lib/workspace";
 import { useLanguage } from "@/lib/language-context";
 import { EmptyState, ErrorState, errorMessage, StatusPill } from "@/components/app/page";
 import { Button } from "@/components/ui/button";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
+  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -134,6 +138,10 @@ export interface Field {
   show?: (values: Record<string, string>) => boolean;
 }
 
+export function formIsDirty(fields: Field[], values: Record<string, string>, initial: Record<string, string> = {}): boolean {
+  return fields.some((field) => (values[field.name] ?? "") !== (initial[field.name] ?? ""));
+}
+
 export function FormDialog({ open, onOpenChange, title, description, fields, initial, submitLabel, onSubmit, pending, wide }: {
   open: boolean; onOpenChange: (open: boolean) => void; title: string; description: string; fields: Field[];
   initial?: Record<string, string>; submitLabel?: string; onSubmit: (values: Record<string, string>) => void; pending: boolean; wide?: boolean;
@@ -141,11 +149,29 @@ export function FormDialog({ open, onOpenChange, title, description, fields, ini
   const { t } = useLanguage();
   const [values, setValues] = useState<Record<string, string>>(initial ?? {});
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
   useEffect(() => {
-    if (open) { setValues(initial ?? {}); setErrors({}); }
+    if (open) { setValues(initial ?? {}); setErrors({}); setConfirmDiscard(false); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
   const visible = fields.filter((f) => !f.show || f.show(values));
+  const dirty = formIsDirty(fields, values, initial);
+
+  useEffect(() => {
+    if (!open || !dirty) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty, open]);
+
+  function requestClose() {
+    if (pending) return;
+    if (dirty) setConfirmDiscard(true);
+    else onOpenChange(false);
+  }
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -170,8 +196,9 @@ export function FormDialog({ open, onOpenChange, title, description, fields, ini
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={cn("max-h-[92vh] overflow-y-auto", wide && "sm:max-w-2xl")}>
+    <>
+    <Dialog open={open} onOpenChange={(next) => next ? onOpenChange(true) : requestClose()}>
+      <DialogContent className={cn("max-h-[92vh] w-[calc(100vw-1rem)] overflow-y-auto sm:w-full", wide && "sm:max-w-2xl")}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
@@ -210,12 +237,25 @@ export function FormDialog({ open, onOpenChange, title, description, fields, ini
             })}
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" disabled={pending} className="min-h-12 sm:min-h-10" onClick={() => onOpenChange(false)}>{t("cancel")}</Button>
+            <Button type="button" variant="outline" disabled={pending} className="min-h-12 sm:min-h-10" onClick={requestClose}>{t("cancel")}</Button>
             <Button type="submit" className="min-h-12 sm:min-h-10" disabled={pending}>{pending ? t("saving") : submitLabel ?? t("save")}</Button>
           </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>
+    <AlertDialog open={confirmDiscard} onOpenChange={setConfirmDiscard}>
+      <AlertDialogContent className="w-[calc(100vw-1rem)] sm:w-full">
+        <AlertDialogHeader>
+          <AlertDialogTitle>{t("discardTitle")}</AlertDialogTitle>
+          <AlertDialogDescription>{t("discardDescription")}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>{t("keepEditing")}</AlertDialogCancel>
+          <AlertDialogAction onClick={() => { setConfirmDiscard(false); onOpenChange(false); }}>{t("discard")}</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+    </>
   );
 }
 

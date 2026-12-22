@@ -22,10 +22,10 @@ export const Route = createFileRoute("/")({
 });
 
 const PILLARS = [
-  { icon: Fuel, title: "Station operations", text: "Stations, legal entities and teams organised in one place, ready for shifts, meters and tanks." },
-  { icon: Landmark, title: "A real ledger", text: "Balanced double-entry journals per legal entity, with every figure traceable to its source." },
+  { icon: Fuel, title: "Station operations", text: "Stations, registered companies and teams organised in one place, ready for shifts, meters and tanks." },
+  { icon: Landmark, title: "A real ledger", text: "Balanced double-entry journals per registered company, with every figure traceable to its source." },
   { icon: BarChart3, title: "Owner visibility", text: "Revenue, profit, cash, stock value and debts across all stations, calculated from the ledger." },
-  { icon: ShieldCheck, title: "Control by design", text: "Role-based access by organization, legal entity and station, with an append-only audit trail." },
+  { icon: ShieldCheck, title: "Control by design", text: "Role-based access by organization, registered company and station, with an append-only audit trail." },
 ];
 
 function Landing() {
@@ -45,7 +45,7 @@ function Landing() {
           Every litre. Every shilling. <span className="text-primary">Every station.</span>
         </h1>
         <p className="mt-5 max-w-2xl text-base text-white/70 md:text-lg">
-          GoFuel AI gives petrol station owners complete visibility and financial control — from one station to a network of legal entities and branches.
+          GoFuel AI gives petrol station owners complete visibility and financial control — from one station to a network of registered companies and branches.
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
           <Button asChild size="lg"><Link to="/auth" search={{ mode: "signup" }}>Start with your organization</Link></Button>

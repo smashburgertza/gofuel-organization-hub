@@ -2,6 +2,11 @@ export type Language = "en" | "sw";
 
 export const messages = {
   home: ["Home", "Mwanzo"], tasks: ["Tasks", "Kazi"], search: ["Search", "Tafuta"], more: ["More", "Zaidi"],
+  searchScreens: ["Search screens…", "Tafuta sehemu…"], noSearchResults: ["No screen matches that search.", "Hakuna sehemu inayolingana na utafutaji huo."],
+  organization: ["Organization", "Shirika"], registeredCompany: ["Registered company", "Kampuni iliyosajiliwa"],
+  allCompanies: ["All companies", "Kampuni zote"], companyFilter: ["Company filter", "Chuja kwa kampuni"],
+  allStations: ["All stations", "Vituo vyote"], stationFilter: ["Station filter", "Chuja kwa kituo"],
+  businessScope: ["Business scope", "Eneo la biashara"], done: ["Done", "Imekamilika"],
   language: ["Language", "Lugha"], openShift: ["Open shift", "Fungua zamu"], closeShift: ["Close shift", "Funga zamu"],
   continueShift: ["Continue", "Endelea"], open: ["Open", "Fungua"], back: ["Back", "Rudi"], next: ["Next", "Endelea"],
   cancel: ["Cancel", "Ghairi"], opening: ["Opening…", "Inafungua…"], shift: ["Shift", "Zamu"], people: ["People", "Wafanyakazi"],
@@ -41,6 +46,9 @@ export const messages = {
   signedError: ["Enter a number; use a minus sign for a reduction", "Weka namba; tumia alama ya kutoa kwa punguzo"],
   integerError: ["Enter a whole number", "Weka namba kamili"],
   formError: ["Check the highlighted fields and try again.", "Kagua sehemu zilizoonyeshwa kisha jaribu tena."],
+  discardTitle: ["Discard your changes?", "Uache mabadiliko yako?"],
+  discardDescription: ["The information entered in this form has not been saved.", "Taarifa ulizoingiza kwenye fomu hii bado hazijahifadhiwa."],
+  keepEditing: ["Keep editing", "Endelea kuhariri"], discard: ["Discard changes", "Acha mabadiliko"],
 } as const;
 
 export type MessageKey = keyof typeof messages;

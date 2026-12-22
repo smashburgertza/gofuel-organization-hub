@@ -2,7 +2,7 @@ import { QueryClient } from "@tanstack/react-query";
 import { createRouter, rootRouteId } from "@tanstack/react-router";
 import { describe, expect, it } from "vitest";
 
-import { NAV, PHASE_NAMES, findNavItem, visibleNav } from "@/lib/nav";
+import { NAV, PHASE_NAMES, findNavItem, navSearchValue, visibleNav } from "@/lib/nav";
 import { routeTree } from "@/routeTree.gen";
 
 describe("navigation registry", () => {
@@ -84,5 +84,14 @@ describe("commercial navigation", () => {
     expect(sections.length).toBeGreaterThan(0);
     expect(sections.flatMap((section) => section.items).every((item) => item.module === "operations")).toBe(true);
     expect(visibleNav(() => false)).toEqual([]);
+  });
+  it("indexes permitted live screens by route, module and plain-language keywords", () => {
+    const sections = visibleNav(() => true);
+    const companies = sections.flatMap((section) => section.items.map((item) => ({ section, item })))
+      .find(({ item }) => item.live === "/settings/legal-entities");
+    expect(companies).toBeDefined();
+    expect(navSearchValue(companies!.section, companies!.item)).toContain("legal entities");
+    expect(navSearchValue(companies!.section, companies!.item)).toContain("kampuni");
+    expect(navSearchValue(companies!.section, companies!.item)).toContain("/settings/legal-entities");
   });
 });

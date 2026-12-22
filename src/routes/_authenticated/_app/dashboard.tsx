@@ -5,7 +5,7 @@ import {
 } from "recharts";
 import {
   Banknote, Coins, Droplets, Fuel, HandCoins, Landmark, LineChart, Sparkles, TrendingUp,
-  Truck,
+  Truck, ListChecks,
 } from "lucide-react";
 
 import { useWorkspace } from "@/lib/workspace";
@@ -30,6 +30,26 @@ const PIE_COLORS = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(-
 const axis = { fontSize: 11, fill: "var(--muted-foreground)" } as const;
 // Axis ticks are approximate scale marks, not figures.
 const tick = (v: number) => formatCompact(String(Math.round(v)), "");
+
+function SetupGuidance() {
+  const ws = useWorkspace();
+  if (ws.stations.length > 0 || !ws.canAnywhere("stations.view")) return null;
+  return (
+    <div className="mb-4 rounded-xl border border-gold/40 bg-accent/50 p-4 sm:p-5">
+      <div className="flex items-start gap-3">
+        <ListChecks className="mt-0.5 size-5 shrink-0 text-gold-deep" />
+        <div className="min-w-0">
+          <h2 className="font-semibold">Finish setting up your first station</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Add the station first, then confirm its products, tanks, pumps and operating settings before recording a shift.</p>
+          <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+            <Link to="/stations" className="inline-flex min-h-11 items-center justify-center rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground">Add or review stations</Link>
+            {ws.canAnywhere("inventory.view") && <Link to="/settings/products" className="inline-flex min-h-11 items-center justify-center rounded-md border bg-background px-4 text-sm font-semibold">Review fuel products</Link>}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 function DashboardPage() {
   const ws = useWorkspace();
@@ -57,15 +77,17 @@ function DashboardPage() {
     return (
       <div>
         <PageHeader section="Overview" title="Home" description="Your role-specific tasks and accessible station information." />
+        <SetupGuidance />
         <RoleHome profile={profile} />
       </div>
     );
   }
-  if (query.isError) return <div>{header}<RoleHome profile={profile} /><ErrorState message={errorMessage(query.error)} onRetry={() => void query.refetch()} /></div>;
+  if (query.isError) return <div>{header}<SetupGuidance /><RoleHome profile={profile} /><ErrorState message={errorMessage(query.error)} onRetry={() => void query.refetch()} /></div>;
   if (!query.data) {
     return (
       <div>
         {header}
+        <SetupGuidance />
         <RoleHome profile={profile} />
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4"><KpiSkeleton count={9} /></div>
         <div className="mt-4 grid gap-4 xl:grid-cols-2"><Skeleton className="h-72 rounded-xl" /><Skeleton className="h-72 rounded-xl" /></div>
@@ -89,6 +111,7 @@ function DashboardPage() {
   return (
     <div>
       {header}
+      <SetupGuidance />
       {profile !== "owner" && <RoleHome profile={profile} />}
       <OverviewMeta overview={o} scopeName={scope} />
 

@@ -36,4 +36,4 @@ The owner chose autopilot on 19 December 2026: phases follow each other without 
 - [ ] Not built: AI usage (Phase 5), connections and online payment (Phase 8–9), limited support role, support access to customer records (Phase 9)
 
 ## Next
-- [ ] Phase 4 — Procurement and Corporate Accounts (not started)
+- [ ] Phase 4 — Procurement and Corporate Accounts (backend not started; dependency order and scoped Lovable tasks in `docs/V1_DELIVERY_PLAN.md`)
