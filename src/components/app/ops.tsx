@@ -75,20 +75,25 @@ export function DecisionStatus({ status }: { status: string }) {
   return <StatusPill tone={tone}>{status.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase())}</StatusPill>;
 }
 
-/** Real connection state of this device. Nothing is stored offline: an entry exists only once the server has accepted it. */
-export function Connectivity() {
-  const [online, setOnline] = useState(() => navigator.onLine);
+export function useOnline() {
+  const [online, setOnline] = useState(false);
   useEffect(() => {
-    const on = () => setOnline(true);
-    const off = () => setOnline(false);
-    window.addEventListener("online", on);
-    window.addEventListener("offline", off);
-    return () => { window.removeEventListener("online", on); window.removeEventListener("offline", off); };
+    const update = () => setOnline(navigator.onLine);
+    window.addEventListener("online", update);
+    window.addEventListener("offline", update);
+    update();
+    return () => { window.removeEventListener("online", update); window.removeEventListener("offline", update); };
   }, []);
+  return online;
+}
+
+export function Connectivity() {
+  const online = useOnline();
+  const { t } = useLanguage();
   return (
     <span role="status" className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold", online ? "bg-success/10 text-success" : "bg-destructive/10 text-destructive")}>
       {online ? <Wifi className="size-3.5" /> : <WifiOff className="size-3.5" />}
-      {online ? "Online" : "Offline — nothing can be saved until the connection returns"}
+      {t(online ? "connected" : "offlineSubmit")}
     </span>
   );
 }
@@ -119,10 +124,11 @@ export function StationChooser({ title = "Choose a station" }: { title?: string 
 }
 
 /** Runs one checked action, shows the server's answer and refreshes operations data. */
-export function useAct<A>(fn: (args: A) => Promise<unknown>, success: string, after?: () => void) {
+export function useAct<A>(fn: (args: A) => Promise<unknown>, success: string, after?: () => void, networkMode?: "always") {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: fn,
+    ...(networkMode && { networkMode }),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["ops"] });
       toast.success(success);
