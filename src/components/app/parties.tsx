@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 
@@ -12,6 +13,8 @@ import { Amount, EntityChooser, JournalDialog, NotAllowed, useEntity } from "@/c
 import { ApprovalNote, CsvButton, DocStatus, MappingNotice, noneOption, pick, ReasonButton, useFinSetup } from "@/components/app/money";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 /** Accounts receivable (customers) or accounts payable (suppliers): what is owed by age, and each party's documents. */
 export function PartyLedger({ kind }: { kind: "customer" | "supplier" }) {
@@ -24,6 +27,8 @@ export function PartyLedger({ kind }: { kind: "customer" | "supplier" }) {
   const setup = useFinSetup();
   const [editing, setEditing] = useState<PartyRow | "new" | null>(null);
   const [open, setOpen] = useState<string | null>(null);
+  const [invoiceSearch, setInvoiceSearch] = useState("");
+  const [invoicesOnly, setInvoicesOnly] = useState(false);
   const [form, setForm] = useState<"invoice" | "credit_note" | "payment" | null>(null);
   const [key, setKey] = useState(newKey);
   const [journal, setJournal] = useState<string | null>(null);
@@ -33,6 +38,11 @@ export function PartyLedger({ kind }: { kind: "customer" | "supplier" }) {
   const statement = useQuery({ queryKey: ["ops", "money", "party", ws.org.id, open], enabled: allowed && !!open, queryFn: () => rpc<PartyStatement>("party_statement", { _org: ws.org.id, _party: open }) });
   const can = setup.data?.can ?? {};
   const done = () => { setForm(null); setKey(newKey()); };
+  function openStatement(id: string) {
+    setInvoiceSearch("");
+    setInvoicesOnly(false);
+    setOpen(id);
+  }
   const saveParty = useAct((v: Record<string, string>) => rpc("save_party", { _entity: entity?.id, _id: editing !== "new" && editing ? editing.id : null, _kind: kind, _name: v["name"], _tin: v["tin"] ?? "", _phone: v["phone"] ?? "",
     _email: v["email"] ?? "", _terms: Number(v["terms"] || "0"), _active: v["active"] === "yes" }), "Saved", () => setEditing(null));
   const saveDoc = useAct((v: Record<string, string>) => rpc("record_party_document", { _party: open, _doc_type: form, _date: v["date"], _due: v["due"] || null, _number: v["number"] ?? "", _description: v["description"], _amount: v["amount"],
@@ -81,7 +91,7 @@ export function PartyLedger({ kind }: { kind: "customer" | "supplier" }) {
                       <tbody>
                         {a.rows.map((r) => (
                           <tr key={r.party_id} className="border-b hover:bg-accent/40">
-                            <td className="px-4 py-2"><button type="button" className="text-left font-medium hover:underline" onClick={() => setOpen(r.party_id)}>{r.name}</button></td>
+                            <td className="px-4 py-2"><button type="button" className="text-left font-medium hover:underline" onClick={() => openStatement(r.party_id)}>{r.name}</button></td>
                             {[r.not_due, r.d30, r.d60, r.d90, r.older, r.unused, r.balance].map((v, i) => <td key={i} className="whitespace-nowrap px-4 py-2 text-right"><Amount value={v} blankZero={i < 6} /></td>)}
                           </tr>
                         ))}
@@ -100,26 +110,31 @@ export function PartyLedger({ kind }: { kind: "customer" | "supplier" }) {
             {(rows) => (
               <DataTable rows={rows} rowKey={(r) => r.id} empty={`No ${who} yet.`} minWidth={760}
                 columns={[
-                  { header: "Name", cell: (r) => <><button type="button" className="text-left font-medium hover:underline" onClick={() => setOpen(r.id)}>{r.name}</button>
+                  { header: "Name", cell: (r) => <><button type="button" className="text-left font-medium hover:underline" onClick={() => openStatement(r.id)}>{r.name}</button>
                     <div className="text-xs text-muted-foreground">{[r.tax_identification_number && `TIN ${r.tax_identification_number}`, r.phone, r.email].filter(Boolean).join(" · ")}</div></> },
                   { header: "Payment terms", cell: (r) => (r.payment_terms_days === 0 ? "On the invoice date" : `${r.payment_terms_days} days`) },
                   { header: "Status", cell: (r) => <><StatusPill tone={r.is_active ? "success" : "neutral"}>{r.is_active ? "In use" : "Switched off"}</StatusPill>{r.pending > 0 && <div className="mt-1 text-xs font-semibold text-warning">{formatCount(r.pending)} waiting for approval</div>}</> },
                   { header: "Balance", align: "right", cell: (r) => <Amount value={r.balance} /> },
-                  { header: "", align: "right", cell: (r) => <div className="flex justify-end gap-1.5"><Button size="sm" variant="outline" onClick={() => setOpen(r.id)}>Open</Button>{can[`${mod}.create`] && <Button size="sm" variant="ghost" onClick={() => setEditing(r)}>Edit</Button>}</div> },
+                  { header: "", align: "right", cell: (r) => <div className="flex justify-end gap-1.5"><Button size="sm" variant="outline" onClick={() => openStatement(r.id)}>Open</Button>{can[`${mod}.create`] && <Button size="sm" variant="ghost" onClick={() => setEditing(r)}>Edit</Button>}</div> },
                 ]} />
             )}
           </Loadable>
         </Panel>
         <Notice>{kind === "customer"
           ? "Corporate accounts, vehicles, drivers, credit limits and fuel authorizations belong to a later phase. Credit sales declared in station reports reach the customer debts account without a customer name, which is why part of the ledger balance can be \"not tied to a named customer\"."
-          : "Purchase orders and supplier price lists belong to a later phase. A supplier invoice for delivered fuel is recorded against \"Goods received not invoiced\", the account the delivery was posted to."}</Notice>
+          : <>A supplier invoice for delivered fuel is recorded against Goods received not invoiced, the account the delivery was posted to. {ws.canAnywhere("ledger.view") && <Link to="/finance/postings" search={{ deliveries: true }} className="font-semibold text-gold-deep hover:underline">Review delivery costs</Link>}</>}</Notice>
       </div>
 
       <Dialog open={!!open} onOpenChange={(o) => { if (!o) { setOpen(null); setForm(null); } }}>
         <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-4xl">
           <DialogHeader><DialogTitle>{statement.data?.name ?? ""}</DialogTitle><DialogDescription>Documents newest first. Posted documents are never edited; a correction is a reversal.</DialogDescription></DialogHeader>
           <Loadable query={statement}>
-            {(st) => (
+            {(st) => {
+              const term = invoiceSearch.trim().toLowerCase();
+              const documents = kind === "supplier" ? st.rows.filter((row) =>
+                (!invoicesOnly || row.doc_type === "invoice") &&
+                (!term || [row.number, row.description].some((value) => value?.toLowerCase().includes(term)))) : st.rows;
+              return (
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="text-sm">Balance <span className="ml-1 text-base font-bold tabular-nums">{formatMoney(st.balance, setup.data?.currency)}</span></div>
@@ -128,7 +143,20 @@ export function PartyLedger({ kind }: { kind: "customer" | "supplier" }) {
                     {can[kind === "customer" ? "customers.post" : "suppliers.create"] && <Button size="sm" variant="outline" onClick={() => setForm("payment")}>{kind === "customer" ? "Payment received" : "Payment to supplier"}</Button>}
                   </div>
                 </div>
-                <DataTable rows={st.rows} rowKey={(r) => r.id} empty="No document yet." minWidth={820}
+                {kind === "supplier" && (
+                  <div className="space-y-2">
+                    <Label htmlFor="supplier-document-search">Find supplier documents</Label>
+                    <Input id="supplier-document-search" type="search" className="max-w-md" autoComplete="off"
+                      placeholder="Document number or description" value={invoiceSearch} onChange={(event) => setInvoiceSearch(event.target.value)} />
+                    <label className="flex min-h-10 items-center gap-2 text-sm">
+                      <input type="checkbox" checked={invoicesOnly} onChange={(event) => setInvoicesOnly(event.target.checked)} />
+                      Invoices only
+                    </label>
+                    <p role="status" className="text-xs text-muted-foreground">Showing {documents.length} of {st.rows.length} loaded documents</p>
+                  </div>
+                )}
+                <div className="p-4">
+                <DataTable rows={documents} rowKey={(r) => r.id} empty={st.rows.length ? "No documents match these filters." : "No document yet."} minWidth={820}
                   columns={[
                     { header: "Date", cell: (r) => <>{formatDate(r.doc_date)}{r.due_date && <div className="text-xs text-muted-foreground">due {formatDate(r.due_date)}</div>}</> },
                     { header: "Document", cell: (r) => <><div className="font-medium">{DOC_TYPE[r.doc_type] ?? r.doc_type}{r.number ? ` ${r.number}` : ""}</div><div className="text-xs text-muted-foreground">{r.description}</div></> },
@@ -142,8 +170,10 @@ export function PartyLedger({ kind }: { kind: "customer" | "supplier" }) {
                       : r.status === "posted" && !r.from_expense && can[`${mod}.reverse`] ? <ReasonButton label="Reverse" title="Reverse this document" description="A reversal journal is posted today. The original stays in the ledger." pending={reverse.isPending} onSubmit={(reason) => reverse.mutate({ id: r.id, reason })} variant="ghost" />
                       : null) },
                   ]} />
+                </div>
               </div>
-            )}
+              );
+            }}
           </Loadable>
         </DialogContent>
       </Dialog>
