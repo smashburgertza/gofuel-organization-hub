@@ -79,6 +79,7 @@ function Deliveries() {
         </Panel>
       </div>
       <FormDialog wide open={open} onOpenChange={setOpen} title="Record a delivery" pending={record.isPending} submitLabel="Record delivery"
+        smartScan={{ kind: "delivery" }}
         description="Enter the readings as measured. For a dip tank enter heights in mm. Leave a time empty only if it was not noted; the delivery is then marked not verified."
         initial={initial}
         onSubmit={(v) => record.mutate(v)}

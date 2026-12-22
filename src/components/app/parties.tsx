@@ -235,6 +235,7 @@ export function PartyLedger({ kind }: { kind: "customer" | "supplier" }) {
           { name: "active", label: "Status", type: "select", required: true, options: [{ value: "yes", label: "In use" }, { value: "no", label: "Switched off" }] }]}
         onSubmit={(v) => saveParty.mutate(v)} />
       <FormDialog open={form === "invoice" || form === "credit_note"} onOpenChange={(o) => !o && setForm(null)} pending={saveDoc.isPending} wide
+        {...(kind === "supplier" && form === "invoice" ? { smartScan: { kind: "supplierInvoice" as const, currency: setup.data?.currency } } : {})}
         title={`${form === "credit_note" ? "Credit note" : "Invoice"}: ${statement.data?.name ?? ""}`} description="Posted to the ledger when you save. The amount includes tax when a tax code is chosen." submitLabel="Post"
         initial={{ date: setup.data?.today ?? "", tax_code: "none", station: "none", invoice: "none" }}
         fields={[

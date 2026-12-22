@@ -9,6 +9,8 @@ import { useWorkspace, type StationRow } from "@/lib/workspace";
 import { useLanguage } from "@/lib/language-context";
 import { EmptyState, ErrorState, errorMessage, StatusPill } from "@/components/app/page";
 import { Button } from "@/components/ui/button";
+import { SmartScanReview } from "@/components/app/smart-scan-review";
+import type { ScanKind } from "@/lib/smart-scan";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -142,9 +144,10 @@ export function formIsDirty(fields: Field[], values: Record<string, string>, ini
   return fields.some((field) => (values[field.name] ?? "") !== (initial[field.name] ?? ""));
 }
 
-export function FormDialog({ open, onOpenChange, title, description, fields, initial, submitLabel, onSubmit, pending, wide }: {
+export function FormDialog({ open, onOpenChange, title, description, fields, initial, submitLabel, onSubmit, pending, wide, smartScan }: {
   open: boolean; onOpenChange: (open: boolean) => void; title: string; description: string; fields: Field[];
   initial?: Record<string, string>; submitLabel?: string; onSubmit: (values: Record<string, string>) => void; pending: boolean; wide?: boolean;
+  smartScan?: { kind: ScanKind; currency?: string | undefined };
 }) {
   const { t } = useLanguage();
   const [values, setValues] = useState<Record<string, string>>(initial ?? {});
@@ -171,6 +174,25 @@ export function FormDialog({ open, onOpenChange, title, description, fields, ini
     if (pending) return;
     if (dirty) setConfirmDiscard(true);
     else onOpenChange(false);
+  }
+
+  function fillBlank(suggestions: Record<string, string>) {
+    if (pending) return;
+    const entries = Object.entries(suggestions).filter(([name]) =>
+      !values[name]?.trim() && visible.some((field) => field.name === name));
+    if (entries.length === 0) return;
+    setValues((current) => {
+      const next = { ...current };
+      for (const [name, value] of entries) {
+        if (!next[name]?.trim()) next[name] = value;
+      }
+      return next;
+    });
+    setErrors((current) => {
+      const next = { ...current };
+      for (const [name] of entries) delete next[name];
+      return next;
+    });
   }
 
   function submit(e: FormEvent) {
@@ -204,6 +226,7 @@ export function FormDialog({ open, onOpenChange, title, description, fields, ini
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="space-y-3" noValidate aria-busy={pending}>
+          {open && smartScan && <SmartScanReview {...smartScan} values={values} fillBlank={fillBlank} disabled={pending} />}
           {Object.keys(errors).length > 0 && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{t("formError")}</p>}
           <div className={cn("grid gap-3", wide && "sm:grid-cols-2")}>
             {visible.map((f) => {
