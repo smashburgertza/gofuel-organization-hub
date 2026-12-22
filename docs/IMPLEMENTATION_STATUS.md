@@ -2,6 +2,12 @@
 
 Last updated: 22 December 2026 (UX foundation)
 
+## Accounting approval queue UX (22 December 2026)
+
+On the development branch: responsive approval records, explicit registered-company scope, search by description/person/station, and filters for all records, records ready for the signed-in member's decision, records ready to post, and records without an available action. Dashboard task links open the matching filter. The UI preserves exact decimal amounts and the RPC's per-record flags; unsupported subjects, inconsistent states and self-approval never expose a decision button. No database, approval policy, generated files, or live app changes were made.
+
+Verification: 54 frontend tests (including six new approval-queue tests), TypeScript and production build; signed-in operational and accounting tests remain unverified in this workspace. See the open Phase 1 launch gates below. Phase 4 procurement and corporate credit still depend on Lovable-owned backend work; no Lovable credits were consumed by this change.
+
 ## UX foundation (22 December 2026)
 
 The development branch now limits navigation and search to implemented screens the member may view, indexes those screens by route, module, plain-language aliases and selected Kiswahili terms, and uses "registered company" in the main user-facing scope controls. The shared operational and financial form dialog now warns before discarding edited values, protects browser close/reload, prevents closure while saving, and fits narrow phone viewports. New organizations receive a concrete first-station setup guide; the onboarding page explains the next three setup steps. Core shell, search, scope and form controls have English/Kiswahili labels.
