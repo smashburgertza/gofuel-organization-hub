@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { visibleNav, type NavItem, type NavSection } from "@/lib/nav";
 import { useWorkspace } from "@/lib/workspace";
 import { homeProfile } from "@/lib/home";
+import { useLanguage } from "@/lib/language-context";
 import { Brand } from "@/components/app/brand";
 import { SupportDialog } from "@/components/app/support-dialog";
 import { Button } from "@/components/ui/button";
@@ -176,6 +177,7 @@ export function useSignOut() {
 
 export function AppShell({ children }: { children: ReactNode }) {
   const ws = useWorkspace();
+  const { language, setLanguage, t } = useLanguage();
   const signOut = useSignOut();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -356,6 +358,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </DropdownMenuItem>
               )}
               {!ws.org.isDemo && <DropdownMenuItem onSelect={() => setSupportOpen(true)}><LifeBuoy /> Contact support</DropdownMenuItem>}
+              <DropdownMenuLabel>{t("language")}</DropdownMenuLabel>
+              <DropdownMenuItem onSelect={() => setLanguage("en")}>English {language === "en" && <Check className="ml-auto size-4" />}</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => setLanguage("sw")}>Kiswahili {language === "sw" && <Check className="ml-auto size-4" />}</DropdownMenuItem>
+              <DropdownMenuSeparator />
               <DropdownMenuItem onSelect={() => void signOut()}><LogOut /> Sign out</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -370,10 +376,10 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="flex flex-wrap gap-x-3 gap-y-1 border-b bg-card px-3 py-2 text-xs text-muted-foreground md:hidden"><span>{ws.entities.find((e) => e.id === ws.entityId)?.name ?? "All legal entities"}</span><span>·</span><span>{shellStations.find((st) => st.id === ws.stationId)?.name ?? "All stations"}</span></div>
         <main className="flex-1 px-3 py-5 md:px-6">{children}</main>
         <nav aria-label="Mobile quick navigation" className="fixed inset-x-0 bottom-0 z-30 flex justify-around border-t bg-card pb-[env(safe-area-inset-bottom)] lg:hidden">
-          <Link to={home} aria-current={pathname === home ? "page" : undefined} className={cn("flex min-h-14 min-w-16 flex-col items-center justify-center gap-1 text-xs", pathname === home ? "font-semibold text-gold-deep" : "text-muted-foreground")}><House className="size-5" />Home</Link>
-          {tasks && <Link to={tasks} aria-current={pathname === tasks ? "page" : undefined} className={cn("flex min-h-14 min-w-16 flex-col items-center justify-center gap-1 text-xs", pathname === tasks ? "font-semibold text-gold-deep" : "text-muted-foreground")}><ClipboardList className="size-5" />Tasks</Link>}
-          <button type="button" onClick={() => setPaletteOpen(true)} className="flex min-h-14 min-w-16 flex-col items-center justify-center gap-1 text-xs text-muted-foreground"><Search className="size-5" />Search</button>
-          <button type="button" onClick={() => setMobileOpen(true)} className="flex min-h-14 min-w-16 flex-col items-center justify-center gap-1 text-xs text-muted-foreground"><Menu className="size-5" />More</button>
+          <Link to={home} aria-current={pathname === home ? "page" : undefined} className={cn("flex min-h-14 min-w-16 flex-col items-center justify-center gap-1 text-xs", pathname === home ? "font-semibold text-gold-deep" : "text-muted-foreground")}><House className="size-5" />{t("home")}</Link>
+          {tasks && <Link to={tasks} aria-current={pathname === tasks ? "page" : undefined} className={cn("flex min-h-14 min-w-16 flex-col items-center justify-center gap-1 text-xs", pathname === tasks ? "font-semibold text-gold-deep" : "text-muted-foreground")}><ClipboardList className="size-5" />{t("tasks")}</Link>}
+          <button type="button" onClick={() => setPaletteOpen(true)} className="flex min-h-14 min-w-16 flex-col items-center justify-center gap-1 text-xs text-muted-foreground"><Search className="size-5" />{t("search")}</button>
+          <button type="button" onClick={() => setMobileOpen(true)} className="flex min-h-14 min-w-16 flex-col items-center justify-center gap-1 text-xs text-muted-foreground"><Menu className="size-5" />{t("more")}</button>
         </nav>
         <SupportDialog orgId={ws.org.id} open={supportOpen} onOpenChange={setSupportOpen} />
       </div>
