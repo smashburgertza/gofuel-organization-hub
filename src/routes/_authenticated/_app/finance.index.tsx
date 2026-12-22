@@ -5,7 +5,8 @@ import { ArrowRight, BarChart3, ChevronRight, Coins, Fuel, Landmark, Layers, Sca
 
 import { useWorkspace } from "@/lib/workspace";
 import { BASIS_LABEL, currentMonth, headline, overviewQuery, validateMonthSearch, type Overview } from "@/lib/overview";
-import { businessToday, monthLabel, monthRange } from "@/lib/dates";
+import { businessToday, monthLabel, monthRange, recentMonths } from "@/lib/dates";
+import { forecastReferenceMonth } from "@/lib/forecast-plan";
 import { chartValue, formatCompact, formatMoney, formatPct, isNegative } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { pageHead } from "@/lib/head";
@@ -14,12 +15,13 @@ import { MonthPicker } from "@/components/app/month-picker";
 import { OverviewMeta, scopeName } from "@/components/app/overview-meta";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CfoDashboard } from "@/components/app/cfo-dashboard";
+import { ForecastPlan } from "@/components/app/forecast-plan";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_authenticated/_app/finance/")({
-  validateSearch: (search: Record<string, unknown>): { month?: string; view?: "cfo" } => ({
+  validateSearch: (search: Record<string, unknown>): { month?: string; view?: "cfo" | "forecast" } => ({
     ...validateMonthSearch(search),
-    ...(search["view"] === "cfo" ? { view: "cfo" } : {}),
+    ...(search["view"] === "cfo" || search["view"] === "forecast" ? { view: search["view"] } : {}),
   }),
   head: () => pageHead("Finance Dashboard", "Consolidated financial performance from the general ledger: profit, cash, debts and station results."),
   component: FinancePage,
@@ -33,8 +35,10 @@ function FinancePage() {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
   const tz = ws.org.timezone;
-  const month = search.month ?? currentMonth(tz);
-  const { from, to } = monthRange(month, businessToday(new Date(), tz));
+  const today = businessToday(new Date(), tz);
+  const forecast = search.view === "forecast";
+  const month = forecast ? forecastReferenceMonth(search.month, today) : search.month ?? currentMonth(tz);
+  const { from, to } = monthRange(month, today);
   const allowed = ws.canAnywhere("finance.view");
   const cfo = search.view === "cfo";
   const query = useQuery({ ...overviewQuery(ws.org.id, from, to, ws.entityId, ws.stationId), enabled: allowed });
@@ -42,9 +46,9 @@ function FinancePage() {
 
   const header = (
     <PageHeader
-      section={cfo ? "GoFuel Intelligence" : "Finance and Accounting"}
-      title={cfo ? "CFO Dashboard" : "Finance Dashboard"}
-      description={cfo
+      section={cfo || forecast ? "GoFuel Intelligence" : "Finance and Accounting"}
+      title={forecast ? "Forecast Planning" : cfo ? "CFO Dashboard" : "Finance Dashboard"}
+      description={forecast ? `Plan revenue and fuel volume for ${scope} using a completed calendar month as a reference.` : cfo
         ? `Profit, cash and outstanding balances for ${scope}, based on posted journals.`
         : `Financial performance for ${scope}. Every figure is calculated in the ledger.`}
       actions={allowed && <>
@@ -53,10 +57,14 @@ function FinancePage() {
             {cfo ? "Finance dashboard" : "CFO dashboard"}
           </Link>
         </Button>
+        {!forecast && <Button asChild variant="outline">
+          <Link to="/finance" search={{ ...validateMonthSearch(search), view: "forecast" }}>Forecast planning</Link>
+        </Button>}
         {cfo && ws.can("audit.view") && <Button asChild variant="outline">
           <Link to="/audit/logs" search={{ view: "auditor" }}>Auditor dashboard</Link>
         </Button>}
-        <MonthPicker value={month} onChange={(m) => void navigate({ search: (prev) => ({ ...prev, month: m }) })} />
+        <MonthPicker value={month} onChange={(m) => void navigate({ search: (prev) => ({ ...prev, month: m }) })}
+          {...(forecast ? { months: recentMonths(13, today).slice(1), label: "Reference month" } : {})} />
       </>}
     />
   );
@@ -74,6 +82,13 @@ function FinancePage() {
   }
 
   const o = query.data;
+  if (forecast) return (
+    <div>
+      {header}
+      <OverviewMeta overview={o} scopeName={scope} />
+      <ForecastPlan key={JSON.stringify([ws.org.id, ws.entityId, ws.stationId, month])} overview={o} currentMonth={today.slice(0, 7)} />
+    </div>
+  );
   if (cfo) return <div>{header}<OverviewMeta overview={o} scopeName={scope} /><CfoDashboard overview={o} canViewLedger={ws.canAnywhere("ledger.view")} /></div>;
   const cur = o.scope.currency;
   const head = headline(o);
