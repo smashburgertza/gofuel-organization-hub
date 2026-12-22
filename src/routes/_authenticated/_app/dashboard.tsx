@@ -239,11 +239,12 @@ function DashboardPage() {
           )}
         </Panel>
 
-        <Panel title="AI executive briefing" description="Daily summary, risks and recommended actions">
-          <div className="flex h-full min-h-40 flex-col items-center justify-center rounded-lg border border-dashed px-6 py-8 text-center">
+        <Panel title="CFO dashboard" description="Review profit, cash, customer receivables and supplier payables.">
+          <div className="flex h-full min-h-40 flex-col items-center justify-center gap-3 rounded-lg border px-6 py-8 text-center">
             <Sparkles className="size-6 text-gold-deep" />
-            <p className="mt-2 text-sm font-semibold">Not available yet</p>
-            <p className="mt-1 max-w-sm text-xs text-muted-foreground">The briefing is written by GoFuel Intelligence from verified records. It arrives in Phase 5 and is never simulated.</p>
+            <Link to="/finance" search={{ view: "cfo", month }} className="inline-flex min-h-11 items-center rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground">
+              Open CFO dashboard
+            </Link>
           </div>
         </Panel>
       </div>

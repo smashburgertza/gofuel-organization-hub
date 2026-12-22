@@ -13,9 +13,14 @@ import { EmptyState, ErrorState, errorMessage, KpiCard, KpiSkeleton, PageHeader,
 import { MonthPicker } from "@/components/app/month-picker";
 import { OverviewMeta, scopeName } from "@/components/app/overview-meta";
 import { Skeleton } from "@/components/ui/skeleton";
+import { CfoDashboard } from "@/components/app/cfo-dashboard";
+import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_authenticated/_app/finance/")({
-  validateSearch: validateMonthSearch,
+  validateSearch: (search: Record<string, unknown>): { month?: string; view?: "cfo" } => ({
+    ...validateMonthSearch(search),
+    ...(search["view"] === "cfo" ? { view: "cfo" } : {}),
+  }),
   head: () => pageHead("Finance Dashboard", "Consolidated financial performance from the general ledger: profit, cash, debts and station results."),
   component: FinancePage,
 });
@@ -31,15 +36,25 @@ function FinancePage() {
   const month = search.month ?? currentMonth(tz);
   const { from, to } = monthRange(month, businessToday(new Date(), tz));
   const allowed = ws.canAnywhere("finance.view");
+  const cfo = search.view === "cfo";
   const query = useQuery({ ...overviewQuery(ws.org.id, from, to, ws.entityId, ws.stationId), enabled: allowed });
   const scope = scopeName(ws);
 
   const header = (
     <PageHeader
-      section="Finance and Accounting"
-      title="Finance Dashboard"
-      description={`Financial performance for ${scope}. Every figure is calculated in the ledger.`}
-      actions={<MonthPicker value={month} onChange={(m) => void navigate({ search: { month: m } })} />}
+      section={cfo ? "GoFuel Intelligence" : "Finance and Accounting"}
+      title={cfo ? "CFO Dashboard" : "Finance Dashboard"}
+      description={cfo
+        ? `Profit, cash and outstanding balances for ${scope}, based on posted journals.`
+        : `Financial performance for ${scope}. Every figure is calculated in the ledger.`}
+      actions={allowed && <>
+        <Button asChild variant="outline">
+          <Link to="/finance" search={{ ...validateMonthSearch(search), ...(cfo ? {} : { view: "cfo" }) }}>
+            {cfo ? "Finance dashboard" : "CFO dashboard"}
+          </Link>
+        </Button>
+        <MonthPicker value={month} onChange={(m) => void navigate({ search: (prev) => ({ ...prev, month: m }) })} />
+      </>}
     />
   );
 
@@ -56,6 +71,7 @@ function FinancePage() {
   }
 
   const o = query.data;
+  if (cfo) return <div>{header}<OverviewMeta overview={o} scopeName={scope} /><CfoDashboard overview={o} canViewLedger={ws.canAnywhere("ledger.view")} /></div>;
   const cur = o.scope.currency;
   const head = headline(o);
   const range = { from, to };
