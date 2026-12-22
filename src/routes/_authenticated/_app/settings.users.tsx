@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Copy, Plus, UserPlus, X } from "lucide-react";
 import { toast } from "sonner";
@@ -7,6 +7,7 @@ import { z } from "zod";
 
 import { supabase } from "@/integrations/supabase/client";
 import { useWorkspace } from "@/lib/workspace";
+import { canViewShiftCrew } from "@/lib/shift-crew";
 import { formatDateTime } from "@/lib/format";
 import { pageHead } from "@/lib/head";
 import { EmptyState, ErrorState, errorMessage, PageHeader, Panel, StatusPill } from "@/components/app/page";
@@ -37,6 +38,9 @@ function UsersPage() {
   const ws = useWorkspace();
   const queryClient = useQueryClient();
   const canManage = ws.can("users.manage");
+  const canReviewCrew = canViewShiftCrew(ws.canAnywhere);
+  const [memberSearch, setMemberSearch] = useState("");
+  const [memberStatus, setMemberStatus] = useState("all");
   const [dialog, setDialog] = useState<null | { kind: "invite" } | { kind: "role"; memberId: string; name: string }>(null);
   const [link, setLink] = useState<string | null>(null);
   const roles = useRoles(ws.org.id);
@@ -88,22 +92,44 @@ function UsersPage() {
   const scopeName = (entityId: string | null, stationId: string | null) =>
     stationId ? (ws.stations.find((s) => s.id === stationId)?.name ?? "One station")
       : entityId ? (ws.entities.find((e) => e.id === entityId)?.name ?? "One legal entity") : "Whole organization";
+  const term = memberSearch.trim().toLowerCase();
+  const filteredMembers = members.data?.filter((member) =>
+    (memberStatus === "all" || member.status === memberStatus) &&
+    (!term || [member.profiles?.full_name, member.profiles?.email].some((value) => value?.toLowerCase().includes(term))));
 
   return (
     <div>
       <PageHeader
         section="Settings"
         title="Users"
-        description="Roles can cover the whole organization, one legal entity or one station."
-        actions={canManage ? <Button onClick={() => setDialog({ kind: "invite" })}><UserPlus /> Invite person</Button> : undefined}
+        description="Review team accounts and their access to the organization, registered companies or stations."
+        actions={<>
+          {canReviewCrew && <Button asChild variant="outline"><Link to="/operations/shifts" search={{ view: "crew" }}>Review shift crew</Link></Button>}
+          {canManage && <Button onClick={() => setDialog({ kind: "invite" })}><UserPlus /> Invite person</Button>}
+        </>}
       />
 
-      {members.isError ? <ErrorState message={errorMessage(members.error)} onRetry={() => void members.refetch()} /> : !members.data ? (
+      {members.isError ? <ErrorState message={errorMessage(members.error)} onRetry={() => void members.refetch()} /> : !members.data || !filteredMembers ? (
         <div className="space-y-2">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-14" />)}</div>
       ) : (
-        <Panel title="Members" description={`${members.data.length} ${members.data.length === 1 ? "person" : "people"}`}>
+        <Panel title="Team directory" description="GoFuel accounts and their access status.">
+          <div className="mb-3 flex flex-wrap items-end gap-3">
+            <div className="w-full space-y-1 sm:max-w-sm">
+              <Label htmlFor="member-search">Find a team member</Label>
+              <Input id="member-search" type="search" placeholder="Name or email" value={memberSearch} onChange={(event) => setMemberSearch(event.target.value)} />
+            </div>
+            <div className="min-w-40 space-y-1">
+              <Label htmlFor="member-status">Account status</Label>
+              <Select value={memberStatus} onValueChange={setMemberStatus}>
+                <SelectTrigger id="member-status"><SelectValue /></SelectTrigger>
+                <SelectContent><SelectItem value="all">All accounts</SelectItem><SelectItem value="active">Active</SelectItem><SelectItem value="suspended">Suspended</SelectItem></SelectContent>
+              </Select>
+            </div>
+          </div>
+          <p role="status" className="text-xs text-muted-foreground">Showing {filteredMembers.length} of {members.data.length} accounts</p>
+          {filteredMembers.length === 0 && <p className="py-4 text-sm text-muted-foreground">No team accounts match these filters.</p>}
           <ul className="divide-y">
-            {members.data.map((m) => {
+            {filteredMembers.map((m) => {
               const self = m.user_id === ws.user.id;
               return (
                 <li key={m.id} className="grid gap-2 py-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_auto] md:items-center">
@@ -122,8 +148,12 @@ function UsersPage() {
                       </span>
                     ))}
                   </div>
-                  <div className="flex items-center gap-2 md:justify-end">
+                  <div className="flex flex-wrap items-center gap-2 md:justify-end">
                     <StatusPill tone={m.status === "active" ? "success" : "danger"}>{m.status === "active" ? "Active" : "Suspended"}</StatusPill>
+                    {canReviewCrew && <Button asChild variant="ghost" size="sm">
+                      <Link to="/operations/shifts" search={{ view: "crew", member: m.id }}
+                        aria-label={`View assigned shifts for ${m.profiles?.full_name || m.profiles?.email || "member"}`}>Assigned shifts</Link>
+                    </Button>}
                     {canManage && (
                       <>
                         <Button variant="outline" size="sm" onClick={() => setDialog({ kind: "role", memberId: m.id, name: m.profiles?.full_name || m.profiles?.email || "member" })}><Plus /> Role</Button>
