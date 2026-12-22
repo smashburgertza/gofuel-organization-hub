@@ -233,3 +233,11 @@ export function findNavItem(sectionSlug: string, itemSlug: string): { section: N
   const item = sec?.items.find((i) => i.slug === itemSlug);
   return sec && item ? { section: sec, item } : null;
 }
+
+/** Only implemented screens the member may view; the roadmap registry remains intact. */
+export function visibleNav(canAnywhere: (permission: string) => boolean): NavSection[] {
+  return NAV.map((section) => ({
+    ...section,
+    items: section.items.filter((item) => !!item.live && !item.alias && canAnywhere(`${item.module}.view`)),
+  })).filter((section) => section.items.length > 0);
+}
