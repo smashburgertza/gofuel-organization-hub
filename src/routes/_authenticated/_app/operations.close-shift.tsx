@@ -3,6 +3,7 @@ import { PlayCircle } from "lucide-react";
 
 import { pageHead } from "@/lib/head";
 import { useWorkspace } from "@/lib/workspace";
+import { useLanguage } from "@/lib/language-context";
 import { PageHeader, Panel } from "@/components/app/page";
 import { Connectivity, Notice } from "@/components/app/ops";
 import { ShiftTable, useShifts } from "@/components/app/shift-table";
@@ -15,14 +16,15 @@ export const Route = createFileRoute("/_authenticated/_app/operations/close-shif
 
 function CloseShift() {
   const ws = useWorkspace();
+  const { t } = useLanguage();
   const query = useShifts({ statuses: ["open", "closing", "correction_requested"] });
   return (
     <div>
-      <PageHeader section="Fuel Operations" title="Close Shift" description="Choose a shift to enter closing readings, cash and explanations, review the calculation and submit."
-        actions={<><Connectivity />{ws.canAnywhere("operations.create") && <Button asChild variant="outline"><Link to="/operations/open-shift"><PlayCircle /> Open shift</Link></Button>}</>} />
+      <PageHeader section="Fuel Operations" title={t("closeShift")} description={t("closingIntro")}
+        actions={<><Connectivity />{ws.canAnywhere("operations.create") && <Button asChild variant="outline"><Link to="/operations/open-shift"><PlayCircle /> {t("openShift")}</Link></Button>}</>} />
       <div className="space-y-3">
-        <Notice>What you enter is saved on the server as you go, so you can leave and come back. A report counts only after you submit it.</Notice>
-        <Panel><ShiftTable query={query} empty="No shift is open at the stations you can see." action="Continue" /></Panel>
+        <Notice>{t("closingNotice")}</Notice>
+        <Panel><ShiftTable query={query} empty={t("noShifts")} action="Continue" /></Panel>
       </div>
     </div>
   );
