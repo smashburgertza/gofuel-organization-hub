@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 
 import { useWorkspace } from "@/lib/workspace";
+import { hasOverdueReceivables, isOverdueInvoice } from "@/lib/credit-review";
 import { DOC_TYPE, type Aging, type PartyRow, type PartyStatement } from "@/lib/money";
 import { newKey, rpc } from "@/lib/ops";
 import { formatCount, formatDate, formatMoney } from "@/lib/format";
@@ -15,6 +16,12 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { cn } from "@/lib/utils";
+
+const AGING_COLUMNS = [
+  ["not_due", "Not due"], ["d30", "1–30 days"], ["d60", "31–60 days"],
+  ["d90", "61–90 days"], ["older", "Over 90 days"], ["unused", "Unused payments and credits"], ["balance", "Balance"],
+] as const;
 
 /** Accounts receivable (customers) or accounts payable (suppliers): what is owed by age, and each party's documents. */
 export function PartyLedger({ kind }: { kind: "customer" | "supplier" }) {
@@ -29,6 +36,9 @@ export function PartyLedger({ kind }: { kind: "customer" | "supplier" }) {
   const [open, setOpen] = useState<string | null>(null);
   const [invoiceSearch, setInvoiceSearch] = useState("");
   const [invoicesOnly, setInvoicesOnly] = useState(false);
+  const [overdueInvoicesOnly, setOverdueInvoicesOnly] = useState(false);
+  const [customerSearch, setCustomerSearch] = useState("");
+  const [overdueCustomersOnly, setOverdueCustomersOnly] = useState(false);
   const [form, setForm] = useState<"invoice" | "credit_note" | "payment" | null>(null);
   const [key, setKey] = useState(newKey);
   const [journal, setJournal] = useState<string | null>(null);
@@ -41,6 +51,7 @@ export function PartyLedger({ kind }: { kind: "customer" | "supplier" }) {
   function openStatement(id: string) {
     setInvoiceSearch("");
     setInvoicesOnly(false);
+    setOverdueInvoicesOnly(false);
     setOpen(id);
   }
   const saveParty = useAct((v: Record<string, string>) => rpc("save_party", { _entity: entity?.id, _id: editing !== "new" && editing ? editing.id : null, _kind: kind, _name: v["name"], _tin: v["tin"] ?? "", _phone: v["phone"] ?? "",
@@ -72,7 +83,13 @@ export function PartyLedger({ kind }: { kind: "customer" | "supplier" }) {
       <div className="space-y-4">
         {setup.data && <MappingNotice confirmed={setup.data.mapping_confirmed} />}
         <Loadable query={aging}>
-          {(a) => (
+          {(a) => {
+            const customer = kind === "customer";
+            const term = customerSearch.trim().toLowerCase();
+            const rows = customer ? a.rows.filter((row) =>
+              row.name.toLowerCase().includes(term) && (!overdueCustomersOnly || hasOverdueReceivables(row))) : a.rows;
+            const filtered = customer && (term !== "" || overdueCustomersOnly);
+            return (
             <>
               <div className="grid gap-3 sm:grid-cols-3">
                 <Stat label={kind === "customer" ? "Owed by named customers" : "Owed to named suppliers"} value={formatMoney(a.totals.balance, a.currency)} note={`As at ${formatDate(a.as_of)}`} />
@@ -80,30 +97,60 @@ export function PartyLedger({ kind }: { kind: "customer" | "supplier" }) {
                 <Stat label={`Not tied to a named ${who}`} value={formatMoney(a.totals.not_assigned, a.currency)} {...(/[1-9]/.test(a.totals.not_assigned) ? { tone: "danger" as const } : {})}
                   note={kind === "customer" ? "Credit sales posted from station reports and manual journals" : "Manual journals on the supplier debts account"} />
               </div>
-              <Panel title="By age" description="Days past the due date of each open invoice.">
-                {a.rows.length === 0 ? <p className="py-8 text-center text-sm text-muted-foreground">Nothing is open.</p> : (
-                  <div className="-m-4 overflow-x-auto">
+              <Panel title={customer ? "Customer credit review" : "By age"} description={customer
+                ? `Recorded receivables as of ${formatDate(a.as_of)}. Open a customer to review their invoices and payments.`
+                : "Days past the due date of each open invoice."}>
+                {customer && (
+                  <div className="mb-4 space-y-2">
+                    <Label htmlFor="customer-credit-search">Find a customer with receivables</Label>
+                    <Input id="customer-credit-search" className="h-11 max-w-md" type="search" autoComplete="off"
+                      value={customerSearch} onChange={(event) => setCustomerSearch(event.target.value)} />
+                    <label className="flex min-h-11 items-center gap-2 text-sm">
+                      <input type="checkbox" checked={overdueCustomersOnly} onChange={(event) => setOverdueCustomersOnly(event.target.checked)} />
+                      Customers with overdue invoices only
+                    </label>
+                    <p role="status" className="text-xs text-muted-foreground">Showing {rows.length} of {a.rows.length} customers in the aging report</p>
+                  </div>
+                )}
+                {rows.length === 0 ? <p className="py-8 text-center text-sm text-muted-foreground">{filtered ? "No customers match these filters." : "Nothing is open."}</p> : (
+                  <>
+                  {customer && <ul className="space-y-2 lg:hidden">
+                    {rows.map((row) => (
+                      <li key={row.party_id} className="space-y-2 rounded-lg border p-3">
+                        <button type="button" onClick={() => openStatement(row.party_id)} className="min-h-11 text-left font-semibold text-gold-deep underline-offset-4 hover:underline [overflow-wrap:anywhere]">{row.name}</button>
+                        <dl className="grid grid-cols-2 gap-2 text-sm">
+                          {AGING_COLUMNS.map(([key, label]) => <div key={key}>
+                            <dt className="text-xs text-muted-foreground">{label}</dt>
+                            <dd className="font-medium tabular-nums [overflow-wrap:anywhere]">{formatMoney(row[key], a.currency)}</dd>
+                          </div>)}
+                        </dl>
+                      </li>
+                    ))}
+                  </ul>}
+                  <div className={cn("overflow-x-auto", customer ? "hidden lg:block" : "-m-4")}>
                     <table className="w-full min-w-[880px] text-sm">
                       <thead><tr className="border-b bg-secondary text-left text-xs font-semibold text-muted-foreground">
                         <th scope="col" className="px-4 py-2">{kind === "customer" ? "Customer" : "Supplier"}</th>
-                        {["Not due", "1–30 days", "31–60 days", "61–90 days", "Over 90 days", "Unused payments", "Balance"].map((h) => <th key={h} scope="col" className="px-4 py-2 text-right">{h}</th>)}
+                        {AGING_COLUMNS.map(([key, label]) => <th key={key} scope="col" className="px-4 py-2 text-right">{label}</th>)}
                       </tr></thead>
                       <tbody>
-                        {a.rows.map((r) => (
+                        {rows.map((r) => (
                           <tr key={r.party_id} className="border-b hover:bg-accent/40">
                             <td className="px-4 py-2"><button type="button" className="text-left font-medium hover:underline" onClick={() => openStatement(r.party_id)}>{r.name}</button></td>
-                            {[r.not_due, r.d30, r.d60, r.d90, r.older, r.unused, r.balance].map((v, i) => <td key={i} className="whitespace-nowrap px-4 py-2 text-right"><Amount value={v} blankZero={i < 6} /></td>)}
+                            {AGING_COLUMNS.map(([key]) => <td key={key} className="whitespace-nowrap px-4 py-2 text-right"><Amount value={r[key]} blankZero={key !== "balance"} /></td>)}
                           </tr>
                         ))}
-                        <tr className="bg-secondary/60 font-semibold"><td className="px-4 py-2">Total</td>
-                          {[a.totals.not_due, a.totals.d30, a.totals.d60, a.totals.d90, a.totals.older, a.totals.unused, a.totals.balance].map((v, i) => <td key={i} className="whitespace-nowrap px-4 py-2 text-right"><Amount value={v} /></td>)}</tr>
+                        {!filtered && <tr className="bg-secondary/60 font-semibold"><td className="px-4 py-2">Total</td>
+                          {AGING_COLUMNS.map(([key]) => <td key={key} className="whitespace-nowrap px-4 py-2 text-right"><Amount value={a.totals[key]} /></td>)}</tr>}
                       </tbody>
                     </table>
                   </div>
+                  </>
                 )}
               </Panel>
             </>
-          )}
+            );
+          }}
         </Loadable>
         <Panel title={kind === "customer" ? "Customers" : "Suppliers"} description="Open one to see its documents and to record an invoice, a credit note or a payment.">
           <Loadable query={parties}>
@@ -131,30 +178,33 @@ export function PartyLedger({ kind }: { kind: "customer" | "supplier" }) {
           <Loadable query={statement}>
             {(st) => {
               const term = invoiceSearch.trim().toLowerCase();
-              const documents = kind === "supplier" ? st.rows.filter((row) =>
+              const documents = st.rows.filter((row) =>
                 (!invoicesOnly || row.doc_type === "invoice") &&
-                (!term || [row.number, row.description].some((value) => value?.toLowerCase().includes(term)))) : st.rows;
+                (!overdueInvoicesOnly || isOverdueInvoice(row, aging.data?.as_of)) &&
+                (!term || [row.number, row.description].some((value) => value?.toLowerCase().includes(term))));
               return (
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="text-sm">Balance <span className="ml-1 text-base font-bold tabular-nums">{formatMoney(st.balance, setup.data?.currency)}</span></div>
+                  <div className="text-sm">{kind === "customer" ? "Receivables balance" : "Balance"} <span className="ml-1 text-base font-bold tabular-nums">{formatMoney(st.balance, aging.data?.currency ?? setup.data?.currency ?? ws.org.currency)}</span></div>
                   <div className="flex flex-wrap gap-1.5">
                     {can[`${mod}.post`] && <><Button size="sm" onClick={() => setForm("invoice")}>Invoice</Button><Button size="sm" variant="outline" onClick={() => setForm("credit_note")}>Credit note</Button></>}
                     {can[kind === "customer" ? "customers.post" : "suppliers.create"] && <Button size="sm" variant="outline" onClick={() => setForm("payment")}>{kind === "customer" ? "Payment received" : "Payment to supplier"}</Button>}
                   </div>
                 </div>
-                {kind === "supplier" && (
-                  <div className="space-y-2">
-                    <Label htmlFor="supplier-document-search">Find supplier documents</Label>
-                    <Input id="supplier-document-search" type="search" className="max-w-md" autoComplete="off"
+                <div className="space-y-2">
+                    <Label htmlFor="party-document-search">Find {who} documents</Label>
+                    <Input id="party-document-search" type="search" className="max-w-md" autoComplete="off"
                       placeholder="Document number or description" value={invoiceSearch} onChange={(event) => setInvoiceSearch(event.target.value)} />
                     <label className="flex min-h-10 items-center gap-2 text-sm">
                       <input type="checkbox" checked={invoicesOnly} onChange={(event) => setInvoicesOnly(event.target.checked)} />
                       Invoices only
                     </label>
+                    {kind === "customer" && aging.data && <label className="flex min-h-10 items-center gap-2 text-sm">
+                      <input type="checkbox" checked={overdueInvoicesOnly} onChange={(event) => setOverdueInvoicesOnly(event.target.checked)} />
+                      Overdue invoices only as of {formatDate(aging.data.as_of)}
+                    </label>}
                     <p role="status" className="text-xs text-muted-foreground">Showing {documents.length} of {st.rows.length} loaded documents</p>
-                  </div>
-                )}
+                </div>
                 <div className="p-4">
                 <DataTable rows={documents} rowKey={(r) => r.id} empty={st.rows.length ? "No documents match these filters." : "No document yet."} minWidth={820}
                   columns={[
