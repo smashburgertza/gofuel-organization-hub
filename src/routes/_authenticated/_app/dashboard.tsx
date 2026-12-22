@@ -4,8 +4,8 @@ import {
   Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from "recharts";
 import {
-  AlertTriangle, Banknote, ClipboardCheck, Coins, Droplets, Fuel, HandCoins, Landmark, LineChart, Sparkles, TrendingUp,
-  Truck, Wallet,
+  Banknote, Coins, Droplets, Fuel, HandCoins, Landmark, LineChart, Sparkles, TrendingUp,
+  Truck,
 } from "lucide-react";
 
 import { useWorkspace } from "@/lib/workspace";
@@ -15,7 +15,7 @@ import { currentMonth, headline, overviewQuery, validateMonthSearch } from "@/li
 import { monthLabel, monthRange, businessToday } from "@/lib/dates";
 import { chartValue, formatCompact, formatMoney, formatPct, formatQuantity } from "@/lib/format";
 import { pageHead } from "@/lib/head";
-import { EmptyState, ErrorState, errorMessage, KpiCard, KpiSkeleton, PageHeader, Panel, PendingCard, Trend } from "@/components/app/page";
+import { EmptyState, ErrorState, errorMessage, KpiCard, KpiSkeleton, PageHeader, Panel, Trend } from "@/components/app/page";
 import { MonthPicker } from "@/components/app/month-picker";
 import { OverviewMeta, scopeName } from "@/components/app/overview-meta";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -88,7 +88,7 @@ function DashboardPage() {
   return (
     <div>
       {header}
-      <RoleHome profile={profile} />
+      {profile !== "owner" && <RoleHome profile={profile} />}
       <OverviewMeta overview={o} scopeName={scope} />
 
       {o.meta.journal_count === 0 && (
@@ -113,11 +113,9 @@ function DashboardPage() {
         <KpiCard label="Cash and bank" value={formatCompact(o.balances.cash_and_bank, cur)} icon={Landmark} to={{ subtype: "cash,bank", ...asOf }} footer={<span className="text-xs text-muted-foreground">Cash {formatCompact(o.balances.cash, "")} · Bank {formatCompact(o.balances.bank, "")}</span>} />
         <KpiCard label="Corporate receivables" value={formatCompact(o.balances.receivables, cur)} icon={HandCoins} to={{ subtype: "receivable", ...asOf }} footer={<span className="text-xs text-muted-foreground">Owed by customers</span>} />
         <KpiCard label="Supplier payables" value={formatCompact(o.balances.payables, cur)} icon={Truck} to={{ subtype: "payable", ...asOf }} footer={<span className="text-xs text-muted-foreground">Owed to suppliers</span>} />
-        <PendingCard label="Unresolved cash shortages" icon={Wallet} note="Available with Fuel Operations (Phase 2)" />
-        <PendingCard label="Unexplained fuel variances" icon={AlertTriangle} note="Available with Fuel Operations (Phase 2)" />
-        <PendingCard label="Reports submitted" icon={ClipboardCheck} note="Available with Fuel Operations (Phase 2)" />
       </div>
       <p className="mt-2 text-xs text-muted-foreground">{head.note}.</p>
+      {profile === "owner" && <div className="mt-4"><RoleHome profile={profile} /></div>}
 
       <div className="mt-4 grid gap-4 xl:grid-cols-2">
         <Panel title="Revenue trend" description={`Daily revenue, ${monthLabel(month)}`}>
