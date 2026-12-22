@@ -11,6 +11,10 @@ import { canViewShiftCrew } from "@/lib/shift-crew";
 import { formatDateTime } from "@/lib/format";
 import { pageHead } from "@/lib/head";
 import { EmptyState, ErrorState, errorMessage, PageHeader, Panel, StatusPill } from "@/components/app/page";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
+  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -36,13 +40,24 @@ function useRoles(orgId: string) {
 
 function UsersPage() {
   const ws = useWorkspace();
-  const queryClient = useQueryClient();
   const canManage = ws.can("users.manage");
+  if (!canManage && !ws.canAnywhere("users.view")) {
+    return <div><PageHeader section="Settings" title="Users" description="Review team accounts and access." /><EmptyState title="Team access is restricted" description="Ask your organization owner if you need to review team accounts." /></div>;
+  }
+  return <UsersDirectory key={String(canManage)} canManage={canManage} />;
+}
+
+type AccessAction = { kind: "status"; member: string; status: "suspended" | "active" } | { kind: "removeRole" | "revoke"; id: string };
+
+function UsersDirectory({ canManage }: { canManage: boolean }) {
+  const ws = useWorkspace();
+  const queryClient = useQueryClient();
   const canReviewCrew = canViewShiftCrew(ws.canAnywhere);
   const [memberSearch, setMemberSearch] = useState("");
   const [memberStatus, setMemberStatus] = useState("all");
   const [dialog, setDialog] = useState<null | { kind: "invite" } | { kind: "role"; memberId: string; name: string }>(null);
   const [link, setLink] = useState<string | null>(null);
+  const [confirmation, setConfirmation] = useState<{ action: AccessAction; title: string; detail: string } | null>(null);
   const roles = useRoles(ws.org.id);
 
   const members = useQuery({
@@ -78,7 +93,7 @@ function UsersPage() {
   };
 
   const action = useMutation({
-    mutationFn: async (a: { kind: "status"; member: string; status: string } | { kind: "removeRole"; id: string } | { kind: "revoke"; id: string }) => {
+    mutationFn: async (a: AccessAction) => {
       const res = a.kind === "status" ? await supabase.rpc("set_member_status", { _member: a.member, _status: a.status })
         : a.kind === "removeRole" ? await supabase.rpc("remove_member_role", { _id: a.id })
         : await supabase.rpc("revoke_invitation", { _id: a.id });
@@ -143,7 +158,13 @@ function UsersPage() {
                       <span key={g.id} className="inline-flex items-center gap-1 rounded-full border bg-secondary py-0.5 pl-2.5 pr-1 text-xs">
                         <b className="font-semibold">{roleName(g.role_id)}</b><span className="text-muted-foreground">· {scopeName(g.legal_entity_id, g.station_id)}</span>
                         {canManage ? (
-                          <button type="button" className="rounded-full p-0.5 hover:bg-destructive/15 hover:text-destructive" aria-label={`Remove ${roleName(g.role_id)}`} onClick={() => action.mutate({ kind: "removeRole", id: g.id })}><X className="size-3" /></button>
+                          <button type="button" className="flex size-7 items-center justify-center rounded-full hover:bg-destructive/15 hover:text-destructive"
+                            aria-label={`Remove ${roleName(g.role_id)}`} disabled={action.isPending}
+                            onClick={() => setConfirmation({
+                              action: { kind: "removeRole", id: g.id },
+                              title: "Remove this role?",
+                              detail: `Remove ${roleName(g.role_id)} for ${m.profiles?.full_name || m.profiles?.email || "this member"} at ${scopeName(g.legal_entity_id, g.station_id)}.`,
+                            })}><X className="size-3" /></button>
                         ) : <span className="w-1" />}
                       </span>
                     ))}
@@ -157,7 +178,11 @@ function UsersPage() {
                     {canManage && (
                       <>
                         <Button variant="outline" size="sm" onClick={() => setDialog({ kind: "role", memberId: m.id, name: m.profiles?.full_name || m.profiles?.email || "member" })}><Plus /> Role</Button>
-                        {!self && <Button variant="ghost" size="sm" onClick={() => action.mutate({ kind: "status", member: m.id, status: m.status === "active" ? "suspended" : "active" })}>{m.status === "active" ? "Suspend" : "Reactivate"}</Button>}
+                        {!self && <Button variant="ghost" size="sm" disabled={action.isPending} onClick={() => setConfirmation({
+                          action: { kind: "status", member: m.id, status: m.status === "active" ? "suspended" : "active" },
+                          title: m.status === "active" ? "Suspend access?" : "Restore access?",
+                          detail: `${m.status === "active" ? "Suspend" : "Restore"} access to ${ws.org.name} for ${m.profiles?.full_name || m.profiles?.email || "this member"}.`,
+                        })}>{m.status === "active" ? "Suspend" : "Reactivate"}</Button>}
                       </>
                     )}
                   </div>
@@ -178,7 +203,11 @@ function UsersPage() {
                 <li key={i.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
                   <span><b className="font-semibold">{i.email}</b> <span className="text-muted-foreground">· {roleName(i.role_id)} · {scopeName(i.legal_entity_id, i.station_id)}</span></span>
                   <span className="flex items-center gap-3 text-xs text-muted-foreground">Expires {formatDateTime(i.expires_at)}
-                    <Button variant="ghost" size="sm" onClick={() => action.mutate({ kind: "revoke", id: i.id })}>Cancel</Button>
+                    <Button variant="ghost" size="sm" disabled={action.isPending} onClick={() => setConfirmation({
+                      action: { kind: "revoke", id: i.id },
+                      title: "Cancel invitation?",
+                      detail: `The invitation link for ${i.email} will stop working.`,
+                    })}>Cancel invitation</Button>
                   </span>
                 </li>
               ))}
@@ -213,6 +242,18 @@ function UsersPage() {
           </div>
         </DialogContent>
       </Dialog>
+      <AlertDialog open={confirmation !== null} onOpenChange={(open) => !open && setConfirmation(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{confirmation?.title}</AlertDialogTitle>
+            <AlertDialogDescription>{confirmation?.detail}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Go back</AlertDialogCancel>
+            <AlertDialogAction onClick={() => { if (confirmation) action.mutate(confirmation.action); }}>Confirm change</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

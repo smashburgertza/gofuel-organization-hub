@@ -33,9 +33,10 @@ function CasePage() {
   const [dialog, setDialog] = useState<"comment" | "assign" | "close" | "reopen" | null>(null);
   const done = () => setDialog(null);
   const query = useQuery({
-    queryKey: ["ops", "case", caseId],
+    queryKey: ["ops", "case", ws.org.id, caseId],
     queryFn: async () => {
-      const c = (await list<CaseRow>(db.from("discrepancy_cases").select("id, organization_id, station_id, legal_entity_id, case_type, severity, source_type, source_id, title, summary, amount::text, litres::text, status, assigned_to, response_due_at, opened_by, opened_at, closed_by, closed_at, closure_reason, resolution, original_amount::text, original_litres::text, original_severity, current_state, current_verification, current_checked_at, reopened_count, last_reopened_at").eq("id", caseId)))[0];
+      const c = (await list<CaseRow>(db.from("discrepancy_cases").select("id, organization_id, station_id, legal_entity_id, case_type, severity, source_type, source_id, title, summary, amount::text, litres::text, status, assigned_to, response_due_at, opened_by, opened_at, closed_by, closed_at, closure_reason, resolution, original_amount::text, original_litres::text, original_severity, current_state, current_verification, current_checked_at, reopened_count, last_reopened_at")
+        .eq("organization_id", ws.org.id).eq("id", caseId)))[0];
       if (!c) return null;
       const [events, evidence] = await Promise.all([
         list<Event>(db.from("discrepancy_case_events").select("id, event_type, actor_id, note, created_at").eq("case_id", caseId).order("created_at")),

@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
-import { useQueryClient } from "@tanstack/react-query";
 import {
   Bell, Building2, Check, ChevronDown, ChevronsUpDown, Fuel, Landmark, LifeBuoy, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Search,
   ShieldCheck, House, ClipboardList, SlidersHorizontal,
 } from "lucide-react";
+import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
@@ -165,13 +165,9 @@ function initials(name: string, email: string): string {
 }
 
 export function useSignOut() {
-  const queryClient = useQueryClient();
-  const navigate = useNavigate();
   return async () => {
-    await queryClient.cancelQueries();
-    queryClient.clear();
-    await supabase.auth.signOut();
-    void navigate({ to: "/auth", replace: true });
+    const { error } = await supabase.auth.signOut();
+    if (error) toast.error("Sign-out could not be confirmed. Try again.");
   };
 }
 

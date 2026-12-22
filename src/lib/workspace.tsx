@@ -115,7 +115,7 @@ export function WorkspaceProvider({ user, children }: { user: SessionUser; child
   });
 
   const structure = useQuery({
-    queryKey: ["structure", org?.id],
+    queryKey: ["structure", org?.id, user.id],
     enabled: !!org,
     queryFn: async () => {
       const [entities, stations] = await Promise.all([
@@ -153,7 +153,7 @@ export function WorkspaceProvider({ user, children }: { user: SessionUser; child
       stations: structure.data.stations,
       stationId,
       entityId,
-      isPlatformAdmin: admin.data === true,
+      isPlatformAdmin: admin.isSuccess && admin.data === true,
       setOrgId,
       setStationId: (id) => setStationByOrg((prev) => ({ ...prev, [org.id]: id })),
       setEntityId: (id) => {
@@ -165,7 +165,7 @@ export function WorkspaceProvider({ user, children }: { user: SessionUser; child
       canAnywhere: (permission) => hasPermissionAnywhere(g, permission),
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [org, grants, stations, stationId, entityId, admin.data, memberships.data, user, setOrgId]);
+  }, [org, grants, stations, stationId, entityId, admin.data, admin.isSuccess, memberships.data, user, setOrgId]);
 
   const error = memberships.error ?? access.error ?? structure.error;
   if (error) {
@@ -203,5 +203,6 @@ export function WorkspaceProvider({ user, children }: { user: SessionUser; child
       </div>
     );
   }
-  return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;
+  // Drop open forms, invitation links and other view state when the organization changes.
+  return <WorkspaceContext.Provider key={value.org.id} value={value}>{children}</WorkspaceContext.Provider>;
 }

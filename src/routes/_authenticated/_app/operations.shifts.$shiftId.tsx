@@ -51,12 +51,12 @@ const NEEDS_DECISION = ["sale_discount", "cash_expense", "cash_refund"];
 interface Price { id: string; product_id: string; price_per_litre: string; effective_from: string }
 interface CaseRow { id: string; case_type: string; severity: string; status: string; title: string }
 
-const shiftQuery = (id: string) => ({
-  queryKey: ["ops", "shift", id] as const,
+const shiftQuery = (orgId: string, id: string) => ({
+  queryKey: ["ops", "shift", orgId, id] as const,
   queryFn: async () => {
     const { data: shift, error } = await db.from("shifts")
       .select("id, organization_id, legal_entity_id, station_id, business_date, name, status, opened_at, opened_by, submitted_at, submitted_by, reviewed_by, approved_at, opening_notes, report_version, needs_rereconciliation, is_late")
-      .eq("id", id).maybeSingle();
+      .eq("organization_id", orgId).eq("id", id).maybeSingle();
     if (error) throw new Error(error.message);
     if (!shift) return null;
     const s = shift as Shift;
@@ -82,8 +82,9 @@ const shiftQuery = (id: string) => ({
 type Bundle = NonNullable<Awaited<ReturnType<ReturnType<typeof shiftQuery>["queryFn"]>>>;
 
 function ShiftPage() {
+  const { org } = useWorkspace();
   const { shiftId } = Route.useParams();
-  const query = useQuery(shiftQuery(shiftId));
+  const query = useQuery(shiftQuery(org.id, shiftId));
   return (
     <div>
       <Link to="/operations/shifts" className="mb-2 inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground"><ChevronLeft className="size-4" /> Shift History</Link>

@@ -5,6 +5,7 @@ import { z } from "zod";
 
 import { supabase } from "@/integrations/supabase/client";
 import { pageHead } from "@/lib/head";
+import { signInReturnPath } from "@/lib/sign-in-redirect";
 import { Brand } from "@/components/app/brand";
 import { errorMessage } from "@/components/app/page";
 import { Button } from "@/components/ui/button";
@@ -15,10 +16,10 @@ type Mode = "signin" | "signup" | "forgot";
 
 export const Route = createFileRoute("/auth")({
   validateSearch: (s: Record<string, unknown>): { redirect?: string; mode?: Mode } => {
-    const r = s["redirect"];
+    const r = signInReturnPath(s["redirect"]);
     const m = s["mode"];
     return {
-      ...(typeof r === "string" && r.startsWith("/") && !r.startsWith("//") ? { redirect: r } : {}),
+      ...(r ? { redirect: r } : {}),
       ...(m === "signup" || m === "forgot" || m === "signin" ? { mode: m } : {}),
     };
   },
@@ -43,10 +44,12 @@ function AuthPage() {
   const target = search.redirect ?? "/dashboard";
 
   useEffect(() => {
-    void supabase.auth.getSession().then(({ data }) => {
-      if (data.session) void navigate({ to: target, replace: true });
+    let active = true;
+    void supabase.auth.getUser().then(({ data }) => {
+      if (active && data.user) window.location.replace(new URL(target, window.location.origin));
     });
-  }, [navigate, target]);
+    return () => { active = false; };
+  }, [target]);
 
   const setMode = (m: Mode) => {
     setError(null);
@@ -68,7 +71,7 @@ function AuthPage() {
       if (mode === "signin") {
         const { error: err } = await supabase.auth.signInWithPassword({ email: parsedEmail.data, password });
         if (err) throw err;
-        void navigate({ to: target, replace: true });
+        window.location.replace(new URL(target, window.location.origin));
       } else if (mode === "signup") {
         const parsedName = nameSchema.safeParse(fullName);
         if (!parsedName.success) throw new Error(parsedName.error.issues[0]?.message ?? "Enter your name");
@@ -78,7 +81,7 @@ function AuthPage() {
           options: { emailRedirectTo: `${window.location.origin}${target}`, data: { full_name: parsedName.data } },
         });
         if (err) throw err;
-        if (data.session) void navigate({ to: target, replace: true });
+        if (data.session) window.location.replace(new URL(target, window.location.origin));
         else setSent("confirm");
       } else {
         const { error: err } = await supabase.auth.resetPasswordForEmail(parsedEmail.data, { redirectTo: `${window.location.origin}/reset-password` });
