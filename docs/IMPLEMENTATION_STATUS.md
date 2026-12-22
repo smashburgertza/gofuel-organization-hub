@@ -2,6 +2,10 @@
 
 Last updated: 22 December 2026 (UX foundation)
 
+## Procurement form preparation (22 December 2026)
+
+The development branch includes a reusable controlled fuel-product line editor for future purchase requests, quotations and orders. It supports multiple product lines, scoped product choices supplied by the eventual checked setup RPC, exact quantity and price text, add/remove, format validation, and disabled controls during saving. It does not calculate financial totals, assume RPC argument names, persist drafts, register a planned screen as live, or call a procurement database function. The Lovable Phase 4A draft was still running with no committed backend diff at inspection. Integration remains blocked until the checked backend contract and database tests are available. No Lovable credits were used for the editor. Local verification: 60 unit tests, TypeScript and production build passed.
+
 ## Fuel receiving review UX (22 December 2026)
 
 While Phase 4A procurement backend work is being prepared separately, the existing delivery review now filters its loaded records by decision status and measurement/capacity exceptions, combines these with supplier/reference search and missing-order-detail filters, and disables the approval action for above-safe-capacity exceptions while retaining rejection. The server's existing refusal remains authoritative. The screen still uses the existing fuel delivery records; no purchase order or goods receipt is simulated. Local checks: 56 unit tests, TypeScript and build passed; signed-in browser and database acceptance tests not rerun for this frontend-only change.
