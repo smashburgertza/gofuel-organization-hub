@@ -10,7 +10,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import { visibleNav, type NavItem, type NavSection } from "@/lib/nav";
 import { useWorkspace } from "@/lib/workspace";
-import { homeProfile } from "@/lib/home";
 import { useLanguage } from "@/lib/language-context";
 import { Brand } from "@/components/app/brand";
 import { SupportDialog } from "@/components/app/support-dialog";
@@ -196,12 +195,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, []);
 
   const roleLabel = ws.grants[0]?.roleName ?? "Member";
-  const { pathname } = useLocation();
-  const profile = homeProfile(ws.grants);
+  const { pathname, hash } = useLocation();
   const home = "/dashboard" as const;
-  const tasks = (profile === "owner" || profile === "accountant") && ws.canAnywhere("finance.view")
-    ? "/finance/approvals"
-    : ws.canAnywhere("operations.view") ? "/operations/close-shift" : ws.canAnywhere("finance.view") ? "/finance/approvals" : null;
+  const hasTasks = ws.canAnywhere("operations.view") || ws.canAnywhere("finance.view");
+  const tasksActive = pathname === home && hash === "tasks";
   const [scopeOpen, setScopeOpen] = useState(false);
   const shellStations = ws.entityId ? ws.stations.filter((st) => st.legal_entity_id === ws.entityId) : ws.stations;
 
@@ -376,8 +373,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="flex flex-wrap gap-x-3 gap-y-1 border-b bg-card px-3 py-2 text-xs text-muted-foreground md:hidden"><span>{ws.entities.find((e) => e.id === ws.entityId)?.name ?? "All legal entities"}</span><span>·</span><span>{shellStations.find((st) => st.id === ws.stationId)?.name ?? "All stations"}</span></div>
         <main className="flex-1 px-3 py-5 md:px-6">{children}</main>
         <nav aria-label="Mobile quick navigation" className="fixed inset-x-0 bottom-0 z-30 flex justify-around border-t bg-card pb-[env(safe-area-inset-bottom)] lg:hidden">
-          <Link to={home} aria-current={pathname === home ? "page" : undefined} className={cn("flex min-h-14 min-w-16 flex-col items-center justify-center gap-1 text-xs", pathname === home ? "font-semibold text-gold-deep" : "text-muted-foreground")}><House className="size-5" />{t("home")}</Link>
-          {tasks && <Link to={tasks} aria-current={pathname === tasks ? "page" : undefined} className={cn("flex min-h-14 min-w-16 flex-col items-center justify-center gap-1 text-xs", pathname === tasks ? "font-semibold text-gold-deep" : "text-muted-foreground")}><ClipboardList className="size-5" />{t("tasks")}</Link>}
+          <Link to={home} aria-current={pathname === home && !tasksActive ? "page" : undefined} className={cn("flex min-h-14 min-w-16 flex-col items-center justify-center gap-1 text-xs", pathname === home && !tasksActive ? "font-semibold text-gold-deep" : "text-muted-foreground")}><House className="size-5" />{t("home")}</Link>
+          {hasTasks && <Link to={home} hash="tasks" aria-current={tasksActive ? "location" : undefined} className={cn("flex min-h-14 min-w-16 flex-col items-center justify-center gap-1 text-xs", tasksActive ? "font-semibold text-gold-deep" : "text-muted-foreground")}><ClipboardList className="size-5" />{t("tasks")}</Link>}
           <button type="button" onClick={() => setPaletteOpen(true)} className="flex min-h-14 min-w-16 flex-col items-center justify-center gap-1 text-xs text-muted-foreground"><Search className="size-5" />{t("search")}</button>
           <button type="button" onClick={() => setMobileOpen(true)} className="flex min-h-14 min-w-16 flex-col items-center justify-center gap-1 text-xs text-muted-foreground"><Menu className="size-5" />{t("more")}</button>
         </nav>
