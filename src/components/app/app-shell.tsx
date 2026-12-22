@@ -3,12 +3,12 @@ import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   Bell, Building2, Check, ChevronDown, ChevronsUpDown, Fuel, Landmark, LifeBuoy, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Search,
-  ShieldCheck,
+  ShieldCheck, House, ClipboardList, SlidersHorizontal,
 } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
-import { NAV, type NavItem, type NavSection } from "@/lib/nav";
+import { visibleNav, type NavItem, type NavSection } from "@/lib/nav";
 import { useWorkspace } from "@/lib/workspace";
 import { Brand } from "@/components/app/brand";
 import { SupportDialog } from "@/components/app/support-dialog";
@@ -29,7 +29,7 @@ function useVisibleNav(): NavSection[] {
   const { canAnywhere } = useWorkspace();
   return useMemo(
     () =>
-      NAV.map((s) => ({ ...s, items: s.items.filter((i) => !i.alias && canAnywhere(`${i.module}.view`)) })).filter((s) => s.items.length > 0),
+      visibleNav(canAnywhere),
     [canAnywhere],
   );
 }
@@ -193,6 +193,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, []);
 
   const roleLabel = ws.grants[0]?.roleName ?? "Member";
+  const { pathname } = useLocation();
+  const home = ws.canAnywhere("finance.view") ? "/dashboard" : ws.canAnywhere("operations.view") ? "/operations" : "/dashboard";
+  const tasks = ws.canAnywhere("operations.view") ? "/operations/close-shift" : ws.canAnywhere("finance.view") ? "/finance/approvals" : null;
+  const [scopeOpen, setScopeOpen] = useState(false);
   const shellStations = ws.entityId ? ws.stations.filter((st) => st.legal_entity_id === ws.entityId) : ws.stations;
 
   return (
@@ -204,7 +208,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         )}
       >
         <div className={cn("flex h-14 items-center border-b border-sidebar-border", collapsed ? "justify-center" : "justify-between px-4")}>
-          <Link to="/dashboard" aria-label="GoFuel AI home"><Brand collapsed={collapsed} /></Link>
+          <Link to={home} aria-label="GoFuel AI home"><Brand collapsed={collapsed} /></Link>
           {!collapsed && (
             <button type="button" onClick={() => setCollapsed(true)} aria-label="Collapse sidebar" className="rounded-md p-1.5 text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-white">
               <PanelLeftClose className="size-4" />
@@ -233,7 +237,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </SheetContent>
       </Sheet>
 
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">
         <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-card px-3 md:px-5">
           <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Open navigation" onClick={() => setMobileOpen(true)}>
             <Menu />
@@ -303,13 +307,24 @@ export function AppShell({ children }: { children: ReactNode }) {
             <kbd className="hidden rounded border bg-secondary px-1.5 text-[10px] font-medium md:block">⌘K</kbd>
           </button>
 
+          <Popover open={scopeOpen} onOpenChange={setScopeOpen}>
+            <PopoverTrigger asChild>
+              <Button variant="ghost" size="icon" className="xl:hidden shrink-0" aria-label="Filter stations and companies"><SlidersHorizontal /></Button>
+            </PopoverTrigger>
+            <PopoverContent align="end" className="w-72 space-y-3">
+              <p className="font-semibold">Business scope</p>
+              {ws.entities.length > 1 && <div className="space-y-1"><label className="text-xs text-muted-foreground">Legal entity</label><Select value={ws.entityId ?? "all"} onValueChange={(v) => ws.setEntityId(v === "all" ? null : v)}><SelectTrigger aria-label="Mobile legal entity filter"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All legal entities</SelectItem>{ws.entities.map((e) => <SelectItem key={e.id} value={e.id}>{e.name}</SelectItem>)}</SelectContent></Select></div>}
+              <div className="space-y-1"><label className="text-xs text-muted-foreground">Station</label><Select value={ws.stationId ?? "all"} onValueChange={(v) => ws.setStationId(v === "all" ? null : v)}><SelectTrigger aria-label="Mobile station filter"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All stations</SelectItem>{shellStations.map((st) => <SelectItem key={st.id} value={st.id}>{st.name}</SelectItem>)}</SelectContent></Select></div>
+              <Button className="w-full" onClick={() => setScopeOpen(false)}>Done</Button>
+            </PopoverContent>
+          </Popover>
           <Popover>
             <PopoverTrigger asChild>
-              <Button variant="ghost" size="icon" aria-label="Notifications"><Bell /></Button>
+              <Button variant="ghost" size="icon" className="hidden sm:inline-flex" aria-label="Notifications"><Bell /></Button>
             </PopoverTrigger>
             <PopoverContent align="end" className="w-72 text-sm">
               <p className="font-semibold">No notifications</p>
-              <p className="mt-1 text-muted-foreground">Alerts for late reports, shortages and low stock begin once Fuel Operations (Phase 2) is in place.</p>
+              <p className="mt-1 text-muted-foreground">Automatic notifications are not connected yet. Review operational tasks and discrepancies in Fuel Operations.</p>
             </PopoverContent>
           </Popover>
 
@@ -348,7 +363,14 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         )}
 
+        <div className="flex flex-wrap gap-x-3 gap-y-1 border-b bg-card px-3 py-2 text-xs text-muted-foreground md:hidden"><span>{ws.entities.find((e) => e.id === ws.entityId)?.name ?? "All legal entities"}</span><span>·</span><span>{shellStations.find((st) => st.id === ws.stationId)?.name ?? "All stations"}</span></div>
         <main className="flex-1 px-3 py-5 md:px-6">{children}</main>
+        <nav aria-label="Mobile quick navigation" className="fixed inset-x-0 bottom-0 z-30 flex justify-around border-t bg-card pb-[env(safe-area-inset-bottom)] lg:hidden">
+          <Link to={home} aria-current={pathname === home ? "page" : undefined} className={cn("flex min-h-14 min-w-16 flex-col items-center justify-center gap-1 text-xs", pathname === home ? "font-semibold text-gold-deep" : "text-muted-foreground")}><House className="size-5" />Home</Link>
+          {tasks && <Link to={tasks} aria-current={pathname === tasks ? "page" : undefined} className={cn("flex min-h-14 min-w-16 flex-col items-center justify-center gap-1 text-xs", pathname === tasks ? "font-semibold text-gold-deep" : "text-muted-foreground")}><ClipboardList className="size-5" />Tasks</Link>}
+          <button type="button" onClick={() => setPaletteOpen(true)} className="flex min-h-14 min-w-16 flex-col items-center justify-center gap-1 text-xs text-muted-foreground"><Search className="size-5" />Search</button>
+          <button type="button" onClick={() => setMobileOpen(true)} className="flex min-h-14 min-w-16 flex-col items-center justify-center gap-1 text-xs text-muted-foreground"><Menu className="size-5" />More</button>
+        </nav>
         <SupportDialog orgId={ws.org.id} open={supportOpen} onOpenChange={setSupportOpen} />
       </div>
 
