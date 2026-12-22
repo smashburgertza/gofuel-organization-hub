@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { db, DECIMAL, list, RECON_STATUS, SHIFT_STATUS, SIGNED_DECIMAL, VERIFICATION } from "@/lib/ops";
 import { useWorkspace, type StationRow } from "@/lib/workspace";
+import { useLanguage } from "@/lib/language-context";
 import { EmptyState, ErrorState, errorMessage, StatusPill } from "@/components/app/page";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -133,10 +134,11 @@ export interface Field {
   show?: (values: Record<string, string>) => boolean;
 }
 
-export function FormDialog({ open, onOpenChange, title, description, fields, initial, submitLabel = "Save", onSubmit, pending, wide }: {
+export function FormDialog({ open, onOpenChange, title, description, fields, initial, submitLabel, onSubmit, pending, wide }: {
   open: boolean; onOpenChange: (open: boolean) => void; title: string; description: string; fields: Field[];
   initial?: Record<string, string>; submitLabel?: string; onSubmit: (values: Record<string, string>) => void; pending: boolean; wide?: boolean;
 }) {
+  const { t } = useLanguage();
   const [values, setValues] = useState<Record<string, string>>(initial ?? {});
   const [errors, setErrors] = useState<Record<string, string>>({});
   useEffect(() => {
@@ -147,16 +149,21 @@ export function FormDialog({ open, onOpenChange, title, description, fields, ini
 
   function submit(e: FormEvent) {
     e.preventDefault();
+    if (pending) return;
     const next: Record<string, string> = {};
     for (const f of visible) {
       const v = (values[f.name] ?? "").trim();
-      if (f.required && !v) next[f.name] = "Required";
-      else if (v && f.type === "decimal" && !DECIMAL.test(v)) next[f.name] = "Enter a number, for example 1250.5";
-      else if (v && f.type === "signed" && !SIGNED_DECIMAL.test(v)) next[f.name] = "Enter a number; use a minus sign for a reduction";
-      else if (v && f.type === "integer" && !/^\d+$/.test(v)) next[f.name] = "Enter a whole number";
+      if (f.required && !v) next[f.name] = t("required");
+      else if (v && f.type === "decimal" && !DECIMAL.test(v)) next[f.name] = t("decimalError");
+      else if (v && f.type === "signed" && !SIGNED_DECIMAL.test(v)) next[f.name] = t("signedError");
+      else if (v && f.type === "integer" && !/^\d+$/.test(v)) next[f.name] = t("integerError");
     }
     setErrors(next);
-    if (Object.keys(next).length > 0) return;
+    const firstInvalid = visible.find((field) => next[field.name]);
+    if (firstInvalid) {
+      e.currentTarget.ownerDocument.getElementById(`f-${firstInvalid.name}`)?.focus();
+      return;
+    }
     const out: Record<string, string> = {};
     for (const f of visible) out[f.name] = (values[f.name] ?? "").trim();
     onSubmit(out);
@@ -169,38 +176,42 @@ export function FormDialog({ open, onOpenChange, title, description, fields, ini
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
-        <form onSubmit={submit} className="space-y-3" noValidate>
+        <form onSubmit={submit} className="space-y-3" noValidate aria-busy={pending}>
+          {Object.keys(errors).length > 0 && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{t("formError")}</p>}
           <div className={cn("grid gap-3", wide && "sm:grid-cols-2")}>
             {visible.map((f) => {
               const id = `f-${f.name}`;
-              const set = (v: string) => setValues((p) => ({ ...p, [f.name]: v }));
+              const set = (v: string) => {
+                setValues((p) => ({ ...p, [f.name]: v }));
+                setErrors((p) => { const next = { ...p }; delete next[f.name]; return next; });
+              };
               const v = values[f.name] ?? "";
               return (
                 <div key={f.name} className={cn("space-y-1", f.type === "textarea" && wide && "sm:col-span-2")}>
-                  <Label htmlFor={id}>{f.label}{f.unit ? ` (${f.unit})` : ""}{f.required ? "" : " — optional"}</Label>
+                  <Label htmlFor={id}>{f.label}{f.unit ? ` (${f.unit})` : ""}{f.required ? "" : ` — ${t("optional")}`}</Label>
                   {f.type === "select" ? (
-                    <Select value={v} onValueChange={set}>
-                      <SelectTrigger id={id} className="h-11"><SelectValue placeholder="Choose…" /></SelectTrigger>
+                    <Select value={v} onValueChange={set} disabled={pending}>
+                      <SelectTrigger id={id} className="h-12" aria-invalid={!!errors[f.name]} aria-describedby={errors[f.name] ? `${id}-error` : undefined}><SelectValue placeholder={t("choose")} /></SelectTrigger>
                       <SelectContent>{(f.options ?? []).map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent>
                     </Select>
                   ) : f.type === "textarea" ? (
-                    <Textarea id={id} value={v} onChange={(e) => set(e.target.value)} rows={3} {...(f.placeholder ? { placeholder: f.placeholder } : {})} />
+                    <Textarea id={id} disabled={pending} aria-invalid={!!errors[f.name]} aria-describedby={errors[f.name] ? `${id}-error` : undefined} value={v} onChange={(e) => set(e.target.value)} rows={3} {...(f.placeholder ? { placeholder: f.placeholder } : {})} />
                   ) : (
-                    <Input id={id} value={v} onChange={(e) => set(e.target.value)} className="h-11 tabular-nums"
+                    <Input id={id} disabled={pending} aria-describedby={errors[f.name] ? `${id}-error` : undefined} value={v} onChange={(e) => set(e.target.value)} className="h-12 tabular-nums"
                       type={f.type === "datetime" ? "datetime-local" : f.type === "date" ? "date" : f.type === "time" ? "time" : "text"}
                       inputMode={f.type === "decimal" || f.type === "signed" ? "decimal" : f.type === "integer" ? "numeric" : "text"}
                       {...(f.placeholder ? { placeholder: f.placeholder } : {})}
                       autoComplete="off" aria-invalid={!!errors[f.name]} />
                   )}
                   {f.hint && <p className="text-xs text-muted-foreground">{f.hint}</p>}
-                  {errors[f.name] && <p className="text-xs font-medium text-destructive">{errors[f.name]}</p>}
+                  {errors[f.name] && <p id={`${id}-error`} className="text-xs font-medium text-destructive">{errors[f.name]}</p>}
                 </div>
               );
             })}
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-            <Button type="submit" disabled={pending}>{pending ? "Saving…" : submitLabel}</Button>
+            <Button type="button" variant="outline" disabled={pending} className="min-h-12 sm:min-h-10" onClick={() => onOpenChange(false)}>{t("cancel")}</Button>
+            <Button type="submit" className="min-h-12 sm:min-h-10" disabled={pending}>{pending ? t("saving") : submitLabel ?? t("save")}</Button>
           </DialogFooter>
         </form>
       </DialogContent>
