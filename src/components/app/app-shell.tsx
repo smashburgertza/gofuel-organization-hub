@@ -10,6 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import { visibleNav, type NavItem, type NavSection } from "@/lib/nav";
 import { useWorkspace } from "@/lib/workspace";
+import { homeProfile } from "@/lib/home";
 import { Brand } from "@/components/app/brand";
 import { SupportDialog } from "@/components/app/support-dialog";
 import { Button } from "@/components/ui/button";
@@ -194,8 +195,11 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const roleLabel = ws.grants[0]?.roleName ?? "Member";
   const { pathname } = useLocation();
-  const home = ws.canAnywhere("finance.view") ? "/dashboard" : ws.canAnywhere("operations.view") ? "/operations" : "/dashboard";
-  const tasks = ws.canAnywhere("operations.view") ? "/operations/close-shift" : ws.canAnywhere("finance.view") ? "/finance/approvals" : null;
+  const profile = homeProfile(ws.grants);
+  const home = "/dashboard" as const;
+  const tasks = (profile === "owner" || profile === "accountant") && ws.canAnywhere("finance.view")
+    ? "/finance/approvals"
+    : ws.canAnywhere("operations.view") ? "/operations/close-shift" : ws.canAnywhere("finance.view") ? "/finance/approvals" : null;
   const [scopeOpen, setScopeOpen] = useState(false);
   const shellStations = ws.entityId ? ws.stations.filter((st) => st.legal_entity_id === ws.entityId) : ws.stations;
 
