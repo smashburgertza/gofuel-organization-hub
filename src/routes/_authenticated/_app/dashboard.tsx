@@ -9,6 +9,8 @@ import {
 } from "lucide-react";
 
 import { useWorkspace } from "@/lib/workspace";
+import { homeProfile } from "@/lib/home";
+import { RoleHome } from "@/components/app/role-home";
 import { currentMonth, headline, overviewQuery, validateMonthSearch } from "@/lib/overview";
 import { monthLabel, monthRange, businessToday } from "@/lib/dates";
 import { chartValue, formatCompact, formatMoney, formatPct, formatQuantity } from "@/lib/format";
@@ -36,14 +38,16 @@ function DashboardPage() {
   const tz = ws.org.timezone;
   const month = search.month ?? currentMonth(tz);
   const { from, to } = monthRange(month, businessToday(new Date(), tz));
-  const allowed = ws.canAnywhere("finance.view");
+  const profile = homeProfile(ws.grants);
+  const taskHome = profile === "manager" || profile === "attendant";
+  const allowed = !taskHome && ws.canAnywhere("finance.view");
   const query = useQuery({ ...overviewQuery(ws.org.id, from, to, ws.entityId, ws.stationId), enabled: allowed });
   const scope = scopeName(ws);
 
   const header = (
     <PageHeader
       section="Overview"
-      title="Executive Dashboard"
+      title={profile === "accountant" ? "Accounting Dashboard" : "Executive Dashboard"}
       description={`Business performance for ${scope}, calculated in the ledger from posted journals.`}
       actions={<MonthPicker value={month} onChange={(m) => void navigate({ search: { month: m } })} />}
     />
@@ -52,8 +56,8 @@ function DashboardPage() {
   if (!allowed) {
     return (
       <div>
-        {header}
-        <EmptyState title="Financial information is not part of your role" description="Ask an organization owner to give you a role that includes financial viewing if you need this dashboard." />
+        <PageHeader section="Overview" title="Home" description="Your role-specific tasks and accessible station information." />
+        <RoleHome profile={profile} />
       </div>
     );
   }
@@ -84,13 +88,14 @@ function DashboardPage() {
   return (
     <div>
       {header}
+      <RoleHome profile={profile} />
       <OverviewMeta overview={o} scopeName={scope} />
 
       {o.meta.journal_count === 0 && (
         <div className="mb-4">
           <EmptyState
             title="No posted journals in this period"
-            description="Figures appear here as soon as transactions are posted to the ledger. Daily station operations arrive with Phase 2; meanwhile you can open the demonstration organization to see a complete example."
+            description="Figures appear here as soon as transactions are posted to the ledger. Use Fuel Operations to review unposted station activity, or open the demonstration organization to see a complete example."
             action={<Link to="/onboarding" className="text-sm font-semibold text-gold-deep underline-offset-4 hover:underline">Open the demonstration organization</Link>}
           />
         </div>
