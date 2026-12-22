@@ -4,6 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import { Check, ChevronLeft, ChevronRight, Plus, Trash2 } from "lucide-react";
 
 import { useWorkspace, type StationRow } from "@/lib/workspace";
+import { useLanguage } from "@/lib/language-context";
+import type { MessageKey } from "@/lib/language";
 import { db, DECIMAL, fuelOverviewQuery, list, newKey, rpc, type OverviewNozzle } from "@/lib/ops";
 import { formatDate, formatMoney, formatQuantity } from "@/lib/format";
 import { pageHead } from "@/lib/head";
@@ -28,15 +30,16 @@ interface Draft {
   staff: { person_name: string; duty: string }[]; excluded: string[]; metersConfirmed: boolean;
   tanks: Record<string, string>; float: string; floatNote: string; notes: string; confirmed: boolean;
 }
-const STEPS = ["Shift", "People", "Pump readings", "Tank readings", "Cash float", "Review"];
-const draftKey = (stationId: string) => `gofuel.open-shift.${stationId}`;
+const STEPS: MessageKey[] = ["shift", "people", "pumps", "tanks", "float", "review"];
+const draftKey = (userId: string, stationId: string, day: string) => `gofuel.open-shift.${userId}.${stationId}.${day}`;
 
 function OpenShiftPage() {
+  const { t } = useLanguage();
   const ws = useWorkspace();
   const station = useStation();
-  if (!station) return <div><PageHeader section="Fuel Operations" title="Open Shift" description="Guided opening of a shift." /><StationChooser /></div>;
+  if (!station) return <div><PageHeader section="Fuel Operations" title={t("openShift")} description="Guided opening of a shift." /><StationChooser /></div>;
   if (!ws.can("operations.create", { entityId: station.legal_entity_id, stationId: station.id })) {
-    return <div><PageHeader section="Fuel Operations" title="Open Shift" description="Guided opening of a shift." /><EmptyState title="Opening shifts is not part of your role at this station" description="A station manager or supervisor opens shifts." /></div>;
+    return <div><PageHeader section="Fuel Operations" title={t("openShift")} description="Guided opening of a shift." /><EmptyState title="Opening shifts is not part of your role at this station" description="A station manager or supervisor opens shifts." /></div>;
   }
   return <Gate key={station.id} station={station} />;
 }
@@ -45,8 +48,9 @@ interface BusinessDay { business_date: string; day_start: string; locked: boolea
 
 /** The business day is worked out by the server from the station's day start and the organization's time zone; it is never chosen here. */
 function Gate({ station }: { station: StationRow }) {
+  const { t } = useLanguage();
   const day = useQuery({ queryKey: ["ops", "business-day", station.id], queryFn: () => rpc<BusinessDay>("station_business_day", { _station: station.id }), refetchOnWindowFocus: true });
-  const head = <PageHeader section="Fuel Operations" title="Open Shift" description={`${station.code} – ${station.name}`} actions={<Connectivity />} />;
+  const head = <PageHeader section="Fuel Operations" title={t("openShift")} description={`${station.code} – ${station.name}`} actions={<Connectivity />} />;
   return (
     <div className="mx-auto max-w-3xl">
       {head}
@@ -54,7 +58,7 @@ function Gate({ station }: { station: StationRow }) {
         {(d) => (d.locked ? (
           <EmptyState title={`The business day ${formatDate(d.business_date)} is closed`}
             description={`Its daily report is approved and locked, so no shift can be added to it. The next business day starts at ${d.day_start.slice(0, 5)}. A late entry for a closed day needs a separately authorised correction, which is not available yet.`} />
-        ) : <Wizard station={station} day={d} />)}
+        ) : <Wizard key={d.business_date} station={station} day={d} />)}
       </Loadable>
     </div>
   );
@@ -71,6 +75,8 @@ function nozzleProblem(n: OverviewNozzle): string | null {
 
 function Wizard({ station, day }: { station: StationRow; day: BusinessDay }) {
   const ws = useWorkspace();
+  const { t } = useLanguage();
+  const storageKey = draftKey(ws.user.id, station.id, day.business_date);
   const navigate = useNavigate();
   const canCash = ws.can("cash.create", { entityId: station.legal_entity_id, stationId: station.id });
   const fuel = useQuery(fuelOverviewQuery(ws.org.id, null, station.id));
@@ -87,14 +93,14 @@ function Wizard({ station, day }: { station: StationRow; day: BusinessDay }) {
   const [draft, setDraft] = useState<Draft>(() => {
     const blank: Draft = { key: newKey(), step: 0, templateId: "", name: "", staff: [{ person_name: "", duty: "supervisor" }], excluded: [], metersConfirmed: false, tanks: {}, float: "", floatNote: "", notes: "", confirmed: false };
     try {
-      const saved = window.localStorage.getItem(draftKey(station.id));
+      const saved = window.localStorage.getItem(storageKey);
       if (saved) { const d = JSON.parse(saved) as Draft & { day?: string }; if (d.day === day.business_date) return { ...blank, ...d, confirmed: false }; }
     } catch { /* an unreadable draft is ignored */ }
     return blank;
   });
-  const [resumed] = useState(() => window.localStorage.getItem(draftKey(station.id)) !== null);
+  const [resumed] = useState(() => { try { return window.localStorage.getItem(storageKey) !== null; } catch { return false; } });
   const [error, setError] = useState<string | null>(null);
-  useEffect(() => { window.localStorage.setItem(draftKey(station.id), JSON.stringify({ ...draft, day: day.business_date })); }, [draft, station.id, day.business_date]);
+  useEffect(() => { try { window.localStorage.setItem(storageKey, JSON.stringify({ ...draft, day: day.business_date })); } catch { /* Local storage may be unavailable; keep the current form in memory. */ } }, [draft, storageKey, day.business_date]);
   const set = (patch: Partial<Draft>) => { setDraft((d) => ({ ...d, ...patch })); setError(null); };
 
   const nozzles = useMemo(() => fuel.data?.nozzles ?? [], [fuel.data]);
@@ -110,7 +116,7 @@ function Wizard({ station, day }: { station: StationRow; day: BusinessDay }) {
     _nozzles: chosen.map((n) => ({ nozzle_id: n.id, reading: n.current_reading })),
     _tanks: tanks.map((t) => (t.measurement_method === "manual_dip" ? { tank_id: t.id, dip_mm: draft.tanks[t.id] } : { tank_id: t.id, volume_litres: draft.tanks[t.id] })),
     _float: canCash ? draft.float : null, _float_note: canCash ? draft.floatNote : null, _staff: staff, _notes: draft.notes, _idempotency_key: draft.key,
-  }).then((id) => { window.localStorage.removeItem(draftKey(station.id)); void navigate({ to: "/operations/shifts/$shiftId", params: { shiftId: id } }); }), "Shift opened");
+  }).then((id) => { try { window.localStorage.removeItem(storageKey); } catch { /* Server already accepted the shift. */ } void navigate({ to: "/operations/shifts/$shiftId", params: { shiftId: id } }); }), "Shift opened");
 
   function check(step: number): string | null {
     if (step === 0 && !draft.name.trim()) return "Choose a shift or type its name.";
@@ -127,15 +133,15 @@ function Wizard({ station, day }: { station: StationRow; day: BusinessDay }) {
     <div>
       <ol className="mb-4 flex gap-1" aria-label="Steps">
         {STEPS.map((s, i) => (
-          <li key={s} className={cn("h-1.5 flex-1 rounded-full", i <= draft.step ? "bg-primary" : "bg-border")} aria-current={i === draft.step ? "step" : undefined}><span className="sr-only">{s}</span></li>
+          <li key={s} className={cn("h-1.5 flex-1 rounded-full", i <= draft.step ? "bg-primary" : "bg-border")} aria-current={i === draft.step ? "step" : undefined}><span className="sr-only">{t(s)}</span></li>
         ))}
       </ol>
       <Loadable query={fuel}>
         {() => (
           <div className="rounded-xl border bg-card p-4 shadow-card sm:p-6">
             <div className="mb-4 flex items-baseline justify-between gap-2">
-              <h2 className="text-lg font-bold">Step {draft.step + 1} of {STEPS.length}: {STEPS[draft.step]}</h2>
-              {resumed && draft.step < 5 && <span className="text-xs font-medium text-muted-foreground">Draft on this device, not yet saved</span>}
+              <h2 className="text-lg font-bold">{t("step")} {draft.step + 1} {t("of")} {STEPS.length}: {t(STEPS[draft.step]!)}</h2>
+              {resumed && draft.step < 5 && <span className="text-xs font-medium text-muted-foreground">{t("notSaved")}</span>}
             </div>
 
             {draft.step === 0 && (
@@ -258,10 +264,10 @@ function Wizard({ station, day }: { station: StationRow; day: BusinessDay }) {
 
             {error && <p role="alert" className="mt-4 text-sm font-medium text-destructive">{error}</p>}
             <div className="mt-6 flex items-center justify-between gap-2">
-              {draft.step === 0 ? <Button asChild variant="ghost"><Link to="/operations/daily">Cancel</Link></Button>
-                : <Button type="button" variant="outline" className="h-12" onClick={() => set({ step: draft.step - 1 })}><ChevronLeft /> Back</Button>}
-              {draft.step < 5 ? <Button type="button" className="h-12 px-6" onClick={next}>Next <ChevronRight /></Button>
-                : <Button type="button" className="h-12 px-6" disabled={!draft.confirmed || open.isPending} onClick={() => open.mutate(undefined)}><Check /> {open.isPending ? "Opening…" : "Open shift"}</Button>}
+              {draft.step === 0 ? <Button asChild variant="ghost"><Link to="/operations/daily">{t("cancel")}</Link></Button>
+                : <Button type="button" variant="outline" className="h-12" onClick={() => set({ step: draft.step - 1 })}><ChevronLeft /> {t("back")}</Button>}
+              {draft.step < 5 ? <Button type="button" className="h-12 px-6" onClick={next}>{t("next")} <ChevronRight /></Button>
+                : <Button type="button" className="h-12 px-6" disabled={!draft.confirmed || open.isPending} onClick={() => open.mutate(undefined)}><Check /> {open.isPending ? t("opening") : t("openShift")}</Button>}
             </div>
           </div>
         )}
