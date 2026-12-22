@@ -53,6 +53,9 @@ function FinancePage() {
             {cfo ? "Finance dashboard" : "CFO dashboard"}
           </Link>
         </Button>
+        {cfo && ws.can("audit.view") && <Button asChild variant="outline">
+          <Link to="/audit/logs" search={{ view: "auditor" }}>Auditor dashboard</Link>
+        </Button>}
         <MonthPicker value={month} onChange={(m) => void navigate({ search: (prev) => ({ ...prev, month: m }) })} />
       </>}
     />
