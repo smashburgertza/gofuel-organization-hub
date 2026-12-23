@@ -11,7 +11,9 @@ import { cn } from "@/lib/utils";
 import { navSearchValue, visibleNav, type NavItem, type NavSection } from "@/lib/nav";
 import { useWorkspace } from "@/lib/workspace";
 import { useLanguage } from "@/lib/language-context";
+import { isOrganizationOwner } from "@/lib/owner-mfa";
 import { Brand } from "@/components/app/brand";
+import { AuthenticatorDevices } from "@/components/app/authenticator-devices";
 import { SupportDialog } from "@/components/app/support-dialog";
 import { Button } from "@/components/ui/button";
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
@@ -179,6 +181,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [supportOpen, setSupportOpen] = useState(false);
+  const [authenticatorsOpen, setAuthenticatorsOpen] = useState(false);
+  const owner = isOrganizationOwner(ws.grants);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -351,6 +355,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   <Link to="/platform"><ShieldCheck /> Platform administration</Link>
                 </DropdownMenuItem>
               )}
+              {owner && <DropdownMenuItem onSelect={() => setAuthenticatorsOpen(true)}><ShieldCheck /> {t("mfaDevices")}</DropdownMenuItem>}
               {!ws.org.isDemo && <DropdownMenuItem onSelect={() => setSupportOpen(true)}><LifeBuoy /> Contact support</DropdownMenuItem>}
               <DropdownMenuLabel>{t("language")}</DropdownMenuLabel>
               <DropdownMenuItem onSelect={() => setLanguage("en")}>English {language === "en" && <Check className="ml-auto size-4" />}</DropdownMenuItem>
@@ -360,6 +365,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </DropdownMenuContent>
           </DropdownMenu>
         </header>
+        {owner && authenticatorsOpen && <AuthenticatorDevices userId={ws.user.id} onClose={() => setAuthenticatorsOpen(false)} />}
 
         {ws.org.isDemo && (
           <div className="border-b border-gold/40 bg-accent px-4 py-1.5 text-center text-xs font-medium text-accent-foreground">

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => ({
@@ -16,12 +16,13 @@ vi.mock("@/integrations/supabase/client", () => ({
 }));
 
 import { AuthenticatorGate } from "@/components/app/authenticator-gate";
+import { AuthenticatorDevices } from "@/components/app/authenticator-devices";
 import { WorkspaceProvider } from "@/lib/workspace";
-import { cancelAuthenticatorSetup, readMfaStatus } from "@/lib/owner-mfa";
+import { beginBackupAuthenticatorSetup, cancelAuthenticatorSetup, readMfaStatus, removeReplacedAuthenticator } from "@/lib/owner-mfa";
 
 let level: "aal1" | "aal2";
 let owner: boolean;
-let factors: { id: string; status: "unverified" | "verified"; factor_type: "totp" }[];
+let factors: { id: string; status: "unverified" | "verified"; factor_type: "totp"; friendly_name?: string }[];
 const user = { id: "user", email: "fixture@example.org", fullName: "Test account" };
 const factor = { id: "factor", status: "verified", factor_type: "totp" } as const;
 
@@ -65,6 +66,15 @@ function renderWorkspace() {
     </AuthenticatorGate>
   </QueryClientProvider>);
   return client;
+}
+
+function renderDevices() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(<QueryClientProvider client={client}>
+    <AuthenticatorGate userId={user.id}>
+      <AuthenticatorDevices userId={user.id} onClose={vi.fn()} />
+    </AuthenticatorGate>
+  </QueryClientProvider>);
 }
 
 describe("authenticator steps", () => {
@@ -141,5 +151,83 @@ describe("authenticator steps", () => {
     api.getClaims.mockResolvedValue({ data: { claims: { sub: "other", aal: "aal2" } }, error: null });
     await expect(readMfaStatus(user.id)).rejects.toThrow("MFA status unavailable");
     await waitFor(() => expect(api.getUser).toHaveBeenCalledWith("aal1"));
+  });
+});
+
+describe("lost-device recovery", () => {
+  it("accepts a code from the selected verified backup at sign-in", async () => {
+    factors = [
+      { ...factor, friendly_name: "Lost phone" },
+      { ...factor, id: "backup", friendly_name: "Backup tablet" },
+      { ...factor, id: "pending", status: "unverified", friendly_name: "Pending setup" },
+    ];
+    api.challengeAndVerify.mockImplementation(async () => {
+      level = "aal2";
+      return { error: null };
+    });
+    renderWorkspace();
+    const picker = await screen.findByRole("combobox", { name: "Authenticator" });
+    expect(within(picker).queryByRole("option", { name: "Pending setup" })).not.toBeInTheDocument();
+    fireEvent.change(picker, { target: { value: "backup" } });
+    fireEvent.change(screen.getByLabelText("Six-digit code"), { target: { value: "012345" } });
+    fireEvent.click(screen.getByRole("button", { name: "Verify and continue" }));
+    expect(await screen.findByText("Protected workspace")).toBeVisible();
+    expect(api.challengeAndVerify).toHaveBeenCalledExactlyOnceWith({ factorId: "backup", code: "012345" });
+  });
+
+  it("offers support guidance without opening the workspace when verification is unavailable", async () => {
+    factors = [factor];
+    renderWorkspace();
+    fireEvent.click(await screen.findByText("Lost your authenticator device?"));
+    expect(screen.getByText(/contact GoFuel support through your usual channel/)).toBeVisible();
+    expect(screen.queryByText("Protected workspace")).not.toBeInTheDocument();
+    expect(api.enroll).not.toHaveBeenCalled();
+    expect(api.unenroll).not.toHaveBeenCalled();
+  });
+
+  it("verifies a replacement and asks for separate confirmation before removing the lost factor", async () => {
+    level = "aal2";
+    factors = [{ ...factor, friendly_name: "Lost phone" }];
+    api.enroll.mockResolvedValue({ data: { id: "new", totp: { qr_code: "", secret: "TEST-SETUP-KEY" } }, error: null });
+    api.challengeAndVerify
+      .mockResolvedValueOnce({ error: new Error("Invalid code") })
+      .mockImplementationOnce(async () => {
+        factors.push({ ...factor, id: "new", friendly_name: "Replacement phone" });
+        return { error: null };
+      });
+    api.unenroll.mockImplementation(async ({ factorId }) => {
+      factors = factors.filter((item) => item.id !== factorId);
+      return { error: null };
+    });
+    renderDevices();
+    fireEvent.click(await screen.findByRole("button", { name: "Replace" }));
+    fireEvent.change(screen.getByLabelText("Name for the new authenticator"), { target: { value: "Replacement phone" } });
+    fireEvent.click(screen.getByRole("button", { name: "Set up authenticator" }));
+    fireEvent.change(await screen.findByLabelText("Six-digit code"), { target: { value: "999999" } });
+    fireEvent.click(screen.getByRole("button", { name: "Verify and continue" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Could not verify the code");
+    expect(api.unenroll).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText("Six-digit code"), { target: { value: "012345" } });
+    fireEvent.click(screen.getByRole("button", { name: "Verify and continue" }));
+    const remove = await screen.findByRole("button", { name: "Remove lost authenticator" });
+    expect(screen.queryByText("TEST-SETUP-KEY")).not.toBeInTheDocument();
+    expect(api.unenroll).not.toHaveBeenCalled();
+    fireEvent.click(remove);
+    expect(await screen.findByRole("status")).toHaveTextContent("Lost authenticator removed");
+    expect(screen.getByText("Replacement phone")).toBeVisible();
+    expect(api.enroll).toHaveBeenCalledExactlyOnceWith({ factorType: "totp", issuer: "GoFuel", friendlyName: "Replacement phone" });
+    expect(api.unenroll).toHaveBeenCalledExactlyOnceWith({ factorId: "factor" });
+  });
+
+  it("requires AAL2 to add a backup and refuses deletion when the replacement is unverified or missing", async () => {
+    factors = [factor];
+    await expect(beginBackupAuthenticatorSetup(user.id, "Backup")).rejects.toThrow("Verify your session first");
+    expect(api.enroll).not.toHaveBeenCalled();
+    level = "aal2";
+    factors.push({ ...factor, id: "pending", status: "unverified" });
+    await expect(removeReplacedAuthenticator(user.id, "factor", "pending")).rejects.toThrow("A verified replacement is required");
+    await expect(removeReplacedAuthenticator(user.id, "factor", "missing")).rejects.toThrow("A verified replacement is required");
+    await expect(removeReplacedAuthenticator(user.id, "factor", "factor")).rejects.toThrow("A verified replacement is required");
+    expect(api.unenroll).not.toHaveBeenCalled();
   });
 });

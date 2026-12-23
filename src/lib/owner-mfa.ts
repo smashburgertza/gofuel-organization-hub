@@ -1,7 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Grant } from "@/lib/access";
 
-interface Authenticator {
+export interface Authenticator {
   id: string;
   name: string;
 }
@@ -12,9 +12,12 @@ export interface MfaStatus {
   authenticators: Authenticator[];
 }
 
+export function isOrganizationOwner(grants: Grant[]): boolean {
+  return grants.some((grant) => grant.roleKey === "organization_owner");
+}
+
 export function ownerNeedsMfa(grants: Grant[], status: MfaStatus): boolean {
-  return grants.some((grant) => grant.roleKey === "organization_owner") &&
-    (status.level !== "aal2" || !status.hasVerifiedFactor);
+  return isOrganizationOwner(grants) && (status.level !== "aal2" || !status.hasVerifiedFactor);
 }
 
 export async function readMfaStatus(userId: string): Promise<MfaStatus> {
@@ -43,9 +46,36 @@ export async function readMfaStatus(userId: string): Promise<MfaStatus> {
 export async function beginAuthenticatorSetup(userId: string) {
   const status = await readMfaStatus(userId);
   if (status.hasVerifiedFactor) return null;
-  const { data, error } = await supabase.auth.mfa.enroll({ factorType: "totp", issuer: "GoFuel" });
+  return enrollAuthenticator();
+}
+
+async function enrollAuthenticator(friendlyName?: string) {
+  const { data, error } = await supabase.auth.mfa.enroll({
+    factorType: "totp", issuer: "GoFuel", ...(friendlyName ? { friendlyName } : {}),
+  });
   if (error) throw error;
   return { id: data.id, qrCode: data.totp.qr_code, setupKey: data.totp.secret };
+}
+
+export type AuthenticatorSetup = Awaited<ReturnType<typeof enrollAuthenticator>>;
+
+export async function beginBackupAuthenticatorSetup(userId: string, name: string) {
+  const friendlyName = name.trim();
+  if (!friendlyName || friendlyName.length > 48) throw new Error("Invalid authenticator name");
+  const status = await readMfaStatus(userId);
+  if (status.level !== "aal2" || !status.hasVerifiedFactor) throw new Error("Verify your session first");
+  return enrollAuthenticator(friendlyName);
+}
+
+export async function removeReplacedAuthenticator(userId: string, lostId: string, replacementId: string) {
+  const status = await readMfaStatus(userId);
+  // The replacement flow always creates a new factor. Only that verified factor can authorize completing this replacement.
+  if (status.level !== "aal2" || lostId === replacementId || !status.authenticators.some((factor) => factor.id === replacementId)) {
+    throw new Error("A verified replacement is required");
+  }
+  if (!status.authenticators.some((factor) => factor.id === lostId)) return;
+  const { error } = await supabase.auth.mfa.unenroll({ factorId: lostId });
+  if (error) throw error;
 }
 
 export async function verifyAuthenticator(factorId: string, code: string) {

@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { useLanguage } from "@/lib/language-context";
 import type { MessageKey } from "@/lib/language";
-import { beginAuthenticatorSetup, cancelAuthenticatorSetup, readMfaStatus, verifyAuthenticator, type MfaStatus } from "@/lib/owner-mfa";
+import { beginAuthenticatorSetup, cancelAuthenticatorSetup, readMfaStatus, verifyAuthenticator, type AuthenticatorSetup, type MfaStatus } from "@/lib/owner-mfa";
 
 interface MfaSession {
   status: MfaStatus;
@@ -95,12 +95,25 @@ function MfaPage({ title, children, busy }: { title: string; children: ReactNode
   );
 }
 
-type Setup = NonNullable<Awaited<ReturnType<typeof beginAuthenticatorSetup>>>;
+export function AuthenticatorSetupDetails({ setup }: { setup: AuthenticatorSetup }) {
+  const { t } = useLanguage();
+  return (
+    <div className="space-y-3">
+      <p className="text-sm">{t("mfaScan")}</p>
+      {setup.qrCode.startsWith("data:image/svg+xml;utf-8,") &&
+        <img src={setup.qrCode} width={192} height={192} className="mx-auto rounded-md bg-white p-2" alt={t("mfaQrLabel")} />}
+      <details className="rounded-md border px-3 py-2 text-sm">
+        <summary className="cursor-pointer font-medium">{t("mfaManual")}</summary>
+        <code className="mt-2 block break-all select-all">{setup.setupKey}</code>
+      </details>
+    </div>
+  );
+}
 
 export function AuthenticatorPrompt({ userId, mode }: { userId: string; mode: "enroll" | "challenge" }) {
   const { t } = useLanguage();
   const { status, check } = useMfaSession();
-  const [setup, setSetup] = useState<Setup | null>(null);
+  const [setup, setSetup] = useState<AuthenticatorSetup | null>(null);
   const [selectedId, setSelectedId] = useState("");
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
@@ -164,17 +177,7 @@ export function AuthenticatorPrompt({ userId, mode }: { userId: string; mode: "e
     <MfaPage title={t(mode === "enroll" ? "mfaOwnerTitle" : "mfaChallengeTitle")} busy={busy}>
       <p className="text-sm text-muted-foreground">{t(mode === "enroll" ? "mfaOwnerHelp" : "mfaChallengeHelp")}</p>
       {mode === "enroll" && !setup && <Button type="button" className="min-h-11" disabled={busy} onClick={() => void start()}>{t("mfaSetup")}</Button>}
-      {setup && (
-        <div className="space-y-3">
-          <p className="text-sm">{t("mfaScan")}</p>
-          {setup.qrCode.startsWith("data:image/svg+xml;utf-8,") &&
-            <img src={setup.qrCode} width={192} height={192} className="mx-auto rounded-md bg-white p-2" alt={t("mfaQrLabel")} />}
-          <details className="rounded-md border px-3 py-2 text-sm">
-            <summary className="cursor-pointer font-medium">{t("mfaManual")}</summary>
-            <code className="mt-2 block break-all select-all">{setup.setupKey}</code>
-          </details>
-        </div>
-      )}
+      {setup && <AuthenticatorSetupDetails setup={setup} />}
       {mode === "challenge" && !factorId && <p role="alert" className="text-sm text-destructive">{t("mfaUnsupported")}</p>}
       {factorId && (
         <form className="space-y-3" onSubmit={(event) => void submit(event)}>
@@ -201,6 +204,13 @@ export function AuthenticatorPrompt({ userId, mode }: { userId: string; mode: "e
         </form>
       )}
       {error && <p role="alert" className="text-sm text-destructive">{t(error)}</p>}
+      {mode === "challenge" && (
+        <details className="rounded-md border p-3 text-sm">
+          <summary className="cursor-pointer font-medium">{t("mfaLostDevice")}</summary>
+          <p className="mt-2">{t(status.authenticators.length > 1 ? "mfaUseBackup" : "mfaNoBackup")}</p>
+          {status.authenticators.length > 1 && <p className="mt-2">{t("mfaNoBackup")}</p>}
+        </details>
+      )}
     </MfaPage>
   );
 }
