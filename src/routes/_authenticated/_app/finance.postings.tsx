@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 
 import { useWorkspace } from "@/lib/workspace";
 import { POSTING_EVENT, POSTING_STATUS, scopeArgs, type Queue, type QueueRow } from "@/lib/finance";
@@ -12,13 +12,21 @@ import { PageHeader, Panel, StatusPill } from "@/components/app/page";
 import { DataTable, FormDialog, Loadable, Notice, useAct } from "@/components/app/ops";
 import { JournalDialog, NotAllowed } from "@/components/app/finance";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 const FILTERS = [["all", "All"], ["awaiting_accounting", "Awaiting posting"], ["posted", "Posted"], ["reversed", "Reversed"], ["superseded", "Replaced"]] as const;
+const PAGE_SIZE = 200;
 
 export const Route = createFileRoute("/_authenticated/_app/finance/postings")({
-  validateSearch: (s: Record<string, unknown>): { status?: string } => {
+  validateSearch: (s: Record<string, unknown>): { status?: string; deliveries?: true; page?: number } => {
     const v = s["status"];
-    return typeof v === "string" && FILTERS.some(([k]) => k === v) && v !== "all" ? { status: v } : {};
+    const page = s["page"];
+    return {
+      ...(typeof v === "string" && FILTERS.some(([k]) => k === v) && v !== "all" ? { status: v } : {}),
+      ...(s["deliveries"] === true ? { deliveries: true } : {}),
+      ...(typeof page === "number" && Number.isInteger(page) && page > 1 && page <= 1_000_000 ? { page } : {}),
+    };
   },
   head: () => pageHead("Operational Postings", "Approved shift, delivery, transfer and stock records waiting to be posted to the ledger, and those already posted."),
   component: Postings,
@@ -29,12 +37,14 @@ function Postings() {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
   const allowed = ws.canAnywhere("ledger.view");
+  const page = search.page ?? 1;
+  const [deliverySearch, setDeliverySearch] = useState("");
   const [valueFor, setValueFor] = useState<QueueRow | null>(null);
   const [reverseFor, setReverseFor] = useState<QueueRow | null>(null);
   const [journal, setJournal] = useState<string | null>(null);
   const query = useQuery({
-    queryKey: ["ops", "fin", "queue", ws.org.id, ws.entityId, ws.stationId, search.status ?? "all"], enabled: allowed, placeholderData: keepPreviousData,
-    queryFn: () => rpc<Queue>("posting_queue", { _org: ws.org.id, ...scopeArgs(ws.entityId, ws.stationId), ...(search.status ? { _status: search.status } : {}), _limit: 200 }),
+    queryKey: ["ops", "fin", "queue", ws.org.id, ws.entityId, ws.stationId, search.status ?? "all", page], enabled: allowed,
+    queryFn: () => rpc<Queue>("posting_queue", { _org: ws.org.id, ...scopeArgs(ws.entityId, ws.stationId), ...(search.status ? { _status: search.status } : {}), _limit: PAGE_SIZE, _offset: (page - 1) * PAGE_SIZE }),
   });
   const post = useAct((a: { id: string; input: Record<string, string> }) => rpc("post_operational_event", { _event: a.id, _input: a.input }), "Posted to the ledger", () => setValueFor(null));
   const reverse = useAct((a: { id: string; reason: string }) => rpc("reverse_operational_posting", { _event: a.id, _reason: a.reason }), "Posting reversed", () => setReverseFor(null));
@@ -51,12 +61,31 @@ function Postings() {
           <b> Station differences under review</b>; they are not written off and are not called a loss. Opening stock and deliveries are valued with the amount you enter from the supplier's document.
           The account mapping and these posting rules need review by a qualified accountant. <Link to="/finance/settings" className="font-semibold text-gold-deep hover:underline">Accounting settings</Link>
         </Notice>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button type="button" variant={search.deliveries ? "default" : "outline"} aria-pressed={!!search.deliveries}
+            onClick={() => void navigate({ search: ({ deliveries, ...prev }) => deliveries ? prev : { ...prev, deliveries: true } })}>
+            Delivery cost review
+          </Button>
+          {ws.canAnywhere("suppliers.view") && <Link to="/finance/payables" className="text-sm font-semibold text-gold-deep hover:underline">Review supplier invoices</Link>}
+        </div>
+        {search.deliveries && (
+          <div className="space-y-2">
+            <Notice>Open a delivery journal to see its posted cost and any supplier document number entered at posting. Compare it with the invoice in Accounts Payable.</Notice>
+            <Label htmlFor="delivery-posting-search">Find deliveries on this page</Label>
+            <Input id="delivery-posting-search" type="search" className="max-w-md" value={deliverySearch}
+              placeholder="Delivery note, supplier or station" onChange={(event) => setDeliverySearch(event.target.value)} />
+          </div>
+        )}
         <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by status">
           {FILTERS.map(([key, label]) => {
             const active = (search.status ?? "all") === key;
             const count = key === "all" ? null : query.data?.counts[key];
             return (
-              <Button key={key} size="sm" variant={active ? "default" : "outline"} aria-pressed={active} onClick={() => void navigate({ search: key === "all" ? {} : { status: key } })}>
+              <Button key={key} size="sm" variant={active ? "default" : "outline"} aria-pressed={active}
+                onClick={() => void navigate({ search: {
+                  ...(search.deliveries ? { deliveries: true } : {}),
+                  ...(key === "all" ? {} : { status: key }),
+                } })}>
                 {label}{count !== null && count !== undefined ? ` (${formatCount(count)})` : ""}
               </Button>
             );
@@ -65,7 +94,9 @@ function Postings() {
         <Panel>
           <Loadable query={query}>
             {(q) => (
-              <DataTable rows={q.rows} rowKey={(r) => r.id} empty="No operational records here. They appear when a shift report, delivery, transfer or stock adjustment is approved." minWidth={900}
+              <DataTable rows={search.deliveries ? q.rows.filter((row) => row.event_type === "fuel_delivery" &&
+                [row.detail, row.station_name].some((value) => value?.toLowerCase().includes(deliverySearch.trim().toLowerCase()))) : q.rows}
+                rowKey={(r) => r.id} empty={search.deliveries ? "No deliveries match on this page of the posting queue." : "No operational records on this page."} minWidth={900}
                 columns={[
                   { header: "Date", cell: (r) => <span className="whitespace-nowrap tabular-nums">{formatDate(r.business_date)}</span> },
                   { header: "Record", cell: (r) => <><div className="font-medium">{POSTING_EVENT[r.event_type] ?? r.event_type}</div><div className="text-xs text-muted-foreground">{r.station_name}{r.detail ? ` · ${r.detail}` : ""}</div>
@@ -86,7 +117,7 @@ function Postings() {
                     );
                   } },
                   { header: "Journal", cell: (r) => (r.journal_entry_id
-                    ? <button type="button" className="font-semibold tabular-nums text-gold-deep hover:underline" onClick={() => setJournal(r.journal_entry_id)}>#{r.entry_number}</button>
+                    ? <button type="button" className="font-semibold tabular-nums text-gold-deep hover:underline" onClick={() => setJournal(r.journal_entry_id)}>{search.deliveries ? "Review journal " : ""}#{r.entry_number}</button>
                     : <span className="text-muted-foreground">—</span>) },
                   { header: "", align: "right", cell: (r) => (
                     <div className="flex justify-end gap-2">
@@ -102,6 +133,15 @@ function Postings() {
             )}
           </Loadable>
         </Panel>
+        {(page > 1 || (query.data?.rows.length ?? 0) === PAGE_SIZE) && (
+          <nav className="flex flex-wrap items-center gap-3" aria-label="Posting queue pages">
+            <Button variant="outline" disabled={page <= 1}
+              onClick={() => void navigate({ search: ({ page: current, ...prev }) => current && current > 2 ? { ...prev, page: current - 1 } : prev })}>Previous</Button>
+            <span className="text-sm">Page {page}</span>
+            <Button variant="outline" disabled={query.data?.rows.length !== PAGE_SIZE}
+              onClick={() => void navigate({ search: (prev) => ({ ...prev, page: page + 1 }) })}>Next</Button>
+          </nav>
+        )}
       </div>
 
       <FormDialog open={!!valueFor} onOpenChange={(o) => { if (!o) setValueFor(null); }} pending={post.isPending} submitLabel="Post to the ledger"

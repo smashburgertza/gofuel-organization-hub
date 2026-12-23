@@ -4,16 +4,18 @@ import {
   Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from "recharts";
 import {
-  AlertTriangle, Banknote, ClipboardCheck, Coins, Droplets, Fuel, HandCoins, Landmark, LineChart, Sparkles, TrendingUp,
-  Truck, Wallet,
+  Banknote, Coins, Droplets, Fuel, HandCoins, Landmark, LineChart, Sparkles, TrendingUp,
+  Truck, ListChecks,
 } from "lucide-react";
 
 import { useWorkspace } from "@/lib/workspace";
+import { homeProfile } from "@/lib/home";
+import { RoleHome } from "@/components/app/role-home";
 import { currentMonth, headline, overviewQuery, validateMonthSearch } from "@/lib/overview";
 import { monthLabel, monthRange, businessToday } from "@/lib/dates";
 import { chartValue, formatCompact, formatMoney, formatPct, formatQuantity } from "@/lib/format";
 import { pageHead } from "@/lib/head";
-import { EmptyState, ErrorState, errorMessage, KpiCard, KpiSkeleton, PageHeader, Panel, PendingCard, Trend } from "@/components/app/page";
+import { EmptyState, ErrorState, errorMessage, KpiCard, KpiSkeleton, PageHeader, Panel, Trend } from "@/components/app/page";
 import { MonthPicker } from "@/components/app/month-picker";
 import { OverviewMeta, scopeName } from "@/components/app/overview-meta";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -29,6 +31,26 @@ const axis = { fontSize: 11, fill: "var(--muted-foreground)" } as const;
 // Axis ticks are approximate scale marks, not figures.
 const tick = (v: number) => formatCompact(String(Math.round(v)), "");
 
+function SetupGuidance() {
+  const ws = useWorkspace();
+  if (ws.stations.length > 0 || !ws.canAnywhere("stations.view")) return null;
+  return (
+    <div className="mb-4 rounded-xl border border-gold/40 bg-accent/50 p-4 sm:p-5">
+      <div className="flex items-start gap-3">
+        <ListChecks className="mt-0.5 size-5 shrink-0 text-gold-deep" />
+        <div className="min-w-0">
+          <h2 className="font-semibold">Finish setting up your first station</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Add the station first, then confirm its products, tanks, pumps and operating settings before recording a shift.</p>
+          <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+            <Link to="/stations" className="inline-flex min-h-11 items-center justify-center rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground">Add or review stations</Link>
+            {ws.canAnywhere("inventory.view") && <Link to="/settings/products" className="inline-flex min-h-11 items-center justify-center rounded-md border bg-background px-4 text-sm font-semibold">Review fuel products</Link>}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function DashboardPage() {
   const ws = useWorkspace();
   const search = Route.useSearch();
@@ -36,14 +58,16 @@ function DashboardPage() {
   const tz = ws.org.timezone;
   const month = search.month ?? currentMonth(tz);
   const { from, to } = monthRange(month, businessToday(new Date(), tz));
-  const allowed = ws.canAnywhere("finance.view");
+  const profile = homeProfile(ws.grants);
+  const taskHome = profile === "manager" || profile === "attendant";
+  const allowed = !taskHome && ws.canAnywhere("finance.view");
   const query = useQuery({ ...overviewQuery(ws.org.id, from, to, ws.entityId, ws.stationId), enabled: allowed });
   const scope = scopeName(ws);
 
   const header = (
     <PageHeader
       section="Overview"
-      title="Executive Dashboard"
+      title={profile === "accountant" ? "Accounting Dashboard" : "Executive Dashboard"}
       description={`Business performance for ${scope}, calculated in the ledger from posted journals.`}
       actions={<MonthPicker value={month} onChange={(m) => void navigate({ search: { month: m } })} />}
     />
@@ -52,17 +76,20 @@ function DashboardPage() {
   if (!allowed) {
     return (
       <div>
-        {header}
-        <EmptyState title="Financial information is not part of your role" description="Ask an organization owner to give you a role that includes financial viewing if you need this dashboard." />
+        <PageHeader section="Overview" title="Home" description="Your role-specific tasks and accessible station information." />
+        <SetupGuidance />
+        <RoleHome profile={profile} />
       </div>
     );
   }
-  if (query.isError) return <div>{header}<ErrorState message={errorMessage(query.error)} onRetry={() => void query.refetch()} /></div>;
+  if (query.isError) return <div>{header}<SetupGuidance /><RoleHome profile={profile} /><ErrorState message={errorMessage(query.error)} onRetry={() => void query.refetch()} /></div>;
   if (!query.data) {
     return (
       <div>
         {header}
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4"><KpiSkeleton count={12} /></div>
+        <SetupGuidance />
+        <RoleHome profile={profile} />
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4"><KpiSkeleton count={9} /></div>
         <div className="mt-4 grid gap-4 xl:grid-cols-2"><Skeleton className="h-72 rounded-xl" /><Skeleton className="h-72 rounded-xl" /></div>
       </div>
     );
@@ -84,13 +111,15 @@ function DashboardPage() {
   return (
     <div>
       {header}
+      <SetupGuidance />
+      {profile !== "owner" && <RoleHome profile={profile} />}
       <OverviewMeta overview={o} scopeName={scope} />
 
       {o.meta.journal_count === 0 && (
         <div className="mb-4">
           <EmptyState
             title="No posted journals in this period"
-            description="Figures appear here as soon as transactions are posted to the ledger. Daily station operations arrive with Phase 2; meanwhile you can open the demonstration organization to see a complete example."
+            description="Figures appear here as soon as transactions are posted to the ledger. Use Fuel Operations to review unposted station activity, or open the demonstration organization to see a complete example."
             action={<Link to="/onboarding" className="text-sm font-semibold text-gold-deep underline-offset-4 hover:underline">Open the demonstration organization</Link>}
           />
         </div>
@@ -108,11 +137,9 @@ function DashboardPage() {
         <KpiCard label="Cash and bank" value={formatCompact(o.balances.cash_and_bank, cur)} icon={Landmark} to={{ subtype: "cash,bank", ...asOf }} footer={<span className="text-xs text-muted-foreground">Cash {formatCompact(o.balances.cash, "")} · Bank {formatCompact(o.balances.bank, "")}</span>} />
         <KpiCard label="Corporate receivables" value={formatCompact(o.balances.receivables, cur)} icon={HandCoins} to={{ subtype: "receivable", ...asOf }} footer={<span className="text-xs text-muted-foreground">Owed by customers</span>} />
         <KpiCard label="Supplier payables" value={formatCompact(o.balances.payables, cur)} icon={Truck} to={{ subtype: "payable", ...asOf }} footer={<span className="text-xs text-muted-foreground">Owed to suppliers</span>} />
-        <PendingCard label="Unresolved cash shortages" icon={Wallet} note="Available with Fuel Operations (Phase 2)" />
-        <PendingCard label="Unexplained fuel variances" icon={AlertTriangle} note="Available with Fuel Operations (Phase 2)" />
-        <PendingCard label="Reports submitted" icon={ClipboardCheck} note="Available with Fuel Operations (Phase 2)" />
       </div>
       <p className="mt-2 text-xs text-muted-foreground">{head.note}.</p>
+      {profile === "owner" && <div className="mt-4"><RoleHome profile={profile} /></div>}
 
       <div className="mt-4 grid gap-4 xl:grid-cols-2">
         <Panel title="Revenue trend" description={`Daily revenue, ${monthLabel(month)}`}>
@@ -212,11 +239,12 @@ function DashboardPage() {
           )}
         </Panel>
 
-        <Panel title="AI executive briefing" description="Daily summary, risks and recommended actions">
-          <div className="flex h-full min-h-40 flex-col items-center justify-center rounded-lg border border-dashed px-6 py-8 text-center">
+        <Panel title="CFO dashboard" description="Review profit, cash, customer receivables and supplier payables.">
+          <div className="flex h-full min-h-40 flex-col items-center justify-center gap-3 rounded-lg border px-6 py-8 text-center">
             <Sparkles className="size-6 text-gold-deep" />
-            <p className="mt-2 text-sm font-semibold">Not available yet</p>
-            <p className="mt-1 max-w-sm text-xs text-muted-foreground">The briefing is written by GoFuel Intelligence from verified records. It arrives in Phase 5 and is never simulated.</p>
+            <Link to="/finance" search={{ view: "cfo", month }} className="inline-flex min-h-11 items-center rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground">
+              Open CFO dashboard
+            </Link>
           </div>
         </Panel>
       </div>

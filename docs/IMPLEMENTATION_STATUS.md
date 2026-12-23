@@ -1,6 +1,28 @@
 # Implementation status
 
-Last updated: 21 December 2026 (Super Admin suite)
+Last updated: 22 December 2026 (UX foundation)
+
+## Procurement form preparation (22 December 2026)
+
+The development branch includes a reusable controlled fuel-product line editor for future purchase requests, quotations and orders. It supports multiple product lines, scoped product choices supplied by the eventual checked setup RPC, exact quantity and price text, add/remove, format validation, and disabled controls during saving. It does not calculate financial totals, assume RPC argument names, persist drafts, register a planned screen as live, or call a procurement database function. The Lovable Phase 4A draft was still running with no committed backend diff at inspection. Integration remains blocked until the checked backend contract and database tests are available. No Lovable credits were used for the editor. Local verification: 60 unit tests, TypeScript and production build passed.
+
+## Fuel receiving review UX (22 December 2026)
+
+While Phase 4A procurement backend work is being prepared separately, the existing delivery review now filters its loaded records by decision status and measurement/capacity exceptions, combines these with supplier/reference search and missing-order-detail filters, and disables the approval action for above-safe-capacity exceptions while retaining rejection. The server's existing refusal remains authoritative. The screen still uses the existing fuel delivery records; no purchase order or goods receipt is simulated. Local checks: 56 unit tests, TypeScript and build passed; signed-in browser and database acceptance tests not rerun for this frontend-only change.
+
+## Accounting approval queue UX (22 December 2026)
+
+On the development branch: responsive approval records, explicit registered-company scope, search by description/person/station, and filters for all records, records ready for the signed-in member's decision, records ready to post, and records without an available action. Dashboard task links open the matching filter. The UI preserves exact decimal amounts and the RPC's per-record flags; unsupported subjects, inconsistent states and self-approval never expose a decision button. No database, approval policy, generated files, or live app changes were made.
+
+Verification: 54 frontend tests (including six new approval-queue tests), TypeScript and production build; signed-in operational and accounting tests remain unverified in this workspace. See the open Phase 1 launch gates below. Phase 4 procurement and corporate credit still depend on Lovable-owned backend work; no Lovable credits were consumed by this change.
+
+## UX foundation (22 December 2026)
+
+The development branch now limits navigation and search to implemented screens the member may view, indexes those screens by route, module, plain-language aliases and selected Kiswahili terms, and uses "registered company" in the main user-facing scope controls. The shared operational and financial form dialog now warns before discarding edited values, protects browser close/reload, prevents closure while saving, and fits narrow phone viewports. New organizations receive a concrete first-station setup guide; the onboarding page explains the next three setup steps. Core shell, search, scope and form controls have English/Kiswahili labels.
+
+Verification on the development branch: 46 unit tests passed; TypeScript check passed; production build passed; focused lint reported 0 errors and 6 pre-existing fast-refresh warnings; unauthenticated local browser smoke test passed at a 360 × 800 viewport. Signed-in browser suites were not rerun because their stored test sessions were not available in this workspace, and no live or production financial data was accessed.
+
+Phase 4 remains unstarted because the generated client has no purchase-order, supplier-costing, corporate-credit, vehicle, driver, limit or authorization RPCs. The dependency-ordered frontend/backend split and four compact Lovable-owned backend tasks are recorded in `docs/V1_DELIVERY_PLAN.md`. No Lovable task was initiated and no credit spend was authorized.
 
 ## Super Admin suite (21 December 2026)
 Built at the owner's request outside the phase order; full report in `docs/SUPER_ADMIN.md` (migrations 0041–0043). The Platform area now has: Organizations (create with owner invitation, stations, plan, trial, station limit, suspend and reactivate), Billing (invoices and payments recorded by hand, recurring revenue), Plans and prices, Usage, Support (requests both ways, people lookup, account suspension), Prices and connections, System, Team, Feature switches, Audit log. Members of an organization have "Contact support" in the account menu.

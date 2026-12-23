@@ -10,7 +10,7 @@ export const Route = createFileRoute("/_authenticated/_app")({
 function AppLayout() {
   const { user } = Route.useRouteContext();
   return (
-    <WorkspaceProvider user={user}>
+    <WorkspaceProvider key={user.id} user={user}>
       <AppShell>
         <Outlet />
       </AppShell>

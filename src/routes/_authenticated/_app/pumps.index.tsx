@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Pencil, Plus } from "lucide-react";
 
@@ -10,11 +10,28 @@ import { PageHeader, Panel, StatusPill } from "@/components/app/page";
 import { DataTable, FormDialog, Loadable, Notice, StationChooser, useAct, useStation } from "@/components/app/ops";
 import { useFuel } from "@/components/app/ops-data";
 import { Button } from "@/components/ui/button";
+import { EquipmentRegister } from "@/components/app/equipment-register";
 
 export const Route = createFileRoute("/_authenticated/_app/pumps/")({
+  validateSearch: (search: Record<string, unknown>): { view?: "register" } =>
+    search["view"] === "register" ? { view: "register" } : {},
   head: () => pageHead("All Pumps", "Pumps of a station and the nozzles on each."),
-  component: Pumps,
+  component: EquipmentPage,
 });
+
+function EquipmentPage() {
+  if (Route.useSearch().view !== "register") return <Pumps />;
+  return (
+    <div>
+      <PageHeader section="Assets and Maintenance" title="Asset Register" description="Review station equipment and its recorded calibration and meter history."
+        actions={<>
+          <Button asChild variant="outline"><Link to="/pumps">All pumps</Link></Button>
+          <Button asChild variant="outline"><Link to="/pumps/meter-history" search={{ view: "maintenance" }}>Maintenance review</Link></Button>
+        </>} />
+      <EquipmentRegister />
+    </div>
+  );
+}
 
 interface Pump { id: string; code: string; name: string; make_model: string | null; serial_number: string | null; status: string }
 
@@ -33,7 +50,10 @@ function Pumps() {
   return (
     <div>
       <PageHeader section="Pumps & Nozzles" title="All Pumps" description={station ? `${station.code} – ${station.name}` : "Pumps of one station."}
-        actions={canConfigure ? <Button onClick={() => setEditing("new")}><Plus /> Add pump</Button> : undefined} />
+        actions={<>
+          <Button asChild variant="outline"><Link to="/pumps" search={{ view: "register" }}>Asset register</Link></Button>
+          {canConfigure && <Button onClick={() => setEditing("new")}><Plus /> Add pump</Button>}
+        </>} />
       {!station ? <StationChooser /> : (
         <div className="space-y-3">
           <Notice>No pump controller or automation is connected. Meter readings are entered by people and are shown as manager reported.</Notice>

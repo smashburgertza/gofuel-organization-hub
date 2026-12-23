@@ -7,7 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useWorkspace } from "@/lib/workspace";
 import { cn } from "@/lib/utils";
 import { pageHead } from "@/lib/head";
-import { ErrorState, errorMessage, PageHeader, Panel } from "@/components/app/page";
+import { EmptyState, ErrorState, errorMessage, PageHeader, Panel } from "@/components/app/page";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export const Route = createFileRoute("/_authenticated/_app/settings/roles")({
@@ -18,6 +18,14 @@ export const Route = createFileRoute("/_authenticated/_app/settings/roles")({
 const ACTIONS = ["view", "create", "update", "submit", "approve", "reject", "post", "reverse", "export", "manage", "configure"];
 
 function RolesPage() {
+  const ws = useWorkspace();
+  if (!ws.canAnywhere("roles.view")) {
+    return <div><PageHeader section="Settings" title="Roles and Permissions" description="Review what each role can do." /><EmptyState title="Role review is restricted" description="Ask your organization owner if you need to review role permissions." /></div>;
+  }
+  return <RolesMatrix />;
+}
+
+function RolesMatrix() {
   const ws = useWorkspace();
   const [selected, setSelected] = useState<string | null>(null);
   const query = useQuery({

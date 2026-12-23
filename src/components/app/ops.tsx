@@ -6,8 +6,15 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { db, DECIMAL, list, RECON_STATUS, SHIFT_STATUS, SIGNED_DECIMAL, VERIFICATION } from "@/lib/ops";
 import { useWorkspace, type StationRow } from "@/lib/workspace";
+import { useLanguage } from "@/lib/language-context";
 import { EmptyState, ErrorState, errorMessage, StatusPill } from "@/components/app/page";
 import { Button } from "@/components/ui/button";
+import { SmartScanReview } from "@/components/app/smart-scan-review";
+import type { ScanKind } from "@/lib/smart-scan";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
+  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -68,20 +75,25 @@ export function DecisionStatus({ status }: { status: string }) {
   return <StatusPill tone={tone}>{status.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase())}</StatusPill>;
 }
 
-/** Real connection state of this device. Nothing is stored offline: an entry exists only once the server has accepted it. */
-export function Connectivity() {
-  const [online, setOnline] = useState(() => navigator.onLine);
+export function useOnline() {
+  const [online, setOnline] = useState(false);
   useEffect(() => {
-    const on = () => setOnline(true);
-    const off = () => setOnline(false);
-    window.addEventListener("online", on);
-    window.addEventListener("offline", off);
-    return () => { window.removeEventListener("online", on); window.removeEventListener("offline", off); };
+    const update = () => setOnline(navigator.onLine);
+    window.addEventListener("online", update);
+    window.addEventListener("offline", update);
+    update();
+    return () => { window.removeEventListener("online", update); window.removeEventListener("offline", update); };
   }, []);
+  return online;
+}
+
+export function Connectivity() {
+  const online = useOnline();
+  const { t } = useLanguage();
   return (
     <span role="status" className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold", online ? "bg-success/10 text-success" : "bg-destructive/10 text-destructive")}>
       {online ? <Wifi className="size-3.5" /> : <WifiOff className="size-3.5" />}
-      {online ? "Online" : "Offline — nothing can be saved until the connection returns"}
+      {t(online ? "connected" : "offlineSubmit")}
     </span>
   );
 }
@@ -112,10 +124,11 @@ export function StationChooser({ title = "Choose a station" }: { title?: string 
 }
 
 /** Runs one checked action, shows the server's answer and refreshes operations data. */
-export function useAct<A>(fn: (args: A) => Promise<unknown>, success: string, after?: () => void) {
+export function useAct<A>(fn: (args: A) => Promise<unknown>, success: string, after?: () => void, networkMode?: "always") {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: fn,
+    ...(networkMode && { networkMode }),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["ops"] });
       toast.success(success);
@@ -133,96 +146,163 @@ export interface Field {
   show?: (values: Record<string, string>) => boolean;
 }
 
-export function FormDialog({ open, onOpenChange, title, description, fields, initial, submitLabel = "Save", onSubmit, pending, wide }: {
+export function formIsDirty(fields: Field[], values: Record<string, string>, initial: Record<string, string> = {}): boolean {
+  return fields.some((field) => (values[field.name] ?? "") !== (initial[field.name] ?? ""));
+}
+
+export function FormDialog({ open, onOpenChange, title, description, fields, initial, submitLabel, onSubmit, pending, wide, smartScan }: {
   open: boolean; onOpenChange: (open: boolean) => void; title: string; description: string; fields: Field[];
   initial?: Record<string, string>; submitLabel?: string; onSubmit: (values: Record<string, string>) => void; pending: boolean; wide?: boolean;
+  smartScan?: { kind: ScanKind; currency?: string | undefined };
 }) {
+  const { t } = useLanguage();
   const [values, setValues] = useState<Record<string, string>>(initial ?? {});
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
   useEffect(() => {
-    if (open) { setValues(initial ?? {}); setErrors({}); }
+    if (open) { setValues(initial ?? {}); setErrors({}); setConfirmDiscard(false); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
   const visible = fields.filter((f) => !f.show || f.show(values));
+  const dirty = formIsDirty(fields, values, initial);
+
+  useEffect(() => {
+    if (!open || !dirty) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty, open]);
+
+  function requestClose() {
+    if (pending) return;
+    if (dirty) setConfirmDiscard(true);
+    else onOpenChange(false);
+  }
+
+  function fillBlank(suggestions: Record<string, string>) {
+    if (pending) return;
+    const entries = Object.entries(suggestions).filter(([name]) =>
+      !values[name]?.trim() && visible.some((field) => field.name === name));
+    if (entries.length === 0) return;
+    setValues((current) => {
+      const next = { ...current };
+      for (const [name, value] of entries) {
+        if (!next[name]?.trim()) next[name] = value;
+      }
+      return next;
+    });
+    setErrors((current) => {
+      const next = { ...current };
+      for (const [name] of entries) delete next[name];
+      return next;
+    });
+  }
 
   function submit(e: FormEvent) {
     e.preventDefault();
+    if (pending) return;
     const next: Record<string, string> = {};
     for (const f of visible) {
       const v = (values[f.name] ?? "").trim();
-      if (f.required && !v) next[f.name] = "Required";
-      else if (v && f.type === "decimal" && !DECIMAL.test(v)) next[f.name] = "Enter a number, for example 1250.5";
-      else if (v && f.type === "signed" && !SIGNED_DECIMAL.test(v)) next[f.name] = "Enter a number; use a minus sign for a reduction";
-      else if (v && f.type === "integer" && !/^\d+$/.test(v)) next[f.name] = "Enter a whole number";
+      if (f.required && !v) next[f.name] = t("required");
+      else if (v && f.type === "decimal" && !DECIMAL.test(v)) next[f.name] = t("decimalError");
+      else if (v && f.type === "signed" && !SIGNED_DECIMAL.test(v)) next[f.name] = t("signedError");
+      else if (v && f.type === "integer" && !/^\d+$/.test(v)) next[f.name] = t("integerError");
     }
     setErrors(next);
-    if (Object.keys(next).length > 0) return;
+    const firstInvalid = visible.find((field) => next[field.name]);
+    if (firstInvalid) {
+      e.currentTarget.ownerDocument.getElementById(`f-${firstInvalid.name}`)?.focus();
+      return;
+    }
     const out: Record<string, string> = {};
     for (const f of visible) out[f.name] = (values[f.name] ?? "").trim();
     onSubmit(out);
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={cn("max-h-[92vh] overflow-y-auto", wide && "sm:max-w-2xl")}>
+    <>
+    <Dialog open={open} onOpenChange={(next) => next ? onOpenChange(true) : requestClose()}>
+      <DialogContent className={cn("max-h-[92vh] w-[calc(100vw-1rem)] overflow-y-auto sm:w-full", wide && "sm:max-w-2xl")}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
-        <form onSubmit={submit} className="space-y-3" noValidate>
+        <form onSubmit={submit} className="space-y-3" noValidate aria-busy={pending}>
+          {open && smartScan && <SmartScanReview {...smartScan} values={values} fillBlank={fillBlank} disabled={pending} />}
+          {Object.keys(errors).length > 0 && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{t("formError")}</p>}
           <div className={cn("grid gap-3", wide && "sm:grid-cols-2")}>
             {visible.map((f) => {
               const id = `f-${f.name}`;
-              const set = (v: string) => setValues((p) => ({ ...p, [f.name]: v }));
+              const set = (v: string) => {
+                setValues((p) => ({ ...p, [f.name]: v }));
+                setErrors((p) => { const next = { ...p }; delete next[f.name]; return next; });
+              };
               const v = values[f.name] ?? "";
               return (
                 <div key={f.name} className={cn("space-y-1", f.type === "textarea" && wide && "sm:col-span-2")}>
-                  <Label htmlFor={id}>{f.label}{f.unit ? ` (${f.unit})` : ""}{f.required ? "" : " — optional"}</Label>
+                  <Label htmlFor={id}>{f.label}{f.unit ? ` (${f.unit})` : ""}{f.required ? "" : ` — ${t("optional")}`}</Label>
                   {f.type === "select" ? (
-                    <Select value={v} onValueChange={set}>
-                      <SelectTrigger id={id} className="h-11"><SelectValue placeholder="Choose…" /></SelectTrigger>
+                    <Select value={v} onValueChange={set} disabled={pending}>
+                      <SelectTrigger id={id} className="h-12" aria-invalid={!!errors[f.name]} aria-describedby={errors[f.name] ? `${id}-error` : undefined}><SelectValue placeholder={t("choose")} /></SelectTrigger>
                       <SelectContent>{(f.options ?? []).map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent>
                     </Select>
                   ) : f.type === "textarea" ? (
-                    <Textarea id={id} value={v} onChange={(e) => set(e.target.value)} rows={3} {...(f.placeholder ? { placeholder: f.placeholder } : {})} />
+                    <Textarea id={id} disabled={pending} aria-invalid={!!errors[f.name]} aria-describedby={errors[f.name] ? `${id}-error` : undefined} value={v} onChange={(e) => set(e.target.value)} rows={3} {...(f.placeholder ? { placeholder: f.placeholder } : {})} />
                   ) : (
-                    <Input id={id} value={v} onChange={(e) => set(e.target.value)} className="h-11 tabular-nums"
+                    <Input id={id} disabled={pending} aria-describedby={errors[f.name] ? `${id}-error` : undefined} value={v} onChange={(e) => set(e.target.value)} className="h-12 tabular-nums"
                       type={f.type === "datetime" ? "datetime-local" : f.type === "date" ? "date" : f.type === "time" ? "time" : "text"}
                       inputMode={f.type === "decimal" || f.type === "signed" ? "decimal" : f.type === "integer" ? "numeric" : "text"}
                       {...(f.placeholder ? { placeholder: f.placeholder } : {})}
                       autoComplete="off" aria-invalid={!!errors[f.name]} />
                   )}
                   {f.hint && <p className="text-xs text-muted-foreground">{f.hint}</p>}
-                  {errors[f.name] && <p className="text-xs font-medium text-destructive">{errors[f.name]}</p>}
+                  {errors[f.name] && <p id={`${id}-error`} className="text-xs font-medium text-destructive">{errors[f.name]}</p>}
                 </div>
               );
             })}
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-            <Button type="submit" disabled={pending}>{pending ? "Saving…" : submitLabel}</Button>
+            <Button type="button" variant="outline" disabled={pending} className="min-h-12 sm:min-h-10" onClick={requestClose}>{t("cancel")}</Button>
+            <Button type="submit" className="min-h-12 sm:min-h-10" disabled={pending}>{pending ? t("saving") : submitLabel ?? t("save")}</Button>
           </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>
+    <AlertDialog open={confirmDiscard} onOpenChange={setConfirmDiscard}>
+      <AlertDialogContent className="w-[calc(100vw-1rem)] sm:w-full">
+        <AlertDialogHeader>
+          <AlertDialogTitle>{t("discardTitle")}</AlertDialogTitle>
+          <AlertDialogDescription>{t("discardDescription")}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>{t("keepEditing")}</AlertDialogCancel>
+          <AlertDialogAction onClick={() => { setConfirmDiscard(false); onOpenChange(false); }}>{t("discard")}</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+    </>
   );
 }
 
 /** Approve or reject with a reason; the server refuses a decision by the person who entered the record. */
-export function DecideButtons({ onDecide, pending, reasonRequiredToApprove = false }: {
-  onDecide: (approve: boolean, reason: string) => void; pending: boolean; reasonRequiredToApprove?: boolean;
+export function DecideButtons({ onDecide, pending, reasonRequiredToApprove = false, approveDisabled = false }: {
+  onDecide: (approve: boolean, reason: string) => void; pending: boolean; reasonRequiredToApprove?: boolean; approveDisabled?: boolean;
 }) {
   const [mode, setMode] = useState<"approve" | "reject" | null>(null);
   return (
     <>
       <div className="flex justify-end gap-1.5">
-        <Button size="sm" disabled={pending} onClick={() => (reasonRequiredToApprove ? setMode("approve") : onDecide(true, ""))}>Approve</Button>
+        <Button size="sm" disabled={pending || approveDisabled} onClick={() => (reasonRequiredToApprove ? setMode("approve") : onDecide(true, ""))}>Approve</Button>
         <Button size="sm" variant="outline" disabled={pending} onClick={() => setMode("reject")}>Reject</Button>
       </div>
       <FormDialog open={mode !== null} onOpenChange={(o) => !o && setMode(null)} pending={pending}
         title={mode === "approve" ? "Approve" : "Reject"} description="Your decision and reason are recorded and cannot be changed."
         fields={[{ name: "reason", label: "Reason", type: "textarea", required: true }]} submitLabel={mode === "approve" ? "Approve" : "Reject"}
-        onSubmit={(v) => { onDecide(mode === "approve", v["reason"] ?? ""); setMode(null); }} />
+        onSubmit={(v) => { if (mode === "approve" && approveDisabled) return; onDecide(mode === "approve", v["reason"] ?? ""); setMode(null); }} />
     </>
   );
 }

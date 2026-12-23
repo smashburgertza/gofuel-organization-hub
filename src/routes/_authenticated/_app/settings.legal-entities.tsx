@@ -15,7 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 export const Route = createFileRoute("/_authenticated/_app/settings/legal-entities")({
-  head: () => pageHead("Legal Entities", "The registered companies in your organization. Each keeps its own books."),
+  head: () => pageHead("Registered Companies", "The registered companies in your organization. Each keeps its own books."),
   component: LegalEntitiesPage,
 });
 
@@ -34,11 +34,11 @@ function LegalEntitiesPage() {
     <div>
       <PageHeader
         section="Settings"
-        title="Legal Entities"
-        description="Each legal entity has its own chart of accounts, periods and journals. Stations report inside their entity."
-        actions={canCreate ? <Button onClick={() => setEditing("new")}><Plus /> Add legal entity</Button> : undefined}
+        title="Registered Companies"
+        description="Each registered company has its own chart of accounts, periods and journals. Every station belongs to one company."
+        actions={canCreate ? <Button onClick={() => setEditing("new")}><Plus /> Add company</Button> : undefined}
       />
-      {ws.entities.length === 0 ? <EmptyState title="No legal entities" description="You have not been given access to any legal entity." /> : (
+      {ws.entities.length === 0 ? <EmptyState title="No registered companies" description="You have not been given access to any registered company." /> : (
         <Panel>
           <div className="-m-4 overflow-x-auto">
             <table className="w-full min-w-[640px] text-sm">

@@ -63,17 +63,17 @@ export function KpiCard({ label, value, icon: Icon, footer, to }: {
 }) {
   const body = (
     <>
-      <div className="flex items-center justify-between">
-        <span className="text-xs font-medium text-muted-foreground">{label}</span>
-        <span className="inline-flex size-7 items-center justify-center rounded-md bg-accent text-gold-deep">
+      <div className="flex items-start justify-between gap-2">
+        <span className="min-w-0 break-words text-xs font-medium text-muted-foreground">{label}</span>
+        <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-md bg-accent text-gold-deep">
           <Icon className="size-4" />
         </span>
       </div>
-      <div className="mt-2 truncate text-xl font-bold tabular-nums tracking-tight">{value}</div>
+      <div className="mt-2 break-words text-lg font-bold tabular-nums tracking-tight sm:text-xl">{value}</div>
       <div className="mt-1 min-h-4">{footer}</div>
     </>
   );
-  const cls = "block rounded-xl border bg-card p-4 shadow-card";
+  const cls = "block min-w-0 rounded-xl border bg-card p-3 shadow-card sm:p-4";
   if (!to) return <div className={cls}>{body}</div>;
   return (
     <Link

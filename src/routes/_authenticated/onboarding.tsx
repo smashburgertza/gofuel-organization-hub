@@ -83,7 +83,7 @@ function OnboardingPage() {
           <form onSubmit={create} className="rounded-xl border bg-card p-6" noValidate>
             <Building2 className="size-6 text-gold-deep" />
             <h2 className="mt-3 text-lg font-semibold">Create your organization</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Starts on a 14-day trial of GoFuel Core. You add stations next.</p>
+            <p className="mt-1 text-sm text-muted-foreground">Starts on a 14-day trial of GoFuel Core. You add your first station next.</p>
             <div className="mt-5 space-y-4">
               <div className="space-y-1.5">
                 <Label htmlFor="org-name">Organization name</Label>
@@ -96,6 +96,14 @@ function OnboardingPage() {
               </div>
             </div>
             <Button type="submit" className="mt-6 w-full" disabled={busy !== null}>{busy === "create" ? "Creating…" : "Create organization"}</Button>
+            <div className="mt-5 border-t pt-4">
+              <h3 className="text-sm font-semibold">What happens next</h3>
+              <ol className="mt-2 space-y-2 text-sm text-muted-foreground">
+                <li><span className="font-semibold text-foreground">1.</span> Add the station name, code and registered company.</li>
+                <li><span className="font-semibold text-foreground">2.</span> Configure products, tanks, pumps and shift patterns.</li>
+                <li><span className="font-semibold text-foreground">3.</span> Invite staff and give each person only the access they need.</li>
+              </ol>
+            </div>
           </form>
 
           <div className="rounded-xl border bg-card p-6">

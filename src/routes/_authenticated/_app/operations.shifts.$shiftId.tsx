@@ -5,6 +5,7 @@ import { ChevronLeft, FileUp, Plus } from "lucide-react";
 import { toast } from "sonner";
 
 import { useWorkspace } from "@/lib/workspace";
+import { useLanguage } from "@/lib/language-context";
 import {
   attachEvidence, db, DECIMAL, EVENT_TYPE, EVIDENCE_SUBJECT, evidenceUrl, fuelOverviewQuery, list, MONEY_CATEGORY, newKey, NON_SALE_KIND, nowLocal, rpc, toIso, type OverviewNozzle, type ShiftCalc,
 } from "@/lib/ops";
@@ -50,12 +51,12 @@ const NEEDS_DECISION = ["sale_discount", "cash_expense", "cash_refund"];
 interface Price { id: string; product_id: string; price_per_litre: string; effective_from: string }
 interface CaseRow { id: string; case_type: string; severity: string; status: string; title: string }
 
-const shiftQuery = (id: string) => ({
-  queryKey: ["ops", "shift", id] as const,
+const shiftQuery = (orgId: string, id: string) => ({
+  queryKey: ["ops", "shift", orgId, id] as const,
   queryFn: async () => {
     const { data: shift, error } = await db.from("shifts")
       .select("id, organization_id, legal_entity_id, station_id, business_date, name, status, opened_at, opened_by, submitted_at, submitted_by, reviewed_by, approved_at, opening_notes, report_version, needs_rereconciliation, is_late")
-      .eq("id", id).maybeSingle();
+      .eq("organization_id", orgId).eq("id", id).maybeSingle();
     if (error) throw new Error(error.message);
     if (!shift) return null;
     const s = shift as Shift;
@@ -81,8 +82,9 @@ const shiftQuery = (id: string) => ({
 type Bundle = NonNullable<Awaited<ReturnType<ReturnType<typeof shiftQuery>["queryFn"]>>>;
 
 function ShiftPage() {
+  const { org } = useWorkspace();
   const { shiftId } = Route.useParams();
-  const query = useQuery(shiftQuery(shiftId));
+  const query = useQuery(shiftQuery(org.id, shiftId));
   return (
     <div>
       <Link to="/operations/shifts" className="mb-2 inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground"><ChevronLeft className="size-4" /> Shift History</Link>
@@ -270,6 +272,7 @@ function Records({ b, canRecord, canMoney, nozzles, nozzleName, tanks }: { b: Bu
 function Closing({ b, canRecord, canMoney, editable, nozzles, tanks }: { b: Bundle; canRecord: boolean; canMoney: boolean; editable: boolean; nozzles: NozzleLite[]; tanks: TankLite[] }) {
   const ws = useWorkspace();
   const { shift } = b;
+  const { t } = useLanguage();
   const scope = { entityId: shift.legal_entity_id, stationId: shift.station_id };
   const reading = (nozzle: string, kind: string) => b.readings.find((r) => r.nozzle_id === nozzle && r.kind === kind)?.reading ?? "";
   const [meters, setMeters] = useState<Record<string, string>>(() => Object.fromEntries(nozzles.map((n) => [n.id, reading(n.id, "closing")])));
@@ -285,74 +288,82 @@ function Closing({ b, canRecord, canMoney, editable, nozzles, tanks }: { b: Bund
   const seesMoney = b.view.can.cash || b.view.can.sales;
   const [confirmed, setConfirmed] = useState(false);
 
+  const [metersDirty, setMetersDirty] = useState(false);
+  const [tanksDirty, setTanksDirty] = useState(false);
+  const [cashDirty, setCashDirty] = useState(false);
+  const unsaved = metersDirty || tanksDirty || cashDirty;
   const saveMeters = useAct(async () => {
     for (const n of nozzles) {
       const v = (meters[n.id] ?? "").trim();
+      if (!v && reading(n.id, "closing")) throw new Error(`Enter a closing reading for nozzle ${n.code}; saved readings cannot be cleared here.`);
       if (!v || v === reading(n.id, "closing")) continue;
       if (!DECIMAL.test(v)) throw new Error(`Enter a number for nozzle ${n.code}`);
       await rpc("record_pump_reading", { _shift: shift.id, _nozzle: n.id, _kind: "closing", _reading: v, _taken_at: new Date().toISOString() });
     }
-  }, "Closing meter readings saved");
+  }, "Closing meter readings saved", () => setMetersDirty(false));
   const saveTanks = useAct(async () => {
     for (const t of shiftTanks) {
       const v = (dips[t.id] ?? "").trim();
+      if (!v && tankValue(t.id)) throw new Error(`Enter a closing reading for tank ${t.code}; saved readings cannot be cleared here.`);
       if (!v || v === tankValue(t.id)) continue;
       if (!DECIMAL.test(v)) throw new Error(`Enter a number for tank ${t.code}`);
       await rpc("record_shift_tank_reading", { _shift: shift.id, _tank: t.id, _reading: t.measurement_method === "manual_dip" ? { dip_mm: v } : { volume_litres: v } });
     }
-  }, "Tank readings saved");
+  }, "Tank readings saved", () => setTanksDirty(false));
   const saveCash = useAct(() => {
     if (cash.trim() && !DECIMAL.test(cash.trim())) throw new Error("Enter the counted cash as a number");
     if (fiscal.trim() && !DECIMAL.test(fiscal.trim())) throw new Error("Enter the fiscal total as a number");
     return rpc("set_shift_closing", { _shift: shift.id, _counted_cash: cash.trim() || null, _fiscal_total: fiscal.trim() || null, _fiscal_reference: fiscalRef, _variance_explanation: explanation });
-  }, "Cash count and explanation saved");
+  }, "Cash count and explanation saved", () => setCashDirty(false));
   const preview = useQuery({ queryKey: ["ops", "shift-preview", shift.id], enabled: editable, queryFn: () => rpc<ShiftCalc>("shift_preview", { _shift: shift.id }) });
   const submit = useAct(() => rpc("shift_submit", { _shift: shift.id }), "Report submitted for review");
   const canSubmit = ws.can("operations.submit", scope);
+  const saving = saveMeters.isPending || saveTanks.isPending || saveCash.isPending;
 
   if (!editable) return <EmptyState title="This report has been handed in" description="Its readings and records are frozen. See the Reconciliation tab for the result, or Review and history for what happened next." />;
   return (
     <div className="space-y-4">
-      <Panel title="1. Closing meter readings" description="Read every nozzle. The opening reading was carried forward and cannot be changed here.">
+      <Panel title={t("metersStep")} description="Read every nozzle. The opening reading was carried forward and cannot be changed here.">
         <div className="grid gap-3 sm:grid-cols-2">
           {nozzles.map((n) => (
             <div key={n.id} className="space-y-1">
               <Label htmlFor={`m-${n.id}`}>{n.pump_code} / {n.code} — {n.product_name}</Label>
-              <Input id={`m-${n.id}`} className="h-14 text-xl font-bold tabular-nums" inputMode="decimal" autoComplete="off" disabled={!canRecord} value={meters[n.id] ?? ""} onChange={(e) => setMeters((p) => ({ ...p, [n.id]: e.target.value }))} />
+              <Input id={`m-${n.id}`} className="h-14 text-xl font-bold tabular-nums" inputMode="decimal" autoComplete="off" disabled={!canRecord || saving || submit.isPending} value={meters[n.id] ?? ""} onChange={(e) => { setMetersDirty(true); setConfirmed(false); setMeters((p) => ({ ...p, [n.id]: e.target.value })); }} />
               <p className="text-xs text-muted-foreground">Opening {formatQuantity(reading(n.id, "opening"))}</p>
             </div>
           ))}
         </div>
-        {canRecord && <Button className="mt-4 h-12" disabled={saveMeters.isPending} onClick={() => saveMeters.mutate(undefined)}>{saveMeters.isPending ? "Saving…" : "Save meter readings"}</Button>}
+        {canRecord && <Button className="mt-4 h-12 w-full sm:w-auto" disabled={saving || submit.isPending} onClick={() => saveMeters.mutate(undefined)}>{saveMeters.isPending ? t("saving") : t("saveMeters")}</Button>}
       </Panel>
-      <Panel title="2. Physical tank readings" description="Measure each tank. The reading is compared with book stock; it never replaces it.">
+      <Panel title={t("tanksStep")} description="Measure each tank. The reading is compared with book stock; it never replaces it.">
         <div className="grid gap-3 sm:grid-cols-2">
-          {shiftTanks.map((t) => <TankInput key={t.id} tank={t} value={dips[t.id] ?? ""} onChange={(v) => setDips((p) => ({ ...p, [t.id]: v }))} />)}
+          {shiftTanks.map((t) => <fieldset key={t.id} disabled={!canRecord || saving || submit.isPending}><TankInput tank={t} value={dips[t.id] ?? ""} onChange={(v) => { setTanksDirty(true); setConfirmed(false); setDips((p) => ({ ...p, [t.id]: v })); }} /></fieldset>)}
         </div>
-        {canRecord && <Button className="mt-4 h-12" disabled={saveTanks.isPending} onClick={() => saveTanks.mutate(undefined)}>{saveTanks.isPending ? "Saving…" : "Save tank readings"}</Button>}
+        {canRecord && <Button className="mt-4 h-12 w-full sm:w-auto" disabled={saving || submit.isPending} onClick={() => saveTanks.mutate(undefined)}>{saveTanks.isPending ? t("saving") : t("saveTanks")}</Button>}
       </Panel>
       {seesMoney ? (
-      <Panel title="3. Cash count, fiscal total and explanation" description="Record sales by payment type, deposits and expenses on the During the shift tab first.">
+      <Panel title={t("cashStep")} description="Record sales by payment type, deposits and expenses on the During the shift tab first.">
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1">
             <Label htmlFor="cc">Cash counted at closing ({ws.org.currency})</Label>
-            <Input id="cc" className="h-14 text-xl font-bold tabular-nums" inputMode="decimal" autoComplete="off" disabled={!canMoney} value={cash} onChange={(e) => setCash(e.target.value)} />
+            <Input id="cc" className="h-14 text-xl font-bold tabular-nums" inputMode="decimal" autoComplete="off" disabled={!canMoney || saving || submit.isPending} value={cash} onChange={(e) => { setCashDirty(true); setConfirmed(false); setCash(e.target.value); }} />
             <p className="text-xs text-muted-foreground">Opening float {formatMoney(m.opening_float, ws.org.currency)}{m.float_note ? ` — ${m.float_note}` : ""}.</p>
           </div>
           <div className="space-y-1">
             <Label htmlFor="ft">Fiscal sales total — leave empty if not available</Label>
-            <Input id="ft" className="h-14 text-xl font-bold tabular-nums" inputMode="decimal" autoComplete="off" disabled={!canMoney} value={fiscal} onChange={(e) => setFiscal(e.target.value)} />
-            <Input className="h-11" placeholder="Fiscal report reference" aria-label="Fiscal report reference" disabled={!canMoney} value={fiscalRef} onChange={(e) => setFiscalRef(e.target.value)} />
+            <Input id="ft" className="h-14 text-xl font-bold tabular-nums" inputMode="decimal" autoComplete="off" disabled={!canMoney || saving || submit.isPending} value={fiscal} onChange={(e) => { setCashDirty(true); setConfirmed(false); setFiscal(e.target.value); }} />
+            <Input className="h-11" placeholder="Fiscal report reference" aria-label="Fiscal report reference" disabled={!canMoney || saving || submit.isPending} value={fiscalRef} onChange={(e) => { setCashDirty(true); setConfirmed(false); setFiscalRef(e.target.value); }} />
           </div>
           <div className="space-y-1 sm:col-span-2">
             <Label htmlFor="ex">Explanation of any variance — required when the calculation shows a discrepancy</Label>
-            <Textarea id="ex" rows={3} disabled={!canMoney} value={explanation} onChange={(e) => setExplanation(e.target.value)} />
+            <Textarea id="ex" rows={3} disabled={!canMoney || saving || submit.isPending} value={explanation} onChange={(e) => { setCashDirty(true); setConfirmed(false); setExplanation(e.target.value); }} />
           </div>
         </div>
-        {canMoney && <Button className="mt-4 h-12" disabled={saveCash.isPending} onClick={() => saveCash.mutate(undefined)}>{saveCash.isPending ? "Saving…" : "Save cash count and explanation"}</Button>}
+        {canMoney && <Button className="mt-4 h-12 w-full sm:w-auto" disabled={saving || submit.isPending} onClick={() => saveCash.mutate(undefined)}>{saveCash.isPending ? t("saving") : t("saveCash")}</Button>}
       </Panel>
-      ) : <Panel title="3. Cash count, fiscal total and explanation"><p className="py-2 text-sm text-muted-foreground">The cash count and fiscal total are entered by a cashier or manager; they are not part of your role and are not shown to you. Your meter and tank readings above are saved.</p></Panel>}
-      <Panel title="4. Review and submit" description="The calculation below is made by the database from what has been saved.">
+      ) : <Panel title={t("cashStep")}><p className="py-2 text-sm text-muted-foreground">The cash count and fiscal total are entered by a cashier or manager; they are not part of your role and are not shown to you. Your meter and tank readings above are saved.</p></Panel>}
+      <Panel title={t("reviewStep")} description="The calculation below is made by the database from what has been saved.">
+        {unsaved && <Notice tone="warning">{t("unsaved")}</Notice>}
         <Loadable query={preview}>
           {(calc) => (calc.ok ? (
             <div className="space-y-4">
@@ -361,10 +372,10 @@ function Closing({ b, canRecord, canMoney, editable, nozzles, tanks }: { b: Bund
               {canSubmit ? (
                 <div className="space-y-3">
                   <label className="flex items-start gap-3 rounded-lg border p-3 text-sm">
-                    <Checkbox className="mt-0.5 size-5" checked={confirmed} onCheckedChange={(c) => setConfirmed(c === true)} />
+                    <Checkbox className="mt-0.5 size-5" checked={confirmed} disabled={unsaved || saving || preview.isFetching || submit.isPending} onCheckedChange={(c) => setConfirmed(c === true)} />
                     <span>I confirm the readings, cash count and records of this shift are complete and correct to my knowledge. After submission they are frozen and go to a reviewer.</span>
                   </label>
-                  <Button className="h-14 w-full text-base sm:w-auto sm:px-8" disabled={!confirmed || submit.isPending} onClick={() => submit.mutate(undefined)}>{submit.isPending ? "Submitting…" : "Submit report"}</Button>
+                  <Button className="h-14 w-full text-base sm:w-auto sm:px-8" disabled={!confirmed || unsaved || saving || preview.isFetching || submit.isPending} onClick={() => submit.mutate(undefined)}>{submit.isPending ? t("submitting") : t("submit")}</Button>
                 </div>
               ) : <Notice>Submitting the report needs a station manager or supervisor.</Notice>}
             </div>

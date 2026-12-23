@@ -123,11 +123,12 @@ function PlatformPage() {
   const tab = search.tab ?? "dashboard";
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const allowed = admin.data === true;
+  const allowed = admin.isSuccess && admin.data === true;
   const leave = () => void signOut();
 
   let body: ReactNode;
   if (admin.isPending) body = <Skeleton className="h-64 rounded-xl" />;
+  else if (admin.isError) body = <ErrorState message="We could not verify platform access." onRetry={() => void admin.refetch()} />;
   else if (!allowed) {
     body = (
       <div className="mx-auto mt-10 max-w-md rounded-xl border bg-card p-8 text-center">
@@ -169,7 +170,7 @@ function PlatformPage() {
             </button>
           )}
         </div>
-        {!collapsed && <div className="px-4 pt-3"><Badge /></div>}
+        {!collapsed && allowed && <div className="px-4 pt-3"><Badge /></div>}
         {allowed ? <SideMenu tab={tab} collapsed={collapsed} /> : <div className="flex-1" />}
         {collapsed && (
           <button type="button" onClick={() => setCollapsed(false)} aria-label="Expand menu" className="m-2 flex h-9 items-center justify-center rounded-md text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-white">
@@ -193,7 +194,7 @@ function PlatformPage() {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 flex h-14 items-center gap-3 bg-ink px-3 lg:hidden">
           <Button variant="ghost" size="icon" className="text-white hover:bg-white/10 hover:text-white" aria-label="Open menu" onClick={() => setMobileOpen(true)}><Menu /></Button>
-          <Brand /><Badge />
+          <Brand />{allowed && <Badge />}
         </header>
         <main className="mx-auto w-full max-w-7xl px-4 py-6 md:px-6">{body}</main>
       </div>

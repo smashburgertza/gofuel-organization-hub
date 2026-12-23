@@ -1,5 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
@@ -9,11 +9,13 @@ import { pageHead } from "@/lib/head";
 import { EmptyState, ErrorState, errorMessage, PageHeader, Panel } from "@/components/app/page";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { AuditorDashboard } from "@/components/app/auditor-dashboard";
 
 const PAGE_SIZE = 50;
 
 export const Route = createFileRoute("/_authenticated/_app/audit/logs")({
-  validateSearch: (s: Record<string, unknown>): { page?: number } => {
+  validateSearch: (s: Record<string, unknown>): { page?: number; view?: "auditor" } => {
+    if (s["view"] === "auditor") return { view: "auditor" };
     const page = Number(s["page"]);
     return Number.isInteger(page) && page > 1 ? { page } : {};
   },
@@ -34,11 +36,11 @@ function AuditLogsPage() {
   const navigate = Route.useNavigate();
   const page = search.page ?? 1;
   const allowed = ws.can("audit.view");
+  const auditor = search.view === "auditor";
 
   const query = useQuery({
     queryKey: ["audit-logs", ws.org.id, page],
-    enabled: allowed,
-    placeholderData: keepPreviousData,
+    enabled: allowed && !auditor,
     queryFn: async () => {
       const { data, error, count } = await supabase.from("audit_logs").select("*", { count: "exact" }).eq("organization_id", ws.org.id)
         .order("created_at", { ascending: false }).order("id").range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
@@ -50,8 +52,14 @@ function AuditLogsPage() {
     },
   });
 
-  const header = <PageHeader section="Audit and Assurance" title="Audit Logs" description="Every sensitive change is recorded here. Entries cannot be edited or deleted by anyone." />;
+  const header = <PageHeader section={auditor ? "GoFuel Intelligence" : "Audit and Assurance"}
+    title={auditor ? "Auditor Dashboard" : "Audit Logs"}
+    description={auditor ? "Review recorded audit activity, priority discrepancies and ledger posting status." : "Every sensitive change is recorded here. Entries cannot be edited or deleted by anyone."}
+    actions={allowed && <Button asChild variant="outline"><Link to="/audit/logs" search={auditor ? {} : { view: "auditor" }}>
+      {auditor ? "Audit logs" : "Auditor dashboard"}
+    </Link></Button>} />;
   if (!allowed) return <div>{header}<EmptyState title="The audit trail is not part of your role" description="Ask an organization owner for a role that includes audit viewing." /></div>;
+  if (auditor) return <div>{header}<AuditorDashboard /></div>;
   if (query.isError) return <div>{header}<ErrorState message={errorMessage(query.error)} onRetry={() => void query.refetch()} /></div>;
   if (!query.data) return <div>{header}<div className="space-y-2">{Array.from({ length: 8 }, (_, i) => <Skeleton key={i} className="h-9" />)}</div></div>;
   const pageCount = Math.max(1, Math.ceil(query.data.count / PAGE_SIZE));

@@ -8,11 +8,12 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { supabase } from "@/integrations/supabase/client";
+import { observeSessionChange } from "@/lib/session-boundary";
 import { Toaster } from "@/components/ui/sonner";
 
 function NotFoundComponent() {
@@ -128,20 +129,42 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
+  const [leaving, setLeaving] = useState(false);
 
   useEffect(() => {
-    const { data } = supabase.auth.onAuthStateChange((event) => {
-      if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
-      void router.invalidate();
-      if (event !== "SIGNED_OUT") void queryClient.invalidateQueries();
+    let closing = false;
+    let disposed = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const onSession = observeSessionChange({
+      closeWorkspace: () => {
+        closing = true;
+        setLeaving(true);
+        queryClient.clear();
+        clearTimeout(timer);
+        // A full navigation also discards route state and callbacks from the previous account.
+        timer = setTimeout(() => window.location.replace("/auth"), 0);
+      },
+      refreshAccess: () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          void router.invalidate().then(() => {
+            if (!closing && !disposed) void queryClient.invalidateQueries();
+          });
+        }, 0);
+      },
     });
-    return () => data.subscription.unsubscribe();
+    const { data } = supabase.auth.onAuthStateChange((event, session) => onSession(event, session?.user.id ?? null));
+    return () => {
+      disposed = true;
+      clearTimeout(timer);
+      data.subscription.unsubscribe();
+    };
   }, [router, queryClient]);
 
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <Outlet />
+      {leaving ? <main className="p-6 text-sm text-muted-foreground" role="status">Ending the previous session…</main> : <Outlet />}
       <Toaster position="top-right" richColors />
     </QueryClientProvider>
   );

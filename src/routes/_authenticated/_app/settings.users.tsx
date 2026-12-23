@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Copy, Plus, UserPlus, X } from "lucide-react";
 import { toast } from "sonner";
@@ -7,9 +7,14 @@ import { z } from "zod";
 
 import { supabase } from "@/integrations/supabase/client";
 import { useWorkspace } from "@/lib/workspace";
+import { canViewShiftCrew } from "@/lib/shift-crew";
 import { formatDateTime } from "@/lib/format";
 import { pageHead } from "@/lib/head";
 import { EmptyState, ErrorState, errorMessage, PageHeader, Panel, StatusPill } from "@/components/app/page";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
+  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -35,10 +40,24 @@ function useRoles(orgId: string) {
 
 function UsersPage() {
   const ws = useWorkspace();
-  const queryClient = useQueryClient();
   const canManage = ws.can("users.manage");
+  if (!canManage && !ws.canAnywhere("users.view")) {
+    return <div><PageHeader section="Settings" title="Users" description="Review team accounts and access." /><EmptyState title="Team access is restricted" description="Ask your organization owner if you need to review team accounts." /></div>;
+  }
+  return <UsersDirectory key={String(canManage)} canManage={canManage} />;
+}
+
+type AccessAction = { kind: "status"; member: string; status: "suspended" | "active" } | { kind: "removeRole" | "revoke"; id: string };
+
+function UsersDirectory({ canManage }: { canManage: boolean }) {
+  const ws = useWorkspace();
+  const queryClient = useQueryClient();
+  const canReviewCrew = canViewShiftCrew(ws.canAnywhere);
+  const [memberSearch, setMemberSearch] = useState("");
+  const [memberStatus, setMemberStatus] = useState("all");
   const [dialog, setDialog] = useState<null | { kind: "invite" } | { kind: "role"; memberId: string; name: string }>(null);
   const [link, setLink] = useState<string | null>(null);
+  const [confirmation, setConfirmation] = useState<{ action: AccessAction; title: string; detail: string } | null>(null);
   const roles = useRoles(ws.org.id);
 
   const members = useQuery({
@@ -74,7 +93,7 @@ function UsersPage() {
   };
 
   const action = useMutation({
-    mutationFn: async (a: { kind: "status"; member: string; status: string } | { kind: "removeRole"; id: string } | { kind: "revoke"; id: string }) => {
+    mutationFn: async (a: AccessAction) => {
       const res = a.kind === "status" ? await supabase.rpc("set_member_status", { _member: a.member, _status: a.status })
         : a.kind === "removeRole" ? await supabase.rpc("remove_member_role", { _id: a.id })
         : await supabase.rpc("revoke_invitation", { _id: a.id });
@@ -88,22 +107,44 @@ function UsersPage() {
   const scopeName = (entityId: string | null, stationId: string | null) =>
     stationId ? (ws.stations.find((s) => s.id === stationId)?.name ?? "One station")
       : entityId ? (ws.entities.find((e) => e.id === entityId)?.name ?? "One legal entity") : "Whole organization";
+  const term = memberSearch.trim().toLowerCase();
+  const filteredMembers = members.data?.filter((member) =>
+    (memberStatus === "all" || member.status === memberStatus) &&
+    (!term || [member.profiles?.full_name, member.profiles?.email].some((value) => value?.toLowerCase().includes(term))));
 
   return (
     <div>
       <PageHeader
         section="Settings"
         title="Users"
-        description="Roles can cover the whole organization, one legal entity or one station."
-        actions={canManage ? <Button onClick={() => setDialog({ kind: "invite" })}><UserPlus /> Invite person</Button> : undefined}
+        description="Review team accounts and their access to the organization, registered companies or stations."
+        actions={<>
+          {canReviewCrew && <Button asChild variant="outline"><Link to="/operations/shifts" search={{ view: "crew" }}>Review shift crew</Link></Button>}
+          {canManage && <Button onClick={() => setDialog({ kind: "invite" })}><UserPlus /> Invite person</Button>}
+        </>}
       />
 
-      {members.isError ? <ErrorState message={errorMessage(members.error)} onRetry={() => void members.refetch()} /> : !members.data ? (
+      {members.isError ? <ErrorState message={errorMessage(members.error)} onRetry={() => void members.refetch()} /> : !members.data || !filteredMembers ? (
         <div className="space-y-2">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-14" />)}</div>
       ) : (
-        <Panel title="Members" description={`${members.data.length} ${members.data.length === 1 ? "person" : "people"}`}>
+        <Panel title="Team directory" description="GoFuel accounts and their access status.">
+          <div className="mb-3 flex flex-wrap items-end gap-3">
+            <div className="w-full space-y-1 sm:max-w-sm">
+              <Label htmlFor="member-search">Find a team member</Label>
+              <Input id="member-search" type="search" placeholder="Name or email" value={memberSearch} onChange={(event) => setMemberSearch(event.target.value)} />
+            </div>
+            <div className="min-w-40 space-y-1">
+              <Label htmlFor="member-status">Account status</Label>
+              <Select value={memberStatus} onValueChange={setMemberStatus}>
+                <SelectTrigger id="member-status"><SelectValue /></SelectTrigger>
+                <SelectContent><SelectItem value="all">All accounts</SelectItem><SelectItem value="active">Active</SelectItem><SelectItem value="suspended">Suspended</SelectItem></SelectContent>
+              </Select>
+            </div>
+          </div>
+          <p role="status" className="text-xs text-muted-foreground">Showing {filteredMembers.length} of {members.data.length} accounts</p>
+          {filteredMembers.length === 0 && <p className="py-4 text-sm text-muted-foreground">No team accounts match these filters.</p>}
           <ul className="divide-y">
-            {members.data.map((m) => {
+            {filteredMembers.map((m) => {
               const self = m.user_id === ws.user.id;
               return (
                 <li key={m.id} className="grid gap-2 py-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_auto] md:items-center">
@@ -117,17 +158,31 @@ function UsersPage() {
                       <span key={g.id} className="inline-flex items-center gap-1 rounded-full border bg-secondary py-0.5 pl-2.5 pr-1 text-xs">
                         <b className="font-semibold">{roleName(g.role_id)}</b><span className="text-muted-foreground">· {scopeName(g.legal_entity_id, g.station_id)}</span>
                         {canManage ? (
-                          <button type="button" className="rounded-full p-0.5 hover:bg-destructive/15 hover:text-destructive" aria-label={`Remove ${roleName(g.role_id)}`} onClick={() => action.mutate({ kind: "removeRole", id: g.id })}><X className="size-3" /></button>
+                          <button type="button" className="flex size-7 items-center justify-center rounded-full hover:bg-destructive/15 hover:text-destructive"
+                            aria-label={`Remove ${roleName(g.role_id)}`} disabled={action.isPending}
+                            onClick={() => setConfirmation({
+                              action: { kind: "removeRole", id: g.id },
+                              title: "Remove this role?",
+                              detail: `Remove ${roleName(g.role_id)} for ${m.profiles?.full_name || m.profiles?.email || "this member"} at ${scopeName(g.legal_entity_id, g.station_id)}.`,
+                            })}><X className="size-3" /></button>
                         ) : <span className="w-1" />}
                       </span>
                     ))}
                   </div>
-                  <div className="flex items-center gap-2 md:justify-end">
+                  <div className="flex flex-wrap items-center gap-2 md:justify-end">
                     <StatusPill tone={m.status === "active" ? "success" : "danger"}>{m.status === "active" ? "Active" : "Suspended"}</StatusPill>
+                    {canReviewCrew && <Button asChild variant="ghost" size="sm">
+                      <Link to="/operations/shifts" search={{ view: "crew", member: m.id }}
+                        aria-label={`View assigned shifts for ${m.profiles?.full_name || m.profiles?.email || "member"}`}>Assigned shifts</Link>
+                    </Button>}
                     {canManage && (
                       <>
                         <Button variant="outline" size="sm" onClick={() => setDialog({ kind: "role", memberId: m.id, name: m.profiles?.full_name || m.profiles?.email || "member" })}><Plus /> Role</Button>
-                        {!self && <Button variant="ghost" size="sm" onClick={() => action.mutate({ kind: "status", member: m.id, status: m.status === "active" ? "suspended" : "active" })}>{m.status === "active" ? "Suspend" : "Reactivate"}</Button>}
+                        {!self && <Button variant="ghost" size="sm" disabled={action.isPending} onClick={() => setConfirmation({
+                          action: { kind: "status", member: m.id, status: m.status === "active" ? "suspended" : "active" },
+                          title: m.status === "active" ? "Suspend access?" : "Restore access?",
+                          detail: `${m.status === "active" ? "Suspend" : "Restore"} access to ${ws.org.name} for ${m.profiles?.full_name || m.profiles?.email || "this member"}.`,
+                        })}>{m.status === "active" ? "Suspend" : "Reactivate"}</Button>}
                       </>
                     )}
                   </div>
@@ -148,7 +203,11 @@ function UsersPage() {
                 <li key={i.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
                   <span><b className="font-semibold">{i.email}</b> <span className="text-muted-foreground">· {roleName(i.role_id)} · {scopeName(i.legal_entity_id, i.station_id)}</span></span>
                   <span className="flex items-center gap-3 text-xs text-muted-foreground">Expires {formatDateTime(i.expires_at)}
-                    <Button variant="ghost" size="sm" onClick={() => action.mutate({ kind: "revoke", id: i.id })}>Cancel</Button>
+                    <Button variant="ghost" size="sm" disabled={action.isPending} onClick={() => setConfirmation({
+                      action: { kind: "revoke", id: i.id },
+                      title: "Cancel invitation?",
+                      detail: `The invitation link for ${i.email} will stop working.`,
+                    })}>Cancel invitation</Button>
                   </span>
                 </li>
               ))}
@@ -183,6 +242,18 @@ function UsersPage() {
           </div>
         </DialogContent>
       </Dialog>
+      <AlertDialog open={confirmation !== null} onOpenChange={(open) => !open && setConfirmation(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{confirmation?.title}</AlertDialogTitle>
+            <AlertDialogDescription>{confirmation?.detail}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Go back</AlertDialogCancel>
+            <AlertDialogAction onClick={() => { if (confirmation) action.mutate(confirmation.action); }}>Confirm change</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

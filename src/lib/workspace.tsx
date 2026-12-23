@@ -5,6 +5,8 @@ import { Navigate } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { hasPermission, hasPermissionAnywhere, type Grant, type Scope } from "@/lib/access";
+import { ownerNeedsMfa } from "@/lib/owner-mfa";
+import { AuthenticatorPrompt, useMfaSession } from "@/components/app/authenticator-gate";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export type StationRow = Database["public"]["Tables"]["stations"]["Row"];
@@ -88,6 +90,7 @@ interface AccessPayload {
 }
 
 export function WorkspaceProvider({ user, children }: { user: SessionUser; children: ReactNode }) {
+  const { status: mfa } = useMfaSession();
   const [orgId, setOrgIdState] = useState<string | null>(() => window.localStorage.getItem(ORG_KEY));
   const [stationByOrg, setStationByOrg] = useState<Record<string, string | null>>({});
   const [entityByOrg, setEntityByOrg] = useState<Record<string, string | null>>({});
@@ -114,9 +117,10 @@ export function WorkspaceProvider({ user, children }: { user: SessionUser; child
     },
   });
 
+  const needsOwnerMfa = access.isSuccess && ownerNeedsMfa(access.data.grants, mfa);
   const structure = useQuery({
-    queryKey: ["structure", org?.id],
-    enabled: !!org,
+    queryKey: ["structure", org?.id, user.id],
+    enabled: access.isSuccess && !needsOwnerMfa,
     queryFn: async () => {
       const [entities, stations] = await Promise.all([
         supabase.from("legal_entities").select("*").eq("organization_id", org!.id).order("name"),
@@ -153,7 +157,7 @@ export function WorkspaceProvider({ user, children }: { user: SessionUser; child
       stations: structure.data.stations,
       stationId,
       entityId,
-      isPlatformAdmin: admin.data === true,
+      isPlatformAdmin: admin.isSuccess && admin.data === true,
       setOrgId,
       setStationId: (id) => setStationByOrg((prev) => ({ ...prev, [org.id]: id })),
       setEntityId: (id) => {
@@ -165,9 +169,9 @@ export function WorkspaceProvider({ user, children }: { user: SessionUser; child
       canAnywhere: (permission) => hasPermissionAnywhere(g, permission),
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [org, grants, stations, stationId, entityId, admin.data, memberships.data, user, setOrgId]);
+  }, [org, grants, stations, stationId, entityId, admin.data, admin.isSuccess, memberships.data, user, setOrgId]);
 
-  const error = memberships.error ?? access.error ?? structure.error;
+  const error = memberships.error ?? access.error ?? (needsOwnerMfa ? null : structure.error);
   if (error) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background p-6">
@@ -179,7 +183,7 @@ export function WorkspaceProvider({ user, children }: { user: SessionUser; child
             onClick={() => {
               void memberships.refetch();
               void access.refetch();
-              void structure.refetch();
+              if (access.isSuccess && !needsOwnerMfa) void structure.refetch();
             }}
           >
             Try again
@@ -189,6 +193,7 @@ export function WorkspaceProvider({ user, children }: { user: SessionUser; child
     );
   }
   if (memberships.isSuccess && memberships.data.length === 0) return <Navigate to="/onboarding" replace />;
+  if (needsOwnerMfa) return <AuthenticatorPrompt key={org?.id} userId={user.id} mode="enroll" />;
   if (!value) {
     return (
       <div className="flex min-h-screen bg-background" aria-busy="true" aria-label="Loading workspace">
@@ -203,5 +208,6 @@ export function WorkspaceProvider({ user, children }: { user: SessionUser; child
       </div>
     );
   }
-  return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;
+  // Drop open forms, invitation links and other view state when the organization changes.
+  return <WorkspaceContext.Provider key={value.org.id} value={value}>{children}</WorkspaceContext.Provider>;
 }

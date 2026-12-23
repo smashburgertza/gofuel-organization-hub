@@ -1,16 +1,19 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
-import { useQueryClient } from "@tanstack/react-query";
 import {
   Bell, Building2, Check, ChevronDown, ChevronsUpDown, Fuel, Landmark, LifeBuoy, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Search,
-  ShieldCheck,
+  ShieldCheck, House, ClipboardList, SlidersHorizontal,
 } from "lucide-react";
+import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
-import { NAV, type NavItem, type NavSection } from "@/lib/nav";
+import { navSearchValue, visibleNav, type NavItem, type NavSection } from "@/lib/nav";
 import { useWorkspace } from "@/lib/workspace";
+import { useLanguage } from "@/lib/language-context";
+import { isOrganizationOwner } from "@/lib/owner-mfa";
 import { Brand } from "@/components/app/brand";
+import { AuthenticatorDevices } from "@/components/app/authenticator-devices";
 import { SupportDialog } from "@/components/app/support-dialog";
 import { Button } from "@/components/ui/button";
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
@@ -29,7 +32,7 @@ function useVisibleNav(): NavSection[] {
   const { canAnywhere } = useWorkspace();
   return useMemo(
     () =>
-      NAV.map((s) => ({ ...s, items: s.items.filter((i) => !i.alias && canAnywhere(`${i.module}.view`)) })).filter((s) => s.items.length > 0),
+      visibleNav(canAnywhere),
     [canAnywhere],
   );
 }
@@ -128,17 +131,18 @@ function SidebarNav({ collapsed, onExpand, onNavigate }: { collapsed: boolean; o
 function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const sections = useVisibleNav();
   const navigate = useNavigate();
+  const { t } = useLanguage();
   return (
     <CommandDialog open={open} onOpenChange={onOpenChange}>
-      <CommandInput placeholder="Search screens…" />
+      <CommandInput placeholder={t("searchScreens")} />
       <CommandList>
-        <CommandEmpty>No screen matches that search.</CommandEmpty>
+        <CommandEmpty>{t("noSearchResults")}</CommandEmpty>
         {sections.map((section) => (
           <CommandGroup key={section.slug} heading={section.title}>
             {section.items.map((item) => (
               <CommandItem
                 key={item.slug}
-                value={`${section.title} ${item.title}`}
+                value={navSearchValue(section, item)}
                 onSelect={() => {
                   onOpenChange(false);
                   if (item.live) void navigate({ to: item.live });
@@ -163,23 +167,22 @@ function initials(name: string, email: string): string {
 }
 
 export function useSignOut() {
-  const queryClient = useQueryClient();
-  const navigate = useNavigate();
   return async () => {
-    await queryClient.cancelQueries();
-    queryClient.clear();
-    await supabase.auth.signOut();
-    void navigate({ to: "/auth", replace: true });
+    const { error } = await supabase.auth.signOut();
+    if (error) toast.error("Sign-out could not be confirmed. Try again.");
   };
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
   const ws = useWorkspace();
+  const { language, setLanguage, t } = useLanguage();
   const signOut = useSignOut();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [supportOpen, setSupportOpen] = useState(false);
+  const [authenticatorsOpen, setAuthenticatorsOpen] = useState(false);
+  const owner = isOrganizationOwner(ws.grants);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -193,6 +196,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, []);
 
   const roleLabel = ws.grants[0]?.roleName ?? "Member";
+  const { pathname, hash } = useLocation();
+  const home = "/dashboard" as const;
+  const hasTasks = ws.canAnywhere("operations.view") || ws.canAnywhere("finance.view");
+  const tasksActive = pathname === home && hash === "tasks";
+  const [scopeOpen, setScopeOpen] = useState(false);
   const shellStations = ws.entityId ? ws.stations.filter((st) => st.legal_entity_id === ws.entityId) : ws.stations;
 
   return (
@@ -204,7 +212,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         )}
       >
         <div className={cn("flex h-14 items-center border-b border-sidebar-border", collapsed ? "justify-center" : "justify-between px-4")}>
-          <Link to="/dashboard" aria-label="GoFuel AI home"><Brand collapsed={collapsed} /></Link>
+          <Link to={home} aria-label="GoFuel AI home"><Brand collapsed={collapsed} /></Link>
           {!collapsed && (
             <button type="button" onClick={() => setCollapsed(true)} aria-label="Collapse sidebar" className="rounded-md p-1.5 text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-white">
               <PanelLeftClose className="size-4" />
@@ -233,7 +241,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </SheetContent>
       </Sheet>
 
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">
         <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-card px-3 md:px-5">
           <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Open navigation" onClick={() => setMobileOpen(true)}>
             <Menu />
@@ -244,7 +252,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <button type="button" className="flex min-w-0 items-center gap-2 rounded-md border bg-background px-2.5 py-1.5 text-left hover:bg-secondary" aria-label="Switch organization">
                 <Building2 className="size-4 shrink-0 text-gold-deep" />
                 <span className="min-w-0">
-                  <span className="hidden text-[10px] leading-none text-muted-foreground sm:block">Organization</span>
+                  <span className="hidden text-[10px] leading-none text-muted-foreground sm:block">{t("organization")}</span>
                   <span className="block max-w-[120px] truncate text-[13px] font-semibold leading-tight sm:max-w-[200px]">{ws.org.name}</span>
                 </span>
                 <ChevronsUpDown className="size-3.5 shrink-0 text-muted-foreground" />
@@ -267,12 +275,12 @@ export function AppShell({ children }: { children: ReactNode }) {
           {ws.entities.length > 1 && (
             <div className="hidden xl:block">
               <Select value={ws.entityId ?? "all"} onValueChange={(v) => ws.setEntityId(v === "all" ? null : v)}>
-                <SelectTrigger className="h-9 w-[200px] bg-background text-[13px]" aria-label="Legal entity filter">
+                <SelectTrigger className="h-9 w-[200px] bg-background text-[13px]" aria-label={t("companyFilter")}>
                   <Landmark className="mr-1 size-4 shrink-0 text-gold-deep" />
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All legal entities ({ws.entities.length})</SelectItem>
+                  <SelectItem value="all">{t("allCompanies")} ({ws.entities.length})</SelectItem>
                   {ws.entities.map((e) => <SelectItem key={e.id} value={e.id}>{e.name}</SelectItem>)}
                 </SelectContent>
               </Select>
@@ -299,17 +307,28 @@ export function AppShell({ children }: { children: ReactNode }) {
             aria-label="Search screens"
           >
             <Search className="size-4" />
-            <span className="hidden flex-1 text-left md:block">Search screens…</span>
+            <span className="hidden flex-1 text-left md:block">{t("searchScreens")}</span>
             <kbd className="hidden rounded border bg-secondary px-1.5 text-[10px] font-medium md:block">⌘K</kbd>
           </button>
 
+          <Popover open={scopeOpen} onOpenChange={setScopeOpen}>
+            <PopoverTrigger asChild>
+              <Button variant="ghost" size="icon" className="xl:hidden shrink-0" aria-label="Filter stations and companies"><SlidersHorizontal /></Button>
+            </PopoverTrigger>
+            <PopoverContent align="end" className="w-72 space-y-3">
+              <p className="font-semibold">{t("businessScope")}</p>
+              {ws.entities.length > 1 && <div className="space-y-1"><label className="text-xs text-muted-foreground">{t("registeredCompany")}</label><Select value={ws.entityId ?? "all"} onValueChange={(v) => ws.setEntityId(v === "all" ? null : v)}><SelectTrigger aria-label={t("companyFilter")}><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">{t("allCompanies")}</SelectItem>{ws.entities.map((e) => <SelectItem key={e.id} value={e.id}>{e.name}</SelectItem>)}</SelectContent></Select></div>}
+              <div className="space-y-1"><label className="text-xs text-muted-foreground">{t("station")}</label><Select value={ws.stationId ?? "all"} onValueChange={(v) => ws.setStationId(v === "all" ? null : v)}><SelectTrigger aria-label={t("stationFilter")}><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">{t("allStations")}</SelectItem>{shellStations.map((st) => <SelectItem key={st.id} value={st.id}>{st.name}</SelectItem>)}</SelectContent></Select></div>
+              <Button className="w-full" onClick={() => setScopeOpen(false)}>{t("done")}</Button>
+            </PopoverContent>
+          </Popover>
           <Popover>
             <PopoverTrigger asChild>
-              <Button variant="ghost" size="icon" aria-label="Notifications"><Bell /></Button>
+              <Button variant="ghost" size="icon" className="hidden sm:inline-flex" aria-label="Notifications"><Bell /></Button>
             </PopoverTrigger>
             <PopoverContent align="end" className="w-72 text-sm">
               <p className="font-semibold">No notifications</p>
-              <p className="mt-1 text-muted-foreground">Alerts for late reports, shortages and low stock begin once Fuel Operations (Phase 2) is in place.</p>
+              <p className="mt-1 text-muted-foreground">Automatic notifications are not connected yet. Review operational tasks and discrepancies in Fuel Operations.</p>
             </PopoverContent>
           </Popover>
 
@@ -336,11 +355,17 @@ export function AppShell({ children }: { children: ReactNode }) {
                   <Link to="/platform"><ShieldCheck /> Platform administration</Link>
                 </DropdownMenuItem>
               )}
+              {owner && <DropdownMenuItem onSelect={() => setAuthenticatorsOpen(true)}><ShieldCheck /> {t("mfaDevices")}</DropdownMenuItem>}
               {!ws.org.isDemo && <DropdownMenuItem onSelect={() => setSupportOpen(true)}><LifeBuoy /> Contact support</DropdownMenuItem>}
+              <DropdownMenuLabel>{t("language")}</DropdownMenuLabel>
+              <DropdownMenuItem onSelect={() => setLanguage("en")}>English {language === "en" && <Check className="ml-auto size-4" />}</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => setLanguage("sw")}>Kiswahili {language === "sw" && <Check className="ml-auto size-4" />}</DropdownMenuItem>
+              <DropdownMenuSeparator />
               <DropdownMenuItem onSelect={() => void signOut()}><LogOut /> Sign out</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </header>
+        {owner && authenticatorsOpen && <AuthenticatorDevices userId={ws.user.id} onClose={() => setAuthenticatorsOpen(false)} />}
 
         {ws.org.isDemo && (
           <div className="border-b border-gold/40 bg-accent px-4 py-1.5 text-center text-xs font-medium text-accent-foreground">
@@ -348,7 +373,14 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         )}
 
+        <div className="flex flex-wrap gap-x-3 gap-y-1 border-b bg-card px-3 py-2 text-xs text-muted-foreground md:hidden"><span>{ws.entities.find((e) => e.id === ws.entityId)?.name ?? t("allCompanies")}</span><span>·</span><span>{shellStations.find((st) => st.id === ws.stationId)?.name ?? t("allStations")}</span></div>
         <main className="flex-1 px-3 py-5 md:px-6">{children}</main>
+        <nav aria-label="Mobile quick navigation" className="fixed inset-x-0 bottom-0 z-30 flex justify-around border-t bg-card pb-[env(safe-area-inset-bottom)] lg:hidden">
+          <Link to={home} aria-current={pathname === home && !tasksActive ? "page" : undefined} className={cn("flex min-h-14 min-w-16 flex-col items-center justify-center gap-1 text-xs", pathname === home && !tasksActive ? "font-semibold text-gold-deep" : "text-muted-foreground")}><House className="size-5" />{t("home")}</Link>
+          {hasTasks && <Link to={home} hash="tasks" aria-current={tasksActive ? "location" : undefined} className={cn("flex min-h-14 min-w-16 flex-col items-center justify-center gap-1 text-xs", tasksActive ? "font-semibold text-gold-deep" : "text-muted-foreground")}><ClipboardList className="size-5" />{t("tasks")}</Link>}
+          <button type="button" onClick={() => setPaletteOpen(true)} className="flex min-h-14 min-w-16 flex-col items-center justify-center gap-1 text-xs text-muted-foreground"><Search className="size-5" />{t("search")}</button>
+          <button type="button" onClick={() => setMobileOpen(true)} className="flex min-h-14 min-w-16 flex-col items-center justify-center gap-1 text-xs text-muted-foreground"><Menu className="size-5" />{t("more")}</button>
+        </nav>
         <SupportDialog orgId={ws.org.id} open={supportOpen} onOpenChange={setSupportOpen} />
       </div>
 
